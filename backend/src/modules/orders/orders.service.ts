@@ -463,6 +463,58 @@ export class OrdersService {
     });
   }
 
+  async declineDriverOffer(principal: AuthenticatedPrincipal, orderId: string, reason: string) {
+    if (!principal.roles.includes('DRIVER')) {
+      throw new ForbiddenException('هذه العملية مخصصة للسائق.');
+    }
+    if (!reason || reason.trim().length < 3) {
+      throw new BadRequestException('سبب رفض عرض التوصيل إلزامي.');
+    }
+
+    return this.db.withSerializableTx(async (client) => {
+      const orderRes = await client.query<{
+        id: string;
+        status: string;
+        driver_id: string | null;
+      }>(
+        'SELECT id, status, driver_id FROM orders WHERE id = $1 FOR UPDATE',
+        [orderId],
+      );
+      const order = orderRes.rows[0];
+      if (!order) throw new NotFoundException('الطلب غير موجود.');
+      if (order.driver_id !== principal.userId || order.status !== 'DRIVER_ASSIGNED') {
+        throw new ForbiddenException('لا يمكنك رفض عرض غير مسند إليك أو تم قبوله مسبقاً.');
+      }
+
+      const offer = await client.query(
+        'SELECT order_id FROM deliveries WHERE order_id = $1 AND driver_id = $2 AND accepted_at IS NULL FOR UPDATE',
+        [orderId, principal.userId],
+      );
+      if (!offer.rows[0]) {
+        throw new BadRequestException('عرض التوصيل لم يعد متاحاً للرفض.');
+      }
+
+      await client.query(
+        `UPDATE orders
+            SET driver_id = NULL, status = 'READY', updated_at = NOW()
+          WHERE id = $1`,
+        [orderId],
+      );
+      await client.query('DELETE FROM deliveries WHERE order_id = $1', [orderId]);
+      await client.query(
+        'UPDATE driver_profiles SET is_available_for_dispatch = is_online WHERE user_id = $1',
+        [principal.userId],
+      );
+      await client.query(
+        `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+         VALUES ($1, 'DRIVER_ASSIGNED', 'READY', $2, $3)`,
+        [orderId, principal.userId, 'رفض السائق عرض التوصيل: ' + reason.trim()],
+      );
+
+      return { id: orderId, status: 'READY', offerDeclined: true };
+    });
+  }
+
   async completeDelivery(principal: AuthenticatedPrincipal, orderId: string, cashCollectedInput: string) {
     return this.db.withSerializableTx(async (client) => {
       const ordRes = await client.query<{
