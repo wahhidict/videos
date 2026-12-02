@@ -62,7 +62,20 @@ export class AuthService {
     email: string;
     phone: string;
     password: string;
+    bootstrapSecret?: string;
   }) {
+    const expectedSecret = process.env.BOOTSTRAP_ADMIN_SECRET ?? '';
+    const suppliedSecret = input.bootstrapSecret ?? '';
+    const expectedBytes = Buffer.from(expectedSecret, 'utf8');
+    const suppliedBytes = Buffer.from(suppliedSecret, 'utf8');
+    if (
+      expectedBytes.length < 32 ||
+      expectedBytes.length !== suppliedBytes.length ||
+      !crypto.timingSafeEqual(expectedBytes, suppliedBytes)
+    ) {
+      throw new ForbiddenException('طلب التهيئة الأولية غير مصرح به.');
+    }
+
     if (!input.password || input.password.length < 8) {
       throw new BadRequestException('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
     }
