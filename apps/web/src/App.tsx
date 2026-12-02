@@ -22,6 +22,7 @@ export function App() {
   const [adminKpis, setAdminKpis] = useState<any>(null);
   const [adminZones, setAdminZones] = useState<any[]>([]);
   const [adminDrivers, setAdminDrivers] = useState<any[]>([]);
+  const [adminRestaurants, setAdminRestaurants] = useState<any[]>([]);
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
   const [zoneCity, setZoneCity] = useState('النبك');
@@ -32,6 +33,7 @@ export function App() {
   const [zonePolygon, setZonePolygon] = useState('');
   const [driverZoneSelections, setDriverZoneSelections] = useState<Record<string, string>>({});
   const [driverReviewReasons, setDriverReviewReasons] = useState<Record<string, string>>({});
+  const [restaurantReviewReasons, setRestaurantReviewReasons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     waselApi
@@ -54,14 +56,16 @@ export function App() {
         setDriverData(await waselApi.getDriverWallet());
       }
       if (activeSession.roles.includes('ADMIN') || activeSession.roles.includes('SUPER_ADMIN')) {
-        const [kpis, zones, drivers] = await Promise.all([
+        const [kpis, zones, drivers, restaurantApplications] = await Promise.all([
           waselApi.getAdminKpis(),
           waselApi.getAdminServiceZones(),
           waselApi.getAdminDrivers(),
+          waselApi.getAdminRestaurants(),
         ]);
         setAdminKpis(kpis);
         setAdminZones(zones);
         setAdminDrivers(drivers);
+        setAdminRestaurants(restaurantApplications);
       }
     } catch (e: any) {
       setError(e.message);
@@ -394,6 +398,60 @@ export function App() {
                     </div>
                   </div>
                 ))}
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>طلبات انضمام المطاعم ({adminRestaurants.filter((r) => r.status === 'PENDING_REVIEW').length} قيد المراجعة)</h2>
+                {adminRestaurants.filter((r) => r.status === 'PENDING_REVIEW').length === 0 ? (
+                  <p>لا توجد طلبات مطاعم تنتظر المراجعة.</p>
+                ) : (
+                  adminRestaurants.filter((r) => r.status === 'PENDING_REVIEW').map((restaurant) => (
+                    <div className="wasel-card" key={restaurant.id}>
+                      <strong>{restaurant.name_ar}</strong>
+                      <p>{restaurant.description_ar}</p>
+                      <p>المالك: {restaurant.owner_name} — {restaurant.owner_phone} — {restaurant.owner_email}</p>
+                      <p>العنوان: {restaurant.address_text}</p>
+                      <p>منطقة الخدمة: {restaurant.zone_name_ar}</p>
+                      <p>الحد الأدنى: {restaurant.min_order_amount} | أجرة التوصيل: {restaurant.delivery_fee} | يتحملها: {restaurant.delivery_fee_paid_by === 'CUSTOMER' ? 'الزبون' : 'المطعم'}</p>
+                      <input
+                        className="wasel-input"
+                        placeholder="سبب القرار (إلزامي)"
+                        value={restaurantReviewReasons[restaurant.id] ?? ''}
+                        onChange={(e) => setRestaurantReviewReasons((current) => ({ ...current, [restaurant.id]: e.target.value }))}
+                      />
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          className="wasel-btn"
+                          onClick={async () => {
+                            try {
+                              const reason = restaurantReviewReasons[restaurant.id] ?? '';
+                              if (reason.trim().length < 3) throw new Error('أدخل سبب اعتماد واضحاً.');
+                              await waselApi.reviewAdminRestaurant(restaurant.id, 'ACTIVE', reason);
+                              await loadPortalData(session);
+                            } catch (e: any) {
+                              setError(e.message);
+                            }
+                          }}
+                        >اعتماد المطعم</button>
+                        <button
+                          className="wasel-btn wasel-btn-outline"
+                          onClick={async () => {
+                            try {
+                              const reason = restaurantReviewReasons[restaurant.id] ?? '';
+                              if (reason.trim().length < 3) throw new Error('أدخل سبب الرفض أو الإيقاف.');
+                              await waselApi.reviewAdminRestaurant(restaurant.id, 'SUSPENDED', reason);
+                              await loadPortalData(session);
+                            } catch (e: any) {
+                              setError(e.message);
+                            }
+                          }}
+                        >رفض الطلب</button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </section>
             )}
 
