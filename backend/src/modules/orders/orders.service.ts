@@ -72,12 +72,10 @@ export class OrdersService {
            FROM service_zones
           WHERE id = $1
             AND is_active = TRUE
-            AND (
-              coverage_polygon IS NULL OR
-              ST_Covers(
-                coverage_polygon::geometry,
-                ST_SetSRID(ST_MakePoint($2, $3), 4326)
-              )
+            AND coverage_polygon IS NOT NULL
+            AND ST_Covers(
+              coverage_polygon::geometry,
+              ST_SetSRID(ST_MakePoint($2, $3), 4326)
             )
           FOR SHARE`,
         [input.zoneId, input.lng, input.lat],
