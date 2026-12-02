@@ -1,6 +1,7 @@
 name: WASEL quality gate
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - wasel-delivery
