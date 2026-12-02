@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
 import {
   IsArray,
   IsBoolean,
@@ -21,6 +21,12 @@ class UpdateCommissionDto {
 
 class ReviewTopupDto {
   @IsBoolean() approve!: boolean;
+  @IsString() @IsNotEmpty() reason!: string;
+}
+
+class ReviewDriverVerificationDto {
+  @IsBoolean() isVerified!: boolean;
+  @IsOptional() @IsUUID() zoneId?: string;
   @IsString() @IsNotEmpty() reason!: string;
 }
 
@@ -97,6 +103,76 @@ export class AdminController {
       reason: body.reason,
       adminUserId: req.user.userId,
       requestReference: reqId || `topup-${Date.now()}`,
+    });
+  }
+
+  @Patch('drivers/:driverId/verification')
+  async reviewDriverVerification(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Headers('x-request-id') reqId: string | undefined,
+    @Param('driverId') driverId: string,
+    @Body() body: ReviewDriverVerificationDto,
+  ) {
+    if (body.isVerified && !body.zoneId) {
+      throw new BadRequestException('يجب تعيين منطقة خدمة نشطة قبل اعتماد السائق.');
+    }
+
+    return this.db.withSerializableTx(async (client) => {
+      const driverRes = await client.query<{
+        user_id: string;
+        is_verified: boolean;
+        zone_id: string | null;
+      }>(
+        `SELECT d.user_id, d.zone_id, u.is_verified
+           FROM driver_profiles d
+           JOIN users u ON u.id = d.user_id
+          WHERE d.user_id = $1
+          FOR UPDATE OF d, u`,
+        [driverId],
+      );
+      const driver = driverRes.rows[0];
+      if (!driver) throw new NotFoundException('ملف السائق غير موجود.');
+
+      if (body.isVerified) {
+        const zoneRes = await client.query<{ id: string }>(
+          'SELECT id FROM service_zones WHERE id = $1 AND is_active = TRUE FOR SHARE',
+          [body.zoneId],
+        );
+        if (!zoneRes.rows[0]) {
+          throw new BadRequestException('منطقة الخدمة غير موجودة أو غير مفعّلة.');
+        }
+      }
+
+      await client.query('UPDATE users SET is_verified = $1 WHERE id = $2', [body.isVerified, driverId]);
+      await client.query(
+        `UPDATE driver_profiles
+            SET zone_id = COALESCE($1::uuid, zone_id),
+                is_online = FALSE,
+                is_available_for_dispatch = $2
+          WHERE user_id = $3`,
+        [body.isVerified ? body.zoneId : null, body.isVerified, driverId],
+      );
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
+         VALUES ($1, 'DRIVER_VERIFICATION_REVIEWED', 'driver_profiles', $2, $3, $4, $5, $6)`,
+        [
+          req.user.userId,
+          driverId,
+          JSON.stringify({ isVerified: driver.is_verified, zoneId: driver.zone_id }),
+          JSON.stringify({ isVerified: body.isVerified, zoneId: body.isVerified ? body.zoneId : driver.zone_id }),
+          body.reason.trim(),
+          reqId || `driver-review-${Date.now()}`,
+        ],
+      );
+
+      return {
+        driverId,
+        isVerified: body.isVerified,
+        zoneId: body.isVerified ? body.zoneId : driver.zone_id,
+        isOnline: false,
+        isAvailableForDispatch: body.isVerified,
+      };
     });
   }
 
