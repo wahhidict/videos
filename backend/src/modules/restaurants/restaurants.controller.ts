@@ -9,7 +9,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Min } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
 import {
   assertRestaurantIsolation,
@@ -38,9 +38,87 @@ class CreateProductDto {
   @IsNumber() @Min(0.01) price!: number;
 }
 
+class CreateRestaurantApplicationDto {
+  @IsUUID() zoneId!: string;
+  @IsString() @IsNotEmpty() nameAr!: string;
+  @IsOptional() @IsString() descriptionAr?: string;
+  @IsString() @IsNotEmpty() addressText!: string;
+  @IsNumber() @Min(-90) @Min(-90) lat!: number;
+  @IsNumber() @Min(-180) lng!: number;
+  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) minOrderAmount!: string;
+  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) deliveryFee!: string;
+  @IsIn(['CUSTOMER', 'RESTAURANT']) deliveryFeePaidBy!: 'CUSTOMER' | 'RESTAURANT';
+}
+
 @Controller('restaurants')
 export class RestaurantsController {
   constructor(private readonly db: DatabaseService) {}
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Get('mine')
+  async getMyRestaurant(@Req() req: { user: AuthenticatedPrincipal }) {
+    const res = await this.db.query(
+      `SELECT r.*, z.name_ar AS zone_name_ar
+         FROM restaurants r
+         LEFT JOIN service_zones z ON z.id = r.zone_id
+        WHERE r.owner_user_id = $1 OR r.id = $2
+        ORDER BY r.created_at DESC
+        LIMIT 1`,
+      [req.user.userId, req.user.restaurantId],
+    );
+    return res.rows[0] || null;
+  }
+
+  @Roles('RESTAURANT_OWNER')
+  @Post('applications')
+  async submitRestaurantApplication(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Body() body: CreateRestaurantApplicationDto,
+  ) {
+    return this.db.withSerializableTx(async (client) => {
+      const existing = await client.query(
+        'SELECT id FROM restaurants WHERE owner_user_id = $1 LIMIT 1 FOR UPDATE',
+        [req.user.userId],
+      );
+      if (existing.rows[0]) {
+        throw new BadRequestException('لديك طلب مطعم مسجل مسبقاً. راجع الإدارة لتحديث حالته.');
+      }
+
+      const zone = await client.query(
+        'SELECT id FROM service_zones WHERE id = $1 AND is_active = TRUE FOR SHARE',
+        [body.zoneId],
+      );
+      if (!zone.rows[0]) {
+        throw new BadRequestException('منطقة الخدمة غير موجودة أو غير مفعّلة.');
+      }
+
+      const result = await client.query(
+        `INSERT INTO restaurants (
+           owner_user_id, zone_id, name_ar, description_ar, address_text, location,
+           status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by
+         ) VALUES (
+           $1, $2, $3, $4, $5,
+           ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography,
+           'PENDING_REVIEW', TRUE, $8, $9, $10
+         )
+         RETURNING id, zone_id, name_ar, description_ar, address_text, status,
+                   min_order_amount, delivery_fee, delivery_fee_paid_by, created_at`,
+        [
+          req.user.userId,
+          body.zoneId,
+          body.nameAr.trim(),
+          body.descriptionAr?.trim() || '',
+          body.addressText.trim(),
+          body.lng,
+          body.lat,
+          body.minOrderAmount,
+          body.deliveryFee,
+          body.deliveryFeePaidBy,
+        ],
+      );
+      return result.rows[0];
+    });
+  }
 
   @Public()
   @Get()
