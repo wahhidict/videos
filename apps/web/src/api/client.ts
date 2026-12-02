@@ -147,6 +147,17 @@ class WaselApiClient {
     return this.request<any[]>('/admin/drivers');
   }
 
+  getAdminTopups() {
+    return this.request<any[]>('/admin/topups');
+  }
+
+  reviewAdminTopup(topupId: string, approve: boolean, reason: string) {
+    return this.request('/admin/topups/' + topupId + '/review', {
+      method: 'PATCH',
+      body: JSON.stringify({ approve, reason }),
+    });
+  }
+
   getAdminRestaurants() {
     return this.request<any[]>('/admin/restaurants');
   }
