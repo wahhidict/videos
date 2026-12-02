@@ -33,6 +33,10 @@ export class DriverController {
       'SELECT * FROM driver_receivables WHERE driver_id = $1 ORDER BY created_at DESC LIMIT 50',
       [req.user.userId],
     );
+    const topupRes = await this.db.query(
+      'SELECT id, amount, method, status, review_reason, created_at, reviewed_at FROM topup_requests WHERE driver_id = $1 ORDER BY created_at DESC LIMIT 50',
+      [req.user.userId],
+    );
     const profileRes = await this.db.query(
       `SELECT d.is_online, d.is_available_for_dispatch, d.zone_id,
               z.name_ar AS zone_name_ar, u.is_verified, u.is_active
@@ -47,6 +51,7 @@ export class DriverController {
       profile: profileRes.rows[0] || null,
       transactions: txRes.rows,
       receivables: recRes.rows,
+      topupRequests: topupRes.rows,
     };
   }
 
