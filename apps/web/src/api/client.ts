@@ -92,9 +92,10 @@ class WaselApiClient {
     email: string;
     phone: string;
     password: string;
-  }): Promise<AuthSession> {
+  }, bootstrapSecret: string): Promise<AuthSession> {
     const data = await this.request<AuthSession>('/auth/bootstrap-admin', {
       method: 'POST',
+      headers: { 'x-bootstrap-admin-secret': bootstrapSecret },
       body: JSON.stringify(input),
     });
     this.session = data;
@@ -122,6 +123,35 @@ class WaselApiClient {
 
   getAdminKpis() {
     return this.request<any>('/admin/kpis');
+  }
+
+  getAdminServiceZones() {
+    return this.request<any[]>('/admin/service-zones');
+  }
+
+  createAdminServiceZone(input: {
+    cityName: string;
+    nameAr: string;
+    centerLat: number;
+    centerLng: number;
+    baseDeliveryFee: string;
+    coveragePolygonGeoJson: string;
+  }) {
+    return this.request('/admin/service-zones', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  getAdminDrivers() {
+    return this.request<any[]>('/admin/drivers');
+  }
+
+  reviewDriverVerification(driverId: string, isVerified: boolean, zoneId: string | null, reason: string) {
+    return this.request('/admin/drivers/' + driverId + '/verification', {
+      method: 'PATCH',
+      body: JSON.stringify({ isVerified, zoneId, reason }),
+    });
   }
 
   getAdminSettings() {
