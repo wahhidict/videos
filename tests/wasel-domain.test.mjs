@@ -132,3 +132,25 @@ test('Driver cannot complete delivery before marking the order on the way', () =
   assert.throws(() => assertValidTransition(OrderStatus.PICKED_UP, OrderStatus.DELIVERED));
   assert.doesNotThrow(() => assertValidTransition(OrderStatus.ON_THE_WAY, OrderStatus.DELIVERED));
 });
+
+
+test('Admin cannot impersonate driver acceptance, pickup, or delivery stages', () => {
+  for (const toStatus of [
+    OrderStatus.DRIVER_ACCEPTED,
+    OrderStatus.PICKED_UP,
+    OrderStatus.ON_THE_WAY,
+    OrderStatus.DELIVERED,
+    OrderStatus.READY,
+  ]) {
+    assert.throws(() => assertActorCanTransition({
+      roles: ['ADMIN'],
+      fromStatus: OrderStatus.DRIVER_ASSIGNED,
+      toStatus,
+    }));
+  }
+  assert.doesNotThrow(() => assertActorCanTransition({
+    roles: ['ADMIN'],
+    fromStatus: OrderStatus.DRIVER_ASSIGNED,
+    toStatus: OrderStatus.CANCELLED,
+  }));
+});
