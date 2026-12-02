@@ -1,0 +1,46 @@
+name: WASEL quality gate
+
+on:
+  push:
+    branches:
+      - wasel-delivery
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+  pull_request:
+    branches:
+      - wasel-delivery
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasel-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-builds:
+    name: Web, API, and domain tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install workspaces
+        run: npm install --no-audit --no-fund
+
+      - name: Domain tests
+        run: npm run test:domain
+
+      - name: Build web app
+        run: npm run build:web
+
+      - name: Build NestJS API
+        run: npm run build:api
