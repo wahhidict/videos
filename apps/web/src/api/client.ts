@@ -14,7 +14,10 @@ export interface AuthSession {
   roles: UserRole[];
 }
 
-const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || '/api/v1';
+const API_ENV = (import.meta as any).env;
+const API_BASE = API_ENV?.VITE_API_BASE_URL || (API_ENV?.PROD
+  ? 'https://videos.ethiodeploy.app/api/v1'
+  : '/api/v1');
 
 class WaselApiClient {
   private session: AuthSession | null = null;
