@@ -316,7 +316,10 @@ export class OrdersService {
 
       // Enforce both record ownership and role-specific state transitions.
       if (principal.roles.includes('ADMIN') || principal.roles.includes('SUPER_ADMIN')) {
-        // Administrative transitions are still restricted by the shared actor policy.
+        // Admin cannot impersonate a driver. Administrative cancellations require an audited reason.
+        if (targetStatus === 'CANCELLED' && (!reason || reason.trim().length < 3)) {
+          throw new BadRequestException('سبب الإلغاء الإداري إلزامي.');
+        }
       } else if (principal.roles.includes('CUSTOMER')) {
         if (order.customer_id !== principal.userId) {
           throw new ForbiddenException('لا يمكنك تعديل طلب لا يخص حسابك.');
@@ -587,8 +590,8 @@ export class OrdersService {
 
       const order = ordRes.rows[0];
       if (!order) throw new NotFoundException('الطلب غير موجود.');
-      if (order.driver_id !== principal.userId && !principal.roles.includes('ADMIN') && !principal.roles.includes('SUPER_ADMIN')) {
-        throw new ForbiddenException('لا تملك صلاحية إنهاء توصيل هذا الطلب.');
+      if (!principal.roles.includes('DRIVER') || order.driver_id !== principal.userId) {
+        throw new ForbiddenException('إنهاء التوصيل والتحصيل متاح للسائق المسند إليه الطلب فقط.');
       }
       if (order.is_delivery_completed || order.is_commission_deducted) {
         throw new BadRequestException('تم إكمال التوصيل وخصم العمولة مسبقاً (منع التكرار).');
