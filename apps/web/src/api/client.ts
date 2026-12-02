@@ -147,6 +147,17 @@ class WaselApiClient {
     return this.request<any[]>('/admin/drivers');
   }
 
+  getAdminRestaurants() {
+    return this.request<any[]>('/admin/restaurants');
+  }
+
+  reviewAdminRestaurant(restaurantId: string, status: 'ACTIVE' | 'SUSPENDED', reason: string) {
+    return this.request('/admin/restaurants/' + restaurantId + '/review', {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    });
+  }
+
   reviewDriverVerification(driverId: string, isVerified: boolean, zoneId: string | null, reason: string) {
     return this.request('/admin/drivers/' + driverId + '/verification', {
       method: 'PATCH',
