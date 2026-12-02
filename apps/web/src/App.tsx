@@ -114,7 +114,7 @@ export function App() {
     setAdminKpis(null);
   }
 
-  const primaryRole = session?.roles?.[0] ?? null;
+  const primaryRole: string | null = session?.roles?.[0] ?? null;
 
   return (
     <div className="wasel-shell">
