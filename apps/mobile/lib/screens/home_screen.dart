@@ -486,6 +486,35 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     return Wrap(spacing: 8, runSpacing: 4, children: actions);
   }
 
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'PENDING':
+        return 'بانتظار المطعم';
+      case 'ACCEPTED':
+        return 'تم قبول الطلب';
+      case 'REJECTED':
+        return 'رفض المطعم';
+      case 'PREPARING':
+        return 'قيد التحضير';
+      case 'READY':
+        return 'جاهز للاستلام';
+      case 'DRIVER_ASSIGNED':
+        return 'بانتظار قبول السائق';
+      case 'DRIVER_ACCEPTED':
+        return 'السائق قبل التوصيل';
+      case 'PICKED_UP':
+        return 'تم الاستلام من المطعم';
+      case 'ON_THE_WAY':
+        return 'في الطريق للزبون';
+      case 'DELIVERED':
+        return 'تم التسليم';
+      case 'CANCELLED':
+        return 'ملغى';
+      default:
+        return 'حالة غير معروفة';
+    }
+  }
+
   Widget _orderCard(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '—';
     final paidByRestaurant = order['delivery_fee_paid_by'] == 'RESTAURANT';
@@ -505,7 +534,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                Chip(label: Text(status)),
+                Chip(label: Text(_statusLabel(status))),
               ],
             ),
             Text('قيمة الطعام F: ' +
