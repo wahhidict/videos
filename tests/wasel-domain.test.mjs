@@ -153,4 +153,9 @@ test('Admin cannot impersonate driver acceptance, pickup, or delivery stages', (
     fromStatus: OrderStatus.DRIVER_ASSIGNED,
     toStatus: OrderStatus.CANCELLED,
   }));
+  assert.throws(() => assertActorCanTransition({
+    roles: ['ADMIN'],
+    fromStatus: OrderStatus.ON_THE_WAY,
+    toStatus: OrderStatus.DELIVERED,
+  }));
 });
