@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
 import 'restaurant_menu_screen.dart';
+import 'restaurant_owner_screen.dart';
 
 class WaselHomeScreen extends StatefulWidget {
   const WaselHomeScreen({
@@ -444,6 +445,16 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     if (changed == true) await _load();
   }
 
+  Future<void> _openRestaurantPortal() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RestaurantOwnerScreen(api: widget.api),
+      ),
+    );
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -504,6 +515,16 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               Card(
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
+              ),
+            if (_isRestaurant)
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.storefront_outlined)),
+                  title: const Text('بوابة المطعم'),
+                  subtitle: const Text('تقديم طلب انضمام، متابعة الموافقة، وإدارة الأقسام والأصناف'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: _openRestaurantPortal,
+                ),
               ),
             if (_isCustomer) ...[
               Text('المطاعم النشطة', style: Theme.of(context).textTheme.titleLarge),
