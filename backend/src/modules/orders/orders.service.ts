@@ -285,12 +285,41 @@ export class OrdersService {
 
   async assignDriver(principal: AuthenticatedPrincipal, orderId: string, driverId: string) {
     return this.db.withSerializableTx(async (client) => {
-      const ordRes = await client.query<{ id: string; status: string }>(
-        'SELECT id, status FROM orders WHERE id = $1 FOR UPDATE',
+      const ordRes = await client.query<{ id: string; status: string; zone_id: string }>(
+        'SELECT id, status, zone_id FROM orders WHERE id = $1 FOR UPDATE',
         [orderId],
       );
       const order = ordRes.rows[0];
       if (!order) throw new NotFoundException('الطلب غير موجود.');
+
+      const driverRes = await client.query<{
+        is_active: boolean;
+        is_verified: boolean;
+        is_online: boolean;
+        is_available_for_dispatch: boolean;
+        zone_id: string | null;
+        zone_is_active: boolean | null;
+      }>(
+        `SELECT u.is_active, u.is_verified, d.is_online, d.is_available_for_dispatch,
+                d.zone_id, z.is_active AS zone_is_active
+           FROM driver_profiles d
+           JOIN users u ON u.id = d.user_id
+           LEFT JOIN service_zones z ON z.id = d.zone_id
+          WHERE d.user_id = $1
+          FOR UPDATE OF d, u`,
+        [driverId],
+      );
+      const driver = driverRes.rows[0];
+      if (!driver) throw new BadRequestException('ملف السائق غير موجود.');
+      if (!driver.is_active || !driver.is_verified) {
+        throw new BadRequestException('لا يمكن تعيين سائق غير مفعّل أو غير معتمد.');
+      }
+      if (!driver.is_online || !driver.is_available_for_dispatch) {
+        throw new BadRequestException('يجب أن يكون السائق متصلاً ومتاحاً لاستلام الطلب.');
+      }
+      if (!driver.zone_id || driver.zone_id !== order.zone_id || driver.zone_is_active !== true) {
+        throw new BadRequestException('منطقة خدمة السائق لا تطابق منطقة الطلب أو أنها غير نشطة.');
+      }
 
       this.financialEngine.assertOrderTransition(order.status, 'DRIVER_ASSIGNED');
 
