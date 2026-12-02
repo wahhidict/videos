@@ -46,3 +46,6 @@ flutter build apk --debug --dart-define=API_BASE_URL=https://api.example.invalid
 ```
 
 يجب استبدال عنوان المثال بعنوان API حقيقي قبل اختبار الاتصال. ملف debug APK ليس إصداراً موقعاً للنشر التجاري.
+
+
+تمت إضافة سير GitHub Actions لتوليد مجلد Android الأصلي والتحقق من Dart وبناء APK تجريبي مع حفظ الناتج كـ artifact.
