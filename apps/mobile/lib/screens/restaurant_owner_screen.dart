@@ -53,9 +53,14 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       List<Map<String, dynamic>> categories = [];
       List<Map<String, dynamic>> products = [];
       if (restaurant != null && restaurant['status'] == 'ACTIVE') {
-        final menu = await widget.api.getRestaurantManageMenu(restaurant['id'].toString());
-        categories = (menu['categories'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
-        products = (menu['products'] as List? ?? const []).whereType<Map<String, dynamic>>().toList();
+        final menu = await widget.api
+            .getRestaurantManageMenu(restaurant['id'].toString());
+        categories = (menu['categories'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        products = (menu['products'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
       }
       if (!mounted) return;
       setState(() {
@@ -117,10 +122,17 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           title: const Text('إضافة قسم'),
-          content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'اسم القسم')),
+          content: TextField(
+              controller: controller,
+              decoration: const InputDecoration(labelText: 'اسم القسم')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim().isNotEmpty), child: const Text('حفظ')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('إلغاء')),
+            FilledButton(
+                onPressed: () =>
+                    Navigator.pop(context, controller.text.trim().isNotEmpty),
+                child: const Text('حفظ')),
           ],
         ),
       ),
@@ -149,7 +161,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: Text('إضافة خيار إلى ' + (product['name_ar']?.toString() ?? 'الصنف')),
+          title: Text(
+              'إضافة خيار إلى ' + (product['name_ar']?.toString() ?? 'الصنف')),
           content: Form(
             key: form,
             child: Column(
@@ -158,25 +171,33 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                 TextFormField(
                   controller: name,
                   decoration: const InputDecoration(labelText: 'اسم الخيار'),
-                  validator: (value) => value == null || value.trim().isEmpty ? 'اسم الخيار مطلوب' : null,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'اسم الخيار مطلوب'
+                      : null,
                 ),
                 TextFormField(
                   controller: price,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'السعر الإضافي'),
                   validator: (value) {
                     final amount = double.tryParse(value ?? '');
-                    return amount == null || amount < 0 ? 'أدخل مبلغاً صحيحاً' : null;
+                    return amount == null || amount < 0
+                        ? 'أدخل مبلغاً صحيحاً'
+                        : null;
                   },
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
             FilledButton(
               onPressed: () {
-                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+                if (form.currentState?.validate() ?? false)
+                  Navigator.pop(dialogContext, true);
               },
               child: const Text('إضافة الخيار'),
             ),
@@ -221,29 +242,47 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')),
-                  TextField(controller: description, decoration: const InputDecoration(labelText: 'الوصف')),
-                  TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر')),
+                  TextField(
+                      controller: name,
+                      decoration:
+                          const InputDecoration(labelText: 'اسم الصنف')),
+                  TextField(
+                      controller: description,
+                      decoration: const InputDecoration(labelText: 'الوصف')),
+                  TextField(
+                      controller: price,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'السعر')),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: categoryId,
-                    items: _categories.map((category) => DropdownMenuItem(
-                      value: category['id'].toString(),
-                      child: Text(category['name_ar'].toString()),
-                    )).toList(),
-                    onChanged: (value) => updateDialog(() => categoryId = value ?? categoryId),
+                    items: _categories
+                        .map((category) => DropdownMenuItem(
+                              value: category['id'].toString(),
+                              child: Text(category['name_ar'].toString()),
+                            ))
+                        .toList(),
+                    onChanged: (value) =>
+                        updateDialog(() => categoryId = value ?? categoryId),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-              FilledButton(onPressed: () {
-                final amount = double.tryParse(price.text);
-                if (name.text.trim().isNotEmpty && amount != null && amount > 0) {
-                  Navigator.pop(dialogContext, true);
-                }
-              }, child: const Text('إضافة')),
+              TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('إلغاء')),
+              FilledButton(
+                  onPressed: () {
+                    final amount = double.tryParse(price.text);
+                    if (name.text.trim().isNotEmpty &&
+                        amount != null &&
+                        amount > 0) {
+                      Navigator.pop(dialogContext, true);
+                    }
+                  },
+                  child: const Text('إضافة')),
             ],
           ),
         ),
@@ -281,106 +320,167 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                 if (_error != null)
                   Card(
                     color: Theme.of(context).colorScheme.errorContainer,
-                    child: Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
+                    child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(_error!)),
                   ),
                 if (restaurant == null) ...[
-                  Text('طلب الانضمام إلى واصل', style: Theme.of(context).textTheme.titleLarge),
-                  const Text('أدخل بيانات المطعم. سيبقى الطلب قيد المراجعة ولن يظهر للزبائن قبل موافقة الإدارة.'),
+                  Text('طلب الانضمام إلى واصل',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const Text(
+                      'أدخل بيانات المطعم. سيبقى الطلب قيد المراجعة ولن يظهر للزبائن قبل موافقة الإدارة.'),
                   const SizedBox(height: 12),
-                  TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم المطعم')),
-                  TextField(controller: _description, decoration: const InputDecoration(labelText: 'وصف المطعم')),
-                  TextField(controller: _address, decoration: const InputDecoration(labelText: 'عنوان المطعم')),
+                  TextField(
+                      controller: _name,
+                      decoration:
+                          const InputDecoration(labelText: 'اسم المطعم')),
+                  TextField(
+                      controller: _description,
+                      decoration:
+                          const InputDecoration(labelText: 'وصف المطعم')),
+                  TextField(
+                      controller: _address,
+                      decoration:
+                          const InputDecoration(labelText: 'عنوان المطعم')),
                   if (_zones.isNotEmpty)
                     DropdownButtonFormField<String>(
                       initialValue: _zoneId,
-                      decoration: const InputDecoration(labelText: 'منطقة الخدمة'),
-                      items: _zones.map((zone) => DropdownMenuItem(
-                        value: zone['id'].toString(),
-                        child: Text(zone['city_name'].toString() + ' — ' + zone['name_ar'].toString()),
-                      )).toList(),
+                      decoration:
+                          const InputDecoration(labelText: 'منطقة الخدمة'),
+                      items: _zones
+                          .map((zone) => DropdownMenuItem(
+                                value: zone['id'].toString(),
+                                child: Text(zone['city_name'].toString() +
+                                    ' — ' +
+                                    zone['name_ar'].toString()),
+                              ))
+                          .toList(),
                       onChanged: (value) => setState(() => _zoneId = value),
                     )
                   else
                     const Text('لا توجد منطقة خدمة نشطة مضبوطة حالياً.'),
-                  TextField(controller: _lat, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط العرض Latitude')),
-                  TextField(controller: _lng, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'خط الطول Longitude')),
-                  TextField(controller: _minimum, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'الحد الأدنى للطلب')),
-                  TextField(controller: _fee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'أجرة التوصيل')),
+                  TextField(
+                      controller: _lat,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration: const InputDecoration(
+                          labelText: 'خط العرض Latitude')),
+                  TextField(
+                      controller: _lng,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration: const InputDecoration(
+                          labelText: 'خط الطول Longitude')),
+                  TextField(
+                      controller: _minimum,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                          labelText: 'الحد الأدنى للطلب')),
+                  TextField(
+                      controller: _fee,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration:
+                          const InputDecoration(labelText: 'أجرة التوصيل')),
                   DropdownButtonFormField<String>(
                     initialValue: _feePayer,
-                    decoration: const InputDecoration(labelText: 'من يتحمل أجرة التوصيل؟'),
+                    decoration: const InputDecoration(
+                        labelText: 'من يتحمل أجرة التوصيل؟'),
                     items: const [
-                      DropdownMenuItem(value: 'CUSTOMER', child: Text('الزبون')),
-                      DropdownMenuItem(value: 'RESTAURANT', child: Text('المطعم — توصيل مجاني للزبون')),
+                      DropdownMenuItem(
+                          value: 'CUSTOMER', child: Text('الزبون')),
+                      DropdownMenuItem(
+                          value: 'RESTAURANT',
+                          child: Text('المطعم — توصيل مجاني للزبون')),
                     ],
-                    onChanged: (value) => setState(() => _feePayer = value ?? 'CUSTOMER'),
+                    onChanged: (value) =>
+                        setState(() => _feePayer = value ?? 'CUSTOMER'),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _saving || _zones.isEmpty ? null : _submitApplication,
-                    child: Text(_saving ? 'جارٍ إرسال الطلب...' : 'إرسال طلب الانضمام'),
+                    onPressed:
+                        _saving || _zones.isEmpty ? null : _submitApplication,
+                    child: Text(
+                        _saving ? 'جارٍ إرسال الطلب...' : 'إرسال طلب الانضمام'),
                   ),
                 ] else if (restaurant['status'] == 'PENDING_REVIEW') ...[
                   const Icon(Icons.hourglass_top, size: 56),
-                  Text('طلب المطعم قيد المراجعة', style: Theme.of(context).textTheme.titleLarge),
+                  Text('طلب المطعم قيد المراجعة',
+                      style: Theme.of(context).textTheme.titleLarge),
                   Text('المطعم: ' + (restaurant['name_ar']?.toString() ?? '')),
                   const Text('لن يظهر المطعم للزبائن قبل اعتماد الإدارة.'),
                 ] else if (restaurant['status'] == 'SUSPENDED') ...[
-                  Text('حساب المطعم موقوف حالياً.', style: Theme.of(context).textTheme.titleLarge),
-                  const Text('راجع الإدارة لمعرفة سبب الإيقاف وإجراءات المعالجة.'),
+                  Text('حساب المطعم موقوف حالياً.',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const Text(
+                      'راجع الإدارة لمعرفة سبب الإيقاف وإجراءات المعالجة.'),
                 ] else ...[
-                  Text(restaurant['name_ar']?.toString() ?? 'المطعم', style: Theme.of(context).textTheme.titleLarge),
-                  Text('المنطقة: ' + (restaurant['zone_name_ar']?.toString() ?? '')),
+                  Text(restaurant['name_ar']?.toString() ?? 'المطعم',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  Text('المنطقة: ' +
+                      (restaurant['zone_name_ar']?.toString() ?? '')),
                   Wrap(
                     spacing: 8,
                     children: [
-                      FilledButton.icon(onPressed: _addCategory, icon: const Icon(Icons.create_new_folder_outlined), label: const Text('إضافة قسم')),
-                      OutlinedButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add_box_outlined), label: const Text('إضافة صنف')),
+                      FilledButton.icon(
+                          onPressed: _addCategory,
+                          icon: const Icon(Icons.create_new_folder_outlined),
+                          label: const Text('إضافة قسم')),
+                      OutlinedButton.icon(
+                          onPressed: _addProduct,
+                          icon: const Icon(Icons.add_box_outlined),
+                          label: const Text('إضافة صنف')),
                     ],
                   ),
-                  Text('الأقسام (' + _categories.length.toString() + ')', style: Theme.of(context).textTheme.titleMedium),
+                  Text('الأقسام (' + _categories.length.toString() + ')',
+                      style: Theme.of(context).textTheme.titleMedium),
                   ..._categories.map((category) => ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.folder_outlined),
-                    title: Text(category['name_ar']?.toString() ?? ''),
-                  )),
-                  Text('الأصناف (' + _products.length.toString() + ')', style: Theme.of(context).textTheme.titleMedium),
+                        dense: true,
+                        leading: const Icon(Icons.folder_outlined),
+                        title: Text(category['name_ar']?.toString() ?? ''),
+                      )),
+                  Text('الأصناف (' + _products.length.toString() + ')',
+                      style: Theme.of(context).textTheme.titleMedium),
                   ..._products.map((product) => ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.restaurant_menu),
-                    title: Text(product['name_ar']?.toString() ?? ''),
-                    subtitle: Text(
-                      (product['price']?.toString() ?? '') +
-                      ' — ' +
-                      ((product['options'] as List? ?? const []).length).toString() +
-                      ' إضافات',
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'إضافة خيار',
-                          onPressed: () => _addProductOption(product),
-                          icon: const Icon(Icons.add_circle_outline),
+                        dense: true,
+                        leading: const Icon(Icons.restaurant_menu),
+                        title: Text(product['name_ar']?.toString() ?? ''),
+                        subtitle: Text(
+                          (product['price']?.toString() ?? '') +
+                              ' — ' +
+                              ((product['options'] as List? ?? const []).length)
+                                  .toString() +
+                              ' إضافات',
                         ),
-                        Switch(
-                          value: product['is_available'] == true,
-                          onChanged: (value) async {
-                            try {
-                              await widget.api.setRestaurantProductAvailability(
-                                restaurantId: restaurant['id'].toString(),
-                                productId: product['id'].toString(),
-                                isAvailable: value,
-                              );
-                              await _load();
-                            } on WaselApiException catch (error) {
-                              if (mounted) setState(() => _error = error.message);
-                            }
-                          },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'إضافة خيار',
+                              onPressed: () => _addProductOption(product),
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                            Switch(
+                              value: product['is_available'] == true,
+                              onChanged: (value) async {
+                                try {
+                                  await widget.api
+                                      .setRestaurantProductAvailability(
+                                    restaurantId: restaurant['id'].toString(),
+                                    productId: product['id'].toString(),
+                                    isAvailable: value,
+                                  );
+                                  await _load();
+                                } on WaselApiException catch (error) {
+                                  if (mounted)
+                                    setState(() => _error = error.message);
+                                }
+                              },
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  )),
+                      )),
                 ],
               ],
             ),

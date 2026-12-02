@@ -24,7 +24,9 @@ class AuthSession {
       refreshToken: json['refreshToken'] as String,
       userId: json['userId'] as String,
       email: json['email'] as String,
-      roles: rolesJson is List ? rolesJson.map((value) => value.toString()).toList() : const [],
+      roles: rolesJson is List
+          ? rolesJson.map((value) => value.toString()).toList()
+          : const [],
     );
   }
 }
@@ -41,10 +43,12 @@ class WaselApiException implements Exception {
 
 class WaselApi {
   WaselApi({String? baseUrl})
-      : baseUrl = (baseUrl ?? const String.fromEnvironment(
-          'API_BASE_URL',
-          defaultValue: 'http://10.0.2.2:3000/api/v1',
-        )).replaceAll(RegExp(r'/+$'), '');
+      : baseUrl = (baseUrl ??
+                const String.fromEnvironment(
+                  'API_BASE_URL',
+                  defaultValue: 'http://10.0.2.2:3000/api/v1',
+                ))
+            .replaceAll(RegExp(r'/+$'), '');
 
   final String baseUrl;
   AuthSession? session;
@@ -84,11 +88,15 @@ class WaselApi {
       final current = session!;
       final refreshed = await http.post(
         Uri.parse('$baseUrl/auth/refresh'),
-        headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
         body: jsonEncode({'refreshToken': current.refreshToken}),
       );
       if (refreshed.statusCode == 200) {
-        session = AuthSession.fromJson(jsonDecode(refreshed.body) as Map<String, dynamic>);
+        session = AuthSession.fromJson(
+            jsonDecode(refreshed.body) as Map<String, dynamic>);
         return _request(
           path,
           method: method,
@@ -109,11 +117,12 @@ class WaselApi {
       }
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final rawMessage = decoded is Map<String, dynamic> ? decoded['message'] : null;
-      final message = rawMessage is List
-          ? rawMessage.join('، ')
-          : rawMessage?.toString();
-      final fallback = 'تعذر الاتصال بالخادم (' + response.statusCode.toString() + ').';
+      final rawMessage =
+          decoded is Map<String, dynamic> ? decoded['message'] : null;
+      final message =
+          rawMessage is List ? rawMessage.join('، ') : rawMessage?.toString();
+      final fallback =
+          'تعذر الاتصال بالخادم (' + response.statusCode.toString() + ').';
       throw WaselApiException(
         message?.isNotEmpty == true ? message! : fallback,
         statusCode: response.statusCode,
@@ -199,8 +208,10 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> getRestaurantManageMenu(String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/manage-menu') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> getRestaurantManageMenu(
+      String restaurantId) async {
+    return await _request('/restaurants/$restaurantId/manage-menu')
+        as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> createRestaurantCategory({
@@ -263,7 +274,8 @@ class WaselApi {
   }
 
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/menu') as Map<String, dynamic>;
+    return await _request('/restaurants/$restaurantId/menu')
+        as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> createOrder({
@@ -309,7 +321,8 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> completeDelivery(String orderId, String cashCollected) async {
+  Future<Map<String, dynamic>> completeDelivery(
+      String orderId, String cashCollected) async {
     return await _request(
       '/orders/$orderId/complete-delivery',
       method: 'POST',
@@ -317,7 +330,8 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> declineDriverOffer(String orderId, String reason) async {
+  Future<Map<String, dynamic>> declineDriverOffer(
+      String orderId, String reason) async {
     return await _request(
       '/orders/$orderId/decline-driver-offer',
       method: 'POST',
@@ -363,7 +377,8 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> assignDriver(String orderId, String driverId) async {
+  Future<Map<String, dynamic>> assignDriver(
+      String orderId, String driverId) async {
     return await _request(
       '/orders/$orderId/assign-driver',
       method: 'POST',

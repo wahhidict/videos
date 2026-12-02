@@ -32,7 +32,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool get _isRestaurant => widget.session.roles.any(
         (role) => role == 'RESTAURANT_OWNER' || role == 'RESTAURANT_STAFF',
       );
-  bool get _isAdmin => widget.session.roles.contains('ADMIN') || widget.session.roles.contains('SUPER_ADMIN');
+  bool get _isAdmin =>
+      widget.session.roles.contains('ADMIN') ||
+      widget.session.roles.contains('SUPER_ADMIN');
   bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
 
   String get _roleLabel {
@@ -92,7 +94,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
   }
 
-  Future<void> _changeOrderStatus(Map<String, dynamic> order, String status) async {
+  Future<void> _changeOrderStatus(
+      Map<String, dynamic> order, String status) async {
     try {
       await widget.api.transitionOrder(order['id'].toString(), status);
       await _load();
@@ -127,10 +130,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('رجوع')),
             FilledButton(
               onPressed: () {
-                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+                if (form.currentState?.validate() ?? false)
+                  Navigator.pop(dialogContext, true);
               },
               child: const Text('تأكيد'),
             ),
@@ -174,10 +180,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('رجوع')),
             FilledButton(
               onPressed: () {
-                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+                if (form.currentState?.validate() ?? false)
+                  Navigator.pop(dialogContext, true);
               },
               child: const Text('تأكيد الرفض'),
             ),
@@ -187,7 +196,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     );
     if (accepted == true) {
       try {
-        await widget.api.declineDriverOffer(order['id'].toString(), controller.text.trim());
+        await widget.api
+            .declineDriverOffer(order['id'].toString(), controller.text.trim());
         await _load();
       } on WaselApiException catch (error) {
         if (mounted) setState(() => _error = error.message);
@@ -214,19 +224,26 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             key: key,
             child: TextFormField(
               controller: controller,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'المبلغ النقدي المقبوض من الزبون'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                  labelText: 'المبلغ النقدي المقبوض من الزبون'),
               validator: (value) {
                 final amount = double.tryParse(value ?? '');
-                return amount == null || amount < 0 ? 'أدخل مبلغاً صحيحاً' : null;
+                return amount == null || amount < 0
+                    ? 'أدخل مبلغاً صحيحاً'
+                    : null;
               },
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
             FilledButton(
               onPressed: () {
-                if (key.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+                if (key.currentState?.validate() ?? false)
+                  Navigator.pop(dialogContext, true);
               },
               child: const Text('تأكيد التسليم'),
             ),
@@ -239,7 +256,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       return;
     }
     try {
-      final result = await widget.api.completeDelivery(order['id'].toString(), controller.text.trim());
+      final result = await widget.api
+          .completeDelivery(order['id'].toString(), controller.text.trim());
       if (!mounted) return;
       final pending = result['commissionStatus'] == 'PENDING_CONFIGURATION';
       ScaffoldMessenger.of(context).showSnackBar(
@@ -276,37 +294,50 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 children: [
                   TextFormField(
                     controller: amount,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: 'مبلغ الشحن'),
                     validator: (value) {
                       final number = double.tryParse(value ?? '');
-                      return number == null || number <= 0 ? 'أدخل مبلغاً أكبر من صفر' : null;
+                      return number == null || number <= 0
+                          ? 'أدخل مبلغاً أكبر من صفر'
+                          : null;
                     },
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: method,
                     decoration: const InputDecoration(labelText: 'طريقة الشحن'),
                     items: const [
-                      DropdownMenuItem(value: 'BANK_OR_TRANSFER', child: Text('تحويل مالي')),
-                      DropdownMenuItem(value: 'CASH_AT_OFFICE', child: Text('نقداً لدى مسؤول المنصة')),
+                      DropdownMenuItem(
+                          value: 'BANK_OR_TRANSFER', child: Text('تحويل مالي')),
+                      DropdownMenuItem(
+                          value: 'CASH_AT_OFFICE',
+                          child: Text('نقداً لدى مسؤول المنصة')),
                     ],
-                    onChanged: (value) => setDialogState(() => method = value ?? method),
+                    onChanged: (value) =>
+                        setDialogState(() => method = value ?? method),
                   ),
                   TextFormField(
                     controller: proof,
-                    decoration: const InputDecoration(labelText: 'رقم المرجع / إثبات الدفع'),
-                    validator: (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null,
+                    decoration: const InputDecoration(
+                        labelText: 'رقم المرجع / إثبات الدفع'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'هذا الحقل مطلوب'
+                        : null,
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+              TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('إلغاء')),
               FilledButton(
-                onPressed: () {
-                  if (key.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
-                },
-                child: const Text('إرسال الطلب')),
+                  onPressed: () {
+                    if (key.currentState?.validate() ?? false)
+                      Navigator.pop(dialogContext, true);
+                  },
+                  child: const Text('إرسال الطلب')),
             ],
           ),
         ),
@@ -321,7 +352,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم إرسال طلب الشحن، وينتظر مراجعة الإدارة.')),
+            const SnackBar(
+                content: Text('تم إرسال طلب الشحن، وينتظر مراجعة الإدارة.')),
           );
         }
         await _load();
@@ -336,15 +368,18 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   Future<void> _assignDriver(Map<String, dynamic> order) async {
     try {
       final drivers = await widget.api.listAdminDrivers();
-      final eligible = drivers.where((driver) =>
-          driver['is_active'] == true &&
-          driver['is_verified'] == true &&
-          driver['is_online'] == true &&
-          driver['is_available_for_dispatch'] == true &&
-          driver['zone_id'] == order['zone_id']).toList();
+      final eligible = drivers
+          .where((driver) =>
+              driver['is_active'] == true &&
+              driver['is_verified'] == true &&
+              driver['is_online'] == true &&
+              driver['is_available_for_dispatch'] == true &&
+              driver['zone_id'] == order['zone_id'])
+          .toList();
       if (!mounted) return;
       if (eligible.isEmpty) {
-        setState(() => _error = 'لا يوجد سائق متصل ومعتمد في منطقة الطلب حالياً.');
+        setState(
+            () => _error = 'لا يوجد سائق متصل ومعتمد في منطقة الطلب حالياً.');
         return;
       }
       final selected = await showDialog<String>(
@@ -353,13 +388,17 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           textDirection: TextDirection.rtl,
           child: SimpleDialog(
             title: const Text('إسناد الطلب إلى سائق'),
-            children: eligible.map((driver) => SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialogContext, driver['id'].toString()),
-              child: Text(
-                (driver['full_name']?.toString() ?? 'سائق') +
-                ' — ' + (driver['zone_name_ar']?.toString() ?? ''),
-              ),
-            )).toList(),
+            children: eligible
+                .map((driver) => SimpleDialogOption(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, driver['id'].toString()),
+                      child: Text(
+                        (driver['full_name']?.toString() ?? 'سائق') +
+                            ' — ' +
+                            (driver['zone_name_ar']?.toString() ?? ''),
+                      ),
+                    ))
+                .toList(),
           ),
         ),
       );
@@ -450,7 +489,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   Widget _orderCard(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '—';
     final paidByRestaurant = order['delivery_fee_paid_by'] == 'RESTAURANT';
-    final commissionPending = order['is_delivery_completed'] == true && order['is_commission_deducted'] != true;
+    final commissionPending = order['is_delivery_completed'] == true &&
+        order['is_commission_deducted'] != true;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -468,9 +508,12 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 Chip(label: Text(status)),
               ],
             ),
-            Text('قيمة الطعام F: ' + (order['food_amount_f']?.toString() ?? '—')),
-            Text('أجرة التوصيل D: ' + (order['delivery_fee_d']?.toString() ?? '—')),
-            Text('المبلغ المطلوب من الزبون: ' + (order['total_customer_due']?.toString() ?? '—')),
+            Text('قيمة الطعام F: ' +
+                (order['food_amount_f']?.toString() ?? '—')),
+            Text('أجرة التوصيل D: ' +
+                (order['delivery_fee_d']?.toString() ?? '—')),
+            Text('المبلغ المطلوب من الزبون: ' +
+                (order['total_customer_due']?.toString() ?? '—')),
             Text(paidByRestaurant
                 ? 'أجرة التوصيل على المطعم — مستحق للسائق'
                 : 'أجرة التوصيل على الزبون'),
@@ -491,7 +534,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => RestaurantMenuScreen(api: widget.api, restaurant: restaurant),
+        builder: (_) =>
+            RestaurantMenuScreen(api: widget.api, restaurant: restaurant),
       ),
     );
     if (changed == true) await _load();
@@ -513,8 +557,14 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       appBar: AppBar(
         title: const Text('واصل | WASEL'),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'تحديث'),
-          IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: 'تسجيل الخروج'),
+          IconButton(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'تحديث'),
+          IconButton(
+              onPressed: widget.onLogout,
+              icon: const Icon(Icons.logout),
+              tooltip: 'تسجيل الخروج'),
         ],
       ),
       body: RefreshIndicator(
@@ -524,7 +574,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           children: [
             Card(
               child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.account_circle_outlined)),
+                leading: const CircleAvatar(
+                    child: Icon(Icons.account_circle_outlined)),
                 title: Text(widget.session.email),
                 subtitle: Text('نوع الحساب: $_roleLabel'),
               ),
@@ -539,17 +590,26 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                       title: const Text('متاح لاستلام الطلبات'),
                       subtitle: Text(
                         (_walletData!['profile']?['is_verified'] == true
-                            ? 'المنطقة: ' + (_walletData!['profile']?['zone_name_ar']?.toString() ?? 'غير محددة')
+                            ? 'المنطقة: ' +
+                                (_walletData!['profile']?['zone_name_ar']
+                                        ?.toString() ??
+                                    'غير محددة')
                             : 'بانتظار اعتماد الإدارة وتعيين منطقة خدمة'),
                       ),
                     ),
                     ListTile(
                       title: const Text('الرصيد المسبق للعمولات'),
-                      trailing: Text(_walletData!['wallet']?['prepaid_balance_p']?.toString() ?? '0.00'),
+                      trailing: Text(_walletData!['wallet']
+                                  ?['prepaid_balance_p']
+                              ?.toString() ??
+                          '0.00'),
                     ),
                     ListTile(
                       title: const Text('مستحقات التوصيل على المطاعم'),
-                      trailing: Text((_walletData!['receivables'] as List? ?? const []).length.toString()),
+                      trailing: Text(
+                          (_walletData!['receivables'] as List? ?? const [])
+                              .length
+                              .toString()),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -559,7 +619,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                         label: const Text('طلب شحن الرصيد'),
                       ),
                     ),
-                    if ((_walletData!['topupRequests'] as List? ?? const []).isNotEmpty) ...[
+                    if ((_walletData!['topupRequests'] as List? ?? const [])
+                        .isNotEmpty) ...[
                       const Divider(),
                       const ListTile(
                         dense: true,
@@ -576,8 +637,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                           dense: true,
                           title: Text(topup['amount']?.toString() ?? '—'),
                           subtitle: Text(
-                            (topup['method'] == 'CASH_AT_OFFICE' ? 'نقداً لدى المكتب' : 'تحويل مالي') +
-                            (topup['review_reason'] == null ? '' : ' — ' + topup['review_reason'].toString()),
+                            (topup['method'] == 'CASH_AT_OFFICE'
+                                    ? 'نقداً لدى المكتب'
+                                    : 'تحويل مالي') +
+                                (topup['review_reason'] == null
+                                    ? ''
+                                    : ' — ' +
+                                        topup['review_reason'].toString()),
                           ),
                           trailing: Chip(label: Text(statusLabel)),
                         );
@@ -590,40 +656,60 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             if (_error != null)
               Card(
                 color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
+                child: Padding(
+                    padding: const EdgeInsets.all(12), child: Text(_error!)),
               ),
             if (_isRestaurant)
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.storefront_outlined)),
+                  leading: const CircleAvatar(
+                      child: Icon(Icons.storefront_outlined)),
                   title: const Text('بوابة المطعم'),
-                  subtitle: const Text('تقديم طلب انضمام، متابعة الموافقة، وإدارة الأقسام والأصناف'),
+                  subtitle: const Text(
+                      'تقديم طلب انضمام، متابعة الموافقة، وإدارة الأقسام والأصناف'),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: _openRestaurantPortal,
                 ),
               ),
             if (_isCustomer) ...[
-              Text('المطاعم النشطة', style: Theme.of(context).textTheme.titleLarge),
-              if (!_isLoading && _restaurants.isEmpty) const Text('لا توجد مطاعم نشطة حالياً.')
-              else ..._restaurants.map((restaurant) => Card(
-                child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.restaurant)),
-                  title: Text(restaurant['name_ar']?.toString() ?? 'مطعم'),
-                  subtitle: Text(restaurant['description_ar']?.toString() ?? ''),
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: () => _openRestaurant(restaurant),
-                ),
-              )),
+              Text('المطاعم النشطة',
+                  style: Theme.of(context).textTheme.titleLarge),
+              if (!_isLoading && _restaurants.isEmpty)
+                const Text('لا توجد مطاعم نشطة حالياً.')
+              else
+                ..._restaurants.map((restaurant) => Card(
+                      child: ListTile(
+                        leading:
+                            const CircleAvatar(child: Icon(Icons.restaurant)),
+                        title:
+                            Text(restaurant['name_ar']?.toString() ?? 'مطعم'),
+                        subtitle: Text(
+                            restaurant['description_ar']?.toString() ?? ''),
+                        trailing: const Icon(Icons.chevron_left),
+                        onTap: () => _openRestaurant(restaurant),
+                      ),
+                    )),
             ],
             if (_isLoading)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+              const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator())),
             const SizedBox(height: 12),
             Text(
-              _isRestaurant ? 'طلبات المطعم' : _isDriver ? 'طلباتي المسندة' : _isAdmin ? 'كل الطلبات' : 'طلباتي',
+              _isRestaurant
+                  ? 'طلبات المطعم'
+                  : _isDriver
+                      ? 'طلباتي المسندة'
+                      : _isAdmin
+                          ? 'كل الطلبات'
+                          : 'طلباتي',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            if (!_isLoading && _orders.isEmpty) const Text('لا توجد طلبات حالياً.')
-            else ..._orders.map(_orderCard),
+            if (!_isLoading && _orders.isEmpty)
+              const Text('لا توجد طلبات حالياً.')
+            else
+              ..._orders.map(_orderCard),
           ],
         ),
       ),

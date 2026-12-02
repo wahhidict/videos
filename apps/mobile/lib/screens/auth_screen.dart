@@ -60,7 +60,9 @@ class _AuthScreenState extends State<AuthScreen> {
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذر الاتصال بالخادم. تحقق من عنوان API والشبكة.');
+      if (mounted)
+        setState(
+            () => _error = 'تعذر الاتصال بالخادم. تحقق من عنوان API والشبكة.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -89,49 +91,75 @@ class _AuthScreenState extends State<AuthScreen> {
                         color: colors.primary,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Icon(Icons.delivery_dining_rounded, color: Colors.white, size: 42),
+                      child: const Icon(Icons.delivery_dining_rounded,
+                          color: Colors.white, size: 42),
                     ),
                     const SizedBox(height: 22),
                     Text(
                       'واصل | WASEL',
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'طلبات مطاعمك… أقرب وأسهل',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.secondary),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(color: colors.secondary),
                     ),
                     const SizedBox(height: 30),
                     Text(
                       _isRegister ? 'إنشاء حساب جديد' : 'أهلاً بعودتك',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 18),
                     if (_isRegister) ...[
                       TextFormField(
                         controller: _fullName,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(labelText: 'الاسم الكامل', prefixIcon: Icon(Icons.person_outline)),
-                        validator: (value) => (value == null || value.trim().isEmpty) ? 'الاسم مطلوب' : null,
+                        decoration: const InputDecoration(
+                            labelText: 'الاسم الكامل',
+                            prefixIcon: Icon(Icons.person_outline)),
+                        validator: (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? 'الاسم مطلوب'
+                                : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(labelText: 'رقم الهاتف', prefixIcon: Icon(Icons.phone_outlined)),
-                        validator: (value) => (value == null || value.trim().isEmpty) ? 'رقم الهاتف مطلوب' : null,
+                        decoration: const InputDecoration(
+                            labelText: 'رقم الهاتف',
+                            prefixIcon: Icon(Icons.phone_outlined)),
+                        validator: (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? 'رقم الهاتف مطلوب'
+                                : null,
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _role,
-                        decoration: const InputDecoration(labelText: 'نوع الحساب'),
+                        decoration:
+                            const InputDecoration(labelText: 'نوع الحساب'),
                         items: const [
-                          DropdownMenuItem(value: 'CUSTOMER', child: Text('زبون')),
-                          DropdownMenuItem(value: 'DRIVER', child: Text('سائق توصيل')),
-                          DropdownMenuItem(value: 'RESTAURANT_OWNER', child: Text('صاحب مطعم')),
+                          DropdownMenuItem(
+                              value: 'CUSTOMER', child: Text('زبون')),
+                          DropdownMenuItem(
+                              value: 'DRIVER', child: Text('سائق توصيل')),
+                          DropdownMenuItem(
+                              value: 'RESTAURANT_OWNER',
+                              child: Text('صاحب مطعم')),
                         ],
-                        onChanged: (value) => setState(() => _role = value ?? 'CUSTOMER'),
+                        onChanged: (value) =>
+                            setState(() => _role = value ?? 'CUSTOMER'),
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -139,8 +167,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.email_outlined)),
-                      validator: (value) => (value == null || !value.contains('@')) ? 'أدخل بريداً إلكترونياً صحيحاً' : null,
+                      decoration: const InputDecoration(
+                          labelText: 'البريد الإلكتروني',
+                          prefixIcon: Icon(Icons.email_outlined)),
+                      validator: (value) =>
+                          (value == null || !value.contains('@'))
+                              ? 'أدخل بريداً إلكترونياً صحيحاً'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -153,10 +186,14 @@ class _AuthScreenState extends State<AuthScreen> {
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _obscure = !_obscure),
-                          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          icon: Icon(_obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
                         ),
                       ),
-                      validator: (value) => (value == null || value.length < 8) ? 'كلمة المرور 8 أحرف على الأقل' : null,
+                      validator: (value) => (value == null || value.length < 8)
+                          ? 'كلمة المرور 8 أحرف على الأقل'
+                          : null,
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 14),
@@ -165,20 +202,30 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 18),
                     FilledButton(
                       onPressed: _isLoading ? null : _submit,
-                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                      style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16)),
                       child: _isLoading
-                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : Text(_isRegister ? 'إنشاء الحساب' : 'تسجيل الدخول'),
                     ),
                     TextButton(
-                      onPressed: _isLoading ? null : () => setState(() {
-                        _isRegister = !_isRegister;
-                        _error = null;
-                      }),
-                      child: Text(_isRegister ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ أنشئ حساباً'),
+                      onPressed: _isLoading
+                          ? null
+                          : () => setState(() {
+                                _isRegister = !_isRegister;
+                                _error = null;
+                              }),
+                      child: Text(_isRegister
+                          ? 'لديك حساب؟ تسجيل الدخول'
+                          : 'ليس لديك حساب؟ أنشئ حساباً'),
                     ),
                     const SizedBox(height: 26),
-                    const Text('مدينة النبك • سوريا', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF77716B))),
+                    const Text('مدينة النبك • سوريا',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Color(0xFF77716B))),
                     const SizedBox(height: 8),
                     const Text(
                       'يلزم تشغيل الخادم وإعداده للوصول الفعلي.',

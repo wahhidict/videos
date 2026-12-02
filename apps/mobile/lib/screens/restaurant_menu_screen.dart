@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../api/wasel_api.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
-  const RestaurantMenuScreen({super.key, required this.api, required this.restaurant});
+  const RestaurantMenuScreen(
+      {super.key, required this.api, required this.restaurant});
   final WaselApi api;
   final Map<String, dynamic> restaurant;
 
@@ -42,7 +43,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 
   Future<void> _loadMenu() async {
     try {
-      final result = await widget.api.getRestaurantMenu(widget.restaurant['id'].toString());
+      final result = await widget.api
+          .getRestaurantMenu(widget.restaurant['id'].toString());
       if (!mounted) return;
       setState(() {
         _products = (result['products'] as List? ?? const [])
@@ -63,13 +65,15 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     for (final product in _products) {
       final productId = product['id']?.toString() ?? '';
       final quantity = _quantities[productId] ?? 0;
-      final basePrice = double.tryParse(product['price']?.toString() ?? '') ?? 0;
+      final basePrice =
+          double.tryParse(product['price']?.toString() ?? '') ?? 0;
       final selected = _selectedOptions[productId] ?? <String>{};
       final options = product['options'] as List? ?? const [];
       var extras = 0.0;
       for (final option in options.whereType<Map<String, dynamic>>()) {
         if (selected.contains(option['id']?.toString())) {
-          extras += double.tryParse(option['extra_price']?.toString() ?? '') ?? 0;
+          extras +=
+              double.tryParse(option['extra_price']?.toString() ?? '') ?? 0;
         }
       }
       total += quantity * (basePrice + extras);
@@ -77,12 +81,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     return total.toStringAsFixed(2);
   }
 
-  int get _itemCount => _quantities.values.fold(0, (total, value) => total + value);
+  int get _itemCount =>
+      _quantities.values.fold(0, (total, value) => total + value);
 
   Future<void> _checkout() async {
     if (_itemCount == 0) return;
     if (widget.restaurant['zone_id'] == null) {
-      setState(() => _error = 'هذا المطعم لم يُربط بمنطقة خدمة بعد. تواصل مع الإدارة.');
+      setState(() =>
+          _error = 'هذا المطعم لم يُربط بمنطقة خدمة بعد. تواصل مع الإدارة.');
       return;
     }
     final form = GlobalKey<FormState>();
@@ -102,52 +108,75 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                   children: [
                     TextFormField(
                       controller: _address,
-                      decoration: const InputDecoration(labelText: 'العنوان بالتفصيل'),
-                      validator: (value) => value == null || value.trim().isEmpty ? 'العنوان مطلوب' : null,
+                      decoration:
+                          const InputDecoration(labelText: 'العنوان بالتفصيل'),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                              ? 'العنوان مطلوب'
+                              : null,
                     ),
                     TextFormField(
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'رقم الهاتف للتواصل'),
-                      validator: (value) => value == null || value.trim().isEmpty ? 'رقم الهاتف مطلوب' : null,
+                      decoration: const InputDecoration(
+                          labelText: 'رقم الهاتف للتواصل'),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                              ? 'رقم الهاتف مطلوب'
+                              : null,
                     ),
                     TextFormField(
                       controller: _lat,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                      decoration: const InputDecoration(labelText: 'خط العرض Latitude'),
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration:
+                          const InputDecoration(labelText: 'خط العرض Latitude'),
                       validator: (value) {
                         final number = double.tryParse(value ?? '');
-                        return number == null || number < -90 || number > 90 ? 'أدخل خط عرض صحيحاً' : null;
+                        return number == null || number < -90 || number > 90
+                            ? 'أدخل خط عرض صحيحاً'
+                            : null;
                       },
                     ),
                     TextFormField(
                       controller: _lng,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                      decoration: const InputDecoration(labelText: 'خط الطول Longitude'),
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true, signed: true),
+                      decoration: const InputDecoration(
+                          labelText: 'خط الطول Longitude'),
                       validator: (value) {
                         final number = double.tryParse(value ?? '');
-                        return number == null || number < -180 || number > 180 ? 'أدخل خط طول صحيحاً' : null;
+                        return number == null || number < -180 || number > 180
+                            ? 'أدخل خط طول صحيحاً'
+                            : null;
                       },
                     ),
                     TextFormField(
                       controller: _notes,
-                      decoration: const InputDecoration(labelText: 'ملاحظات للسائق (اختياري)'),
+                      decoration: const InputDecoration(
+                          labelText: 'ملاحظات للسائق (اختياري)'),
                       maxLines: 2,
                     ),
                     const SizedBox(height: 8),
-                    const Text('أدخل إحداثيات موقع التسليم. سيتحقق الخادم من وقوع الموقع داخل منطقة الخدمة.'),
+                    const Text(
+                        'أدخل إحداثيات موقع التسليم. سيتحقق الخادم من وقوع الموقع داخل منطقة الخدمة.'),
                     const SizedBox(height: 8),
-                    Align(alignment: Alignment.centerRight, child: Text('قيمة الطعام: $_foodTotal')),
+                    Align(
+                        alignment: Alignment.centerRight,
+                        child: Text('قيمة الطعام: $_foodTotal')),
                   ],
                 ),
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('رجوع')),
             FilledButton(
               onPressed: () {
-                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+                if (form.currentState?.validate() ?? false)
+                  Navigator.pop(dialogContext, true);
               },
               child: const Text('تأكيد العنوان'),
             ),
@@ -167,7 +196,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           .map((entry) => {
                 'productId': entry.key,
                 'quantity': entry.value,
-                'selectedOptionIds': (_selectedOptions[entry.key] ?? <String>{}).toList(),
+                'selectedOptionIds':
+                    (_selectedOptions[entry.key] ?? <String>{}).toList(),
                 'itemNotes': '',
               })
           .toList();
@@ -183,13 +213,17 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم إرسال الطلب ' + (order['orderNumber']?.toString() ?? '') + ' إلى المطعم.')),
+        SnackBar(
+            content: Text('تم إرسال الطلب ' +
+                (order['orderNumber']?.toString() ?? '') +
+                ' إلى المطعم.')),
       );
       Navigator.pop(context, true);
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذر إرسال الطلب. تحقق من البيانات والاتصال.');
+      if (mounted)
+        setState(() => _error = 'تعذر إرسال الطلب. تحقق من البيانات والاتصال.');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -214,7 +248,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                   ),
                 Expanded(
                   child: _products.isEmpty
-                      ? const Center(child: Text('لا توجد أصناف في القائمة حالياً.'))
+                      ? const Center(
+                          child: Text('لا توجد أصناف في القائمة حالياً.'))
                       : ListView.builder(
                           padding: const EdgeInsets.all(12),
                           itemCount: _products.length,
@@ -228,21 +263,41 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                 padding: const EdgeInsets.all(12),
                                 child: Row(
                                   children: [
-                                    const CircleAvatar(child: Icon(Icons.restaurant_menu)),
+                                    const CircleAvatar(
+                                        child: Icon(Icons.restaurant_menu)),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(product['name_ar']?.toString() ?? 'صنف', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                          if ((product['description_ar']?.toString() ?? '').isNotEmpty)
-                                            Text(product['description_ar'].toString()),
-                                          Text('السعر الأساسي: ' + (product['price']?.toString() ?? '—')),
-                                          if (!available) const Text('غير متوفر', style: TextStyle(color: Colors.red)),
-                                          ...((product['options'] as List? ?? const [])
+                                          Text(
+                                              product['name_ar']?.toString() ??
+                                                  'صنف',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold)),
+                                          if ((product['description_ar']
+                                                      ?.toString() ??
+                                                  '')
+                                              .isNotEmpty)
+                                            Text(product['description_ar']
+                                                .toString()),
+                                          Text('السعر الأساسي: ' +
+                                              (product['price']?.toString() ??
+                                                  '—')),
+                                          if (!available)
+                                            const Text('غير متوفر',
+                                                style: TextStyle(
+                                                    color: Colors.red)),
+                                          ...((product['options'] as List? ??
+                                                  const [])
                                               .whereType<Map<String, dynamic>>()
                                               .map((option) {
-                                            final selected = _selectedOptions[id]?.contains(option['id']?.toString()) ?? false;
+                                            final selected =
+                                                _selectedOptions[id]?.contains(
+                                                        option['id']
+                                                            ?.toString()) ??
+                                                    false;
                                             return CheckboxListTile(
                                               dense: true,
                                               contentPadding: EdgeInsets.zero,
@@ -251,18 +306,32 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                                   ? null
                                                   : (checked) {
                                                       setState(() {
-                                                        final current = Set<String>.from(_selectedOptions[id] ?? <String>{});
-                                                        final optionId = option['id'].toString();
+                                                        final current = Set<
+                                                                String>.from(
+                                                            _selectedOptions[
+                                                                    id] ??
+                                                                <String>{});
+                                                        final optionId =
+                                                            option['id']
+                                                                .toString();
                                                         if (checked == true) {
                                                           current.add(optionId);
                                                         } else {
-                                                          current.remove(optionId);
+                                                          current
+                                                              .remove(optionId);
                                                         }
-                                                        _selectedOptions[id] = current;
+                                                        _selectedOptions[id] =
+                                                            current;
                                                       });
                                                     },
-                                              title: Text(option['option_name_ar']?.toString() ?? 'خيار'),
-                                              subtitle: Text('إضافة: ' + (option['extra_price']?.toString() ?? '0.00')),
+                                              title: Text(
+                                                  option['option_name_ar']
+                                                          ?.toString() ??
+                                                      'خيار'),
+                                              subtitle: Text('إضافة: ' +
+                                                  (option['extra_price']
+                                                          ?.toString() ??
+                                                      '0.00')),
                                             );
                                           })),
                                         ],
@@ -271,13 +340,19 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                     IconButton(
                                       onPressed: !available || quantity == 0
                                           ? null
-                                          : () => setState(() => _quantities[id] = quantity - 1),
-                                      icon: const Icon(Icons.remove_circle_outline),
+                                          : () => setState(() =>
+                                              _quantities[id] = quantity - 1),
+                                      icon: const Icon(
+                                          Icons.remove_circle_outline),
                                     ),
                                     Text(quantity.toString()),
                                     IconButton(
-                                      onPressed: !available ? null : () => setState(() => _quantities[id] = quantity + 1),
-                                      icon: const Icon(Icons.add_circle_outline),
+                                      onPressed: !available
+                                          ? null
+                                          : () => setState(() =>
+                                              _quantities[id] = quantity + 1),
+                                      icon:
+                                          const Icon(Icons.add_circle_outline),
                                     ),
                                   ],
                                 ),
@@ -292,9 +367,13 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     child: FilledButton.icon(
-                      onPressed: _itemCount == 0 || _submitting ? null : _checkout,
+                      onPressed:
+                          _itemCount == 0 || _submitting ? null : _checkout,
                       icon: _submitting
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.shopping_bag_outlined),
                       label: Text(_submitting
                           ? 'جارٍ إرسال الطلب...'
