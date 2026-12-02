@@ -47,3 +47,7 @@ export DATABASE_URL="postgres://wasel:PASSWORD@localhost:5432/wasel_prod"
 ./infrastructure/backup_restore.sh backup backups/wasel_$(date +%F).dump
 ./infrastructure/backup_restore.sh restore backups/wasel_2026-12-01.dump
 ```
+
+## تهيئة أول مدير بأمان
+
+قبل تشغيل الخادم لأول مرة، أنشئ قيمة عشوائية سرية لا تقل عن 32 بايت واضبطها في `BOOTSTRAP_ADMIN_SECRET` ضمن `backend/.env` أو بيئة الحاوية. أنشئ حساب المدير الأول عبر `POST /api/v1/auth/bootstrap-admin` مع إرسال السر في ترويسة `x-bootstrap-admin-secret`. لا ترسل هذا السر في تطبيق الهاتف أو المتصفح، ولا تحفظ قيمته في Git. بعد إنشاء المدير الأول، يغلق الخادم عملية التهيئة تلقائياً بسبب وجود مستخدمين في قاعدة البيانات؛ احتفظ بالسر خارج المستودع أو أزله من بيئة التشغيل بعد اكتمال التهيئة.
