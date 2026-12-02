@@ -49,3 +49,5 @@ flutter build apk --debug --dart-define=API_BASE_URL=https://api.example.invalid
 
 
 تمت إضافة سير GitHub Actions لتوليد مجلد Android الأصلي والتحقق من Dart وبناء APK تجريبي مع حفظ الناتج كـ artifact.
+
+تم تحديث فحص Flutter ليتولى تنسيق ملفات Dart تلقائياً قبل التحليل والاختبارات.
