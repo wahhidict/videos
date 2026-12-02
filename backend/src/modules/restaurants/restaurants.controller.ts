@@ -38,6 +38,11 @@ class CreateProductDto {
   @IsNumber() @Min(0.01) price!: number;
 }
 
+class CreateProductOptionDto {
+  @IsString() @IsNotEmpty() optionNameAr!: string;
+  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) extraPrice!: string;
+}
+
 class CreateRestaurantApplicationDto {
   @IsUUID() zoneId!: string;
   @IsString() @IsNotEmpty() nameAr!: string;
@@ -161,7 +166,27 @@ export class RestaurantsController {
       'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at DESC',
       [restaurantId],
     );
-    return { categories: categories.rows, products: products.rows };
+    const options = await this.db.query(
+      `SELECT po.*
+         FROM product_options po
+         JOIN products p ON p.id = po.product_id
+        WHERE p.restaurant_id = $1 AND p.is_deleted = FALSE
+        ORDER BY po.option_name_ar ASC`,
+      [restaurantId],
+    );
+    const optionsByProduct = new Map<string, any[]>();
+    for (const option of options.rows) {
+      const currentOptions = optionsByProduct.get(option.product_id) ?? [];
+      currentOptions.push(option);
+      optionsByProduct.set(option.product_id, currentOptions);
+    }
+    return {
+      categories: categories.rows,
+      products: products.rows.map((product) => ({
+        ...product,
+        options: optionsByProduct.get(product.id) ?? [],
+      })),
+    };
   }
 
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
@@ -211,11 +236,54 @@ export class RestaurantsController {
       'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at ASC',
       [restaurantId],
     );
+    const options = await this.db.query(
+      `SELECT po.*
+         FROM product_options po
+         JOIN products p ON p.id = po.product_id
+        WHERE p.restaurant_id = $1 AND p.is_deleted = FALSE
+        ORDER BY po.option_name_ar ASC`,
+      [restaurantId],
+    );
+    const optionsByProduct = new Map<string, any[]>();
+    for (const option of options.rows) {
+      const currentOptions = optionsByProduct.get(option.product_id) ?? [];
+      currentOptions.push(option);
+      optionsByProduct.set(option.product_id, currentOptions);
+    }
     return {
       restaurant: restRes.rows[0],
       categories: categories.rows,
-      products: products.rows,
+      products: products.rows.map((product) => ({
+        ...product,
+        options: optionsByProduct.get(product.id) ?? [],
+      })),
     };
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/products/:productId/options')
+  async addProductOption(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Param('productId') productId: string,
+    @Body() body: CreateProductOptionDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const product = await this.db.query(
+      'SELECT id FROM products WHERE id = $1 AND restaurant_id = $2 AND is_deleted = FALSE',
+      [productId, restaurantId],
+    );
+    if (!product.rows[0]) {
+      throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
+    }
+    const option = await this.db.query(
+      `INSERT INTO product_options (product_id, option_name_ar, extra_price)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [productId, body.optionNameAr.trim(), body.extraPrice],
+    );
+    return option.rows[0];
   }
 
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
