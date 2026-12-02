@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../../common/database.service';
 
@@ -32,6 +32,14 @@ export class FinancialEngineService {
       sharedEngine.assertValidTransition(fromStatus, toStatus);
     } catch (e: any) {
       throw new BadRequestException(e.message);
+    }
+  }
+
+  assertActorOrderTransition(roles: string[], fromStatus: string, toStatus: string): void {
+    try {
+      sharedEngine.assertActorCanTransition({ roles, fromStatus, toStatus });
+    } catch (e: any) {
+      throw new ForbiddenException(e.message);
     }
   }
 
