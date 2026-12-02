@@ -1,6 +1,7 @@
 name: WASEL Flutter Android
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - wasel-delivery
@@ -88,7 +89,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: apps/mobile
-        run: flutter build apk --debug --dart-define=API_BASE_URL=https://api.example.invalid/api/v1
+        run: flutter build apk --debug --dart-define=API_BASE_URL=https://videos.ethiodeploy.app/api/v1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
