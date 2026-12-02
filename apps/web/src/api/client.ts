@@ -14,6 +14,7 @@ export interface AuthSession {
   roles: UserRole[];
 }
 
+// Local development uses the Vite proxy; production defaults to the deployed WASEL API.
 const API_ENV = (import.meta as any).env;
 const API_BASE = API_ENV?.VITE_API_BASE_URL || (API_ENV?.PROD
   ? 'https://videos.ethiodeploy.app/api/v1'
