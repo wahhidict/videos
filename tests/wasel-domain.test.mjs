@@ -73,6 +73,11 @@ test('Actor permissions prevent restaurants and drivers from bypassing assignmen
   assertActorCanTransition({
     roles: ['DRIVER'],
     fromStatus: OrderStatus.DRIVER_ASSIGNED,
+    toStatus: OrderStatus.DRIVER_ACCEPTED,
+  });
+  assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.DRIVER_ACCEPTED,
     toStatus: OrderStatus.PICKED_UP,
   });
   assertActorCanTransition({
@@ -101,4 +106,23 @@ test('Actor permissions prevent restaurants and drivers from bypassing assignmen
     fromStatus: OrderStatus.PENDING,
     toStatus: OrderStatus.CANCELLED,
   }));
+});
+
+
+test('Driver must accept an offer before confirming pickup', () => {
+  assert.throws(() => assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.DRIVER_ASSIGNED,
+    toStatus: OrderStatus.PICKED_UP,
+  }));
+  assert.throws(() => assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.DRIVER_ACCEPTED,
+    toStatus: OrderStatus.ON_THE_WAY,
+  }));
+  assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.PICKED_UP,
+    toStatus: OrderStatus.ON_THE_WAY,
+  });
 });
