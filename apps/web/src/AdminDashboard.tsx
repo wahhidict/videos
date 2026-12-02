@@ -64,9 +64,7 @@ const statusLabels: Record<string, string> = {
   PENDING_REVIEW: 'بانتظار المراجعة',
   ACTIVE: 'نشط',
   SUSPENDED: 'موقوف',
-  PENDING: 'قيد المراجعة',
   APPROVED: 'معتمد',
-  REJECTED: 'مرفوض',
   UNPAID: 'غير مسدد',
   PAID: 'مسدد',
 };
