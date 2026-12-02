@@ -24,7 +24,10 @@ export function App() {
   const [adminDrivers, setAdminDrivers] = useState<any[]>([]);
   const [adminRestaurants, setAdminRestaurants] = useState<any[]>([]);
   const [adminTopups, setAdminTopups] = useState<any[]>([]);
+  const [adminReceivables, setAdminReceivables] = useState<any[]>([]);
   const [topupReviewReasons, setTopupReviewReasons] = useState<Record<string, string>>({});
+  const [settlementReferences, setSettlementReferences] = useState<Record<string, string>>({});
+  const [settlementNotes, setSettlementNotes] = useState<Record<string, string>>({});
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
   const [zoneCity, setZoneCity] = useState('النبك');
@@ -58,18 +61,20 @@ export function App() {
         setDriverData(await waselApi.getDriverWallet());
       }
       if (activeSession.roles.includes('ADMIN') || activeSession.roles.includes('SUPER_ADMIN')) {
-        const [kpis, zones, drivers, restaurantApplications, topupRequests] = await Promise.all([
+        const [kpis, zones, drivers, restaurantApplications, topupRequests, receivables] = await Promise.all([
           waselApi.getAdminKpis(),
           waselApi.getAdminServiceZones(),
           waselApi.getAdminDrivers(),
           waselApi.getAdminRestaurants(),
           waselApi.getAdminTopups(),
+          waselApi.getAdminReceivables(),
         ]);
         setAdminKpis(kpis);
         setAdminZones(zones);
         setAdminDrivers(drivers);
         setAdminRestaurants(restaurantApplications);
         setAdminTopups(topupRequests);
+        setAdminReceivables(receivables);
       }
     } catch (e: any) {
       setError(e.message);
@@ -453,6 +458,59 @@ export function App() {
                           }}
                         >رفض الطلب</button>
                       </div>
+                    </div>
+                  ))
+                )}
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>مستحقات التوصيل على المطاعم ({adminReceivables.length} غير مسددة)</h2>
+                {adminReceivables.length === 0 ? (
+                  <p>لا توجد ذمم توصيل غير مسددة حالياً.</p>
+                ) : (
+                  adminReceivables.map((receivable) => (
+                    <div className="wasel-card" key={receivable.id}>
+                      <strong>{receivable.restaurant_name} — {receivable.driver_name}</strong>
+                      <p>رقم الطلب: {receivable.order_number} | المستحق للسائق: {receivable.amount_d}</p>
+                      <p>{receivable.driver_phone}</p>
+                      <div className="wasel-grid">
+                        <input
+                          className="wasel-input"
+                          placeholder="رقم مرجع التحصيل"
+                          value={settlementReferences[receivable.id] ?? ''}
+                          onChange={(e) => setSettlementReferences((current) => ({ ...current, [receivable.id]: e.target.value }))}
+                        />
+                        <input
+                          className="wasel-input"
+                          placeholder="ملاحظات التسوية"
+                          value={settlementNotes[receivable.id] ?? ''}
+                          onChange={(e) => setSettlementNotes((current) => ({ ...current, [receivable.id]: e.target.value }))}
+                        />
+                      </div>
+                      <button
+                        className="wasel-btn wasel-btn-secondary"
+                        onClick={async () => {
+                          try {
+                            const referenceNumber = settlementReferences[receivable.id] ?? '';
+                            const notes = settlementNotes[receivable.id] ?? '';
+                            if (!referenceNumber.trim() || !notes.trim()) {
+                              throw new Error('رقم المرجع وملاحظات التسوية إلزاميان.');
+                            }
+                            await waselApi.recordAdminSettlement({
+                              restaurantId: receivable.restaurant_id,
+                              driverId: receivable.driver_id,
+                              receivableIds: [receivable.id],
+                              referenceNumber,
+                              notes,
+                            });
+                            await loadPortalData(session);
+                          } catch (e: any) {
+                            setError(e.message);
+                          }
+                        }}
+                      >تأكيد استلام المبلغ وإغلاق الذمة</button>
                     </div>
                   ))
                 )}
