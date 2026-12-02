@@ -12,7 +12,7 @@
 | المكون | التقنية | الحالة الحالية |
 |---|---|---|
 | تطبيق الهاتف | Flutter | واجهات عربية RTL وتدفقات تسجيل، طلب طعام، بوابة مطعم، وسائق. اجتاز التحليل والاختبارات وبُني Debug APK في CI. |
-| Android wrapper | Flutter Android | محفوظ على فرع `wasel-delivery`، وتم التحقق من ملفات Android و`pubspec.lock`. خطوة CI الأخيرة أعيد إصلاحها لتجاوز stash الفارغ، ويجري فحص التشغيل الجديد. |
+| Android wrapper | Flutter Android | محفوظ على فرع `wasel-delivery`؛ خطوة حفظ الملفات المولّدة و`pubspec.lock` نجحت في تشغيل Android رقم `46904906467`. |
 | واجهة الويب | React + TypeScript + Vite | build ناجح في CI، وتحتوي لوحة إدارة للمطاعم والسائقين والمناطق والعمولات والشحن وتسوية الذمم. |
 | الخادم | NestJS + TypeScript | build ناجح في CI؛ يحتوي مصادقة وصلاحيات ومطاعم وطلبات وسائقين ومحرك مال ومراجعات إدارية. |
 | قاعدة البيانات | PostgreSQL + PostGIS | migrations 001 إلى 004 للمخطط وقبول العرض وأحداث النظام وحد التحذير الاختياري. لم يتم تشغيلها على قاعدة تشغيل حقيقية في هذه الجلسة. |
@@ -59,9 +59,10 @@
 
 ## حالة CI المثبتة
 
-- [بوابة الويب والخادم ومحرك المجال — run 46904135129](https://github.com/wahhidict/videos/actions/runs/46904135129): ناجحة؛ 8/8 اختبارات مجال، وبناء React وNestJS ناجحان.
-- [بناء Flutter Debug APK — run 46903756581](https://github.com/wahhidict/videos/actions/runs/46903756581): تنسيق Dart والتحليل والاختبارات وبناء APK ورفع artifact نجحت. artifact هو `wasel-android-debug`، حجمه 71,889,250 بايت.
-- فشل فقط حفظ الملفات في ذلك التشغيل بسبب استعادة stash غير موجود؛ Android wrapper و`pubspec.lock` محفوظان بالفعل على الفرع. عُدّل سير `.github/workflows/mobile.yml` ليتحقق من وجود stash قبل الاستعادة، ويجري فحص run [46904613092](https://github.com/wahhidict/videos/actions/runs/46904613092).
+- [بوابة الويب والخادم ومحرك المجال — run 46906149706](https://github.com/wahhidict/videos/actions/runs/46906149706): ناجحة على آخر نسخة برمجية. الاختبارات المجالّية **10/10**، وبناء React/Vite وNestJS ناجحان.
+- [بناء Flutter Debug APK — run 46904906467](https://github.com/wahhidict/videos/actions/runs/46904906467): التشغيل كله ناجح، بما في ذلك تنسيق Dart والتحليل واختبارات Flutter وبناء APK ورفع artifact وحفظ Android wrapper وملفات المشروع على الفرع.
+- artifact: `wasel-android-debug`، المعرّف `15617546893`، الحجم `71,889,251` بايت. صلاحية artifact على GitHub حتى 16 ديسمبر 2026.
+- هذا APK مبني بعنوان API تجريبي `https://api.example.invalid/api/v1`؛ يمكن تثبيته لفتح الواجهة، لكن تسجيل الدخول والوظائف المتصلة بالخادم لن تعمل قبل إعادة بنائه بعنوان API حقيقي منشور.
 
 ## ما يلزم قبل الاستخدام الحي
 
