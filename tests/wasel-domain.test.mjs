@@ -126,3 +126,9 @@ test('Driver must accept an offer before confirming pickup', () => {
     toStatus: OrderStatus.ON_THE_WAY,
   });
 });
+
+
+test('Driver cannot complete delivery before marking the order on the way', () => {
+  assert.throws(() => assertValidTransition(OrderStatus.PICKED_UP, OrderStatus.DELIVERED));
+  assert.doesNotThrow(() => assertValidTransition(OrderStatus.ON_THE_WAY, OrderStatus.DELIVERED));
+});
