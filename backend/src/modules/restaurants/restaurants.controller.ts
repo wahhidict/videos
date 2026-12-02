@@ -90,11 +90,20 @@ export class RestaurantsController {
       }
 
       const zone = await client.query(
-        'SELECT id FROM service_zones WHERE id = $1 AND is_active = TRUE FOR SHARE',
-        [body.zoneId],
+        `SELECT id
+           FROM service_zones
+          WHERE id = $1
+            AND is_active = TRUE
+            AND coverage_polygon IS NOT NULL
+            AND ST_Covers(
+              coverage_polygon::geometry,
+              ST_SetSRID(ST_MakePoint($2, $3), 4326)
+            )
+          FOR SHARE`,
+        [body.zoneId, body.lng, body.lat],
       );
       if (!zone.rows[0]) {
-        throw new BadRequestException('منطقة الخدمة غير موجودة أو غير مفعّلة.');
+        throw new BadRequestException('موقع المطعم خارج حدود منطقة الخدمة أو أن المنطقة غير نشطة.');
       }
 
       const result = await client.query(
