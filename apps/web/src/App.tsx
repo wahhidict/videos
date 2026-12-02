@@ -690,6 +690,7 @@ export function App() {
               )}
             </section>
           </>
+          )
         )}
       </main>
     </div>
