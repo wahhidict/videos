@@ -117,14 +117,18 @@ export class OrdersService {
         let extrasCents = 0n;
         const selectedOptions: Array<{ id: string; name: string; extraPrice: string }> = [];
         if (item.selectedOptionIds && item.selectedOptionIds.length > 0) {
+          const requestedOptionIds = [...new Set(item.selectedOptionIds)];
           const optRes = await client.query<{
             id: string;
             option_name_ar: string;
             extra_price: string;
           }>(
             'SELECT id, option_name_ar, extra_price FROM product_options WHERE product_id = $1 AND id = ANY($2::uuid[])',
-            [prod.id, item.selectedOptionIds],
+            [prod.id, requestedOptionIds],
           );
+          if (optRes.rows.length !== requestedOptionIds.length) {
+            throw new BadRequestException('أحد الخيارات المحددة لا ينتمي إلى الصنف المختار.');
+          }
           for (const o of optRes.rows) {
             extrasCents += sharedEngine.toMinorUnits(o.extra_price);
             selectedOptions.push({
