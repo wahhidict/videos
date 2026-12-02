@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Req } from '@nestjs/common';
 import { IsEmail, IsIn, IsNotEmpty, IsString, MinLength } from 'class-validator';
 import { AuthenticatedPrincipal, Public } from '../../common/guards/jwt-rbac.guard';
 import { AuthService } from './auth.service';
@@ -38,8 +38,11 @@ export class AuthController {
 
   @Public()
   @Post('bootstrap-admin')
-  bootstrapAdmin(@Body() body: BootstrapAdminDto) {
-    return this.authService.bootstrapSuperAdmin(body);
+  bootstrapAdmin(
+    @Body() body: BootstrapAdminDto,
+    @Headers('x-bootstrap-admin-secret') bootstrapSecret?: string,
+  ) {
+    return this.authService.bootstrapSuperAdmin({ ...body, bootstrapSecret });
   }
 
   @Public()
