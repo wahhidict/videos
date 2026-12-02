@@ -107,6 +107,24 @@ export class AdminController {
     });
   }
 
+  @Get('receivables')
+  async listDriverReceivables() {
+    const res = await this.db.query(
+      `SELECT r.id, r.order_id, r.driver_id, r.restaurant_id, r.amount_d,
+              r.status, r.created_at, r.settlement_id, r.settled_at,
+              u.full_name AS driver_name, u.phone AS driver_phone,
+              s.name_ar AS restaurant_name, o.order_number
+         FROM driver_receivables r
+         JOIN users u ON u.id = r.driver_id
+         JOIN restaurants s ON s.id = r.restaurant_id
+         JOIN orders o ON o.id = r.order_id
+        WHERE r.status = 'UNPAID'
+        ORDER BY r.created_at ASC
+        LIMIT 500`,
+    );
+    return res.rows;
+  }
+
   @Get('topups')
   async listTopupRequests() {
     const res = await this.db.query(
