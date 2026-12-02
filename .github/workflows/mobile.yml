@@ -6,11 +6,13 @@ on:
       - wasel-delivery
     paths:
       - "apps/mobile/**"
+      - ".github/workflows/mobile.yml"
   pull_request:
     branches:
       - wasel-delivery
     paths:
       - "apps/mobile/**"
+      - ".github/workflows/mobile.yml"
 
 permissions:
   contents: write
@@ -100,12 +102,23 @@ jobs:
         if: github.event_name == 'push'
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Preserve generated/ formatted files, then rebase them onto the latest
+          # work branch so a concurrent backend or web commit is never overwritten.
+          git stash push --include-untracked -m "wasel-mobile-generated-platform"
+          git fetch origin wasel-delivery
+          git reset --hard origin/wasel-delivery
+          git stash pop
+
           git add apps/mobile/android apps/mobile/lib apps/mobile/test apps/mobile/pubspec.lock apps/mobile/.gitignore apps/mobile/.metadata apps/mobile/analysis_options.yaml
           if git diff --cached --quiet; then
             echo "Android wrapper and lockfile are already committed."
           else
             git commit -m "build(wasel-mobile): add generated Android platform and pub lockfile"
+            git fetch origin wasel-delivery
+            git rebase origin/wasel-delivery
             git push origin HEAD:wasel-delivery
           fi
