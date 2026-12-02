@@ -81,7 +81,15 @@ export class DriverController {
     const res = await this.db.query(
       `UPDATE driver_profiles
           SET is_online = $1,
-              is_available_for_dispatch = CASE WHEN $1 THEN TRUE ELSE FALSE END
+              is_available_for_dispatch = CASE
+                WHEN $1 THEN NOT EXISTS (
+                  SELECT 1
+                    FROM orders o
+                   WHERE o.driver_id = driver_profiles.user_id
+                     AND o.status IN ('DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'PICKED_UP', 'ON_THE_WAY')
+                )
+                ELSE FALSE
+              END
         WHERE user_id = $2
         RETURNING user_id, is_online, is_available_for_dispatch`,
       [body.isOnline, req.user.userId],
