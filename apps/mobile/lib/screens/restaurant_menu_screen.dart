@@ -13,6 +13,7 @@ class RestaurantMenuScreen extends StatefulWidget {
 
 class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   final Map<String, int> _quantities = {};
+  final Map<String, Set<String>> _selectedOptions = {};
   final _address = TextEditingController();
   final _phone = TextEditingController();
   final _lat = TextEditingController();
@@ -60,9 +61,18 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   String get _foodTotal {
     var total = 0.0;
     for (final product in _products) {
-      final quantity = _quantities[product['id']?.toString()] ?? 0;
-      final price = double.tryParse(product['price']?.toString() ?? '') ?? 0;
-      total += quantity * price;
+      final productId = product['id']?.toString() ?? '';
+      final quantity = _quantities[productId] ?? 0;
+      final basePrice = double.tryParse(product['price']?.toString() ?? '') ?? 0;
+      final selected = _selectedOptions[productId] ?? <String>{};
+      final options = product['options'] as List? ?? const [];
+      var extras = 0.0;
+      for (final option in options.whereType<Map<String, dynamic>>()) {
+        if (selected.contains(option['id']?.toString())) {
+          extras += double.tryParse(option['extra_price']?.toString() ?? '') ?? 0;
+        }
+      }
+      total += quantity * (basePrice + extras);
     }
     return total.toStringAsFixed(2);
   }
@@ -157,7 +167,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           .map((entry) => {
                 'productId': entry.key,
                 'quantity': entry.value,
-                'selectedOptionIds': <String>[],
+                'selectedOptionIds': (_selectedOptions[entry.key] ?? <String>{}).toList(),
                 'itemNotes': '',
               })
           .toList();
@@ -227,8 +237,34 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                           Text(product['name_ar']?.toString() ?? 'صنف', style: const TextStyle(fontWeight: FontWeight.bold)),
                                           if ((product['description_ar']?.toString() ?? '').isNotEmpty)
                                             Text(product['description_ar'].toString()),
-                                          Text('السعر: ' + (product['price']?.toString() ?? '—')),
+                                          Text('السعر الأساسي: ' + (product['price']?.toString() ?? '—')),
                                           if (!available) const Text('غير متوفر', style: TextStyle(color: Colors.red)),
+                                          ...((product['options'] as List? ?? const [])
+                                              .whereType<Map<String, dynamic>>()
+                                              .map((option) {
+                                            final selected = _selectedOptions[id]?.contains(option['id']?.toString()) ?? false;
+                                            return CheckboxListTile(
+                                              dense: true,
+                                              contentPadding: EdgeInsets.zero,
+                                              value: selected,
+                                              onChanged: !available
+                                                  ? null
+                                                  : (checked) {
+                                                      setState(() {
+                                                        final current = Set<String>.from(_selectedOptions[id] ?? <String>{});
+                                                        final optionId = option['id'].toString();
+                                                        if (checked == true) {
+                                                          current.add(optionId);
+                                                        } else {
+                                                          current.remove(optionId);
+                                                        }
+                                                        _selectedOptions[id] = current;
+                                                      });
+                                                    },
+                                              title: Text(option['option_name_ar']?.toString() ?? 'خيار'),
+                                              subtitle: Text('إضافة: ' + (option['extra_price']?.toString() ?? '0.00')),
+                                            );
+                                          })),
                                         ],
                                       ),
                                     ),
