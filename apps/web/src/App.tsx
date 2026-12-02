@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AuthSession, waselApi } from './api/client';
+import { AdminDashboard } from './AdminDashboard';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -236,6 +237,9 @@ export function App() {
             </form>
           </section>
         ) : (
+          (primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') ? (
+            <AdminDashboard session={session} onLogout={handleLogout} />
+          ) : (
           <>
             {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && adminKpis && (
               <section className="wasel-card">
