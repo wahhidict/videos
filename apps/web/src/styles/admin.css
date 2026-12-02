@@ -13,3 +13,13 @@
 @media(max-width:1150px){.wa-admin-app{grid-template-columns:235px minmax(0,1fr)}.wa-content{padding:24px 22px}.wa-topbar{padding:0 22px}.wa-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-dashboard-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.wa-admin-app{display:block}.wa-sidebar{position:fixed;right:0;top:0;width:275px;max-width:85vw;transform:translateX(105%);transition:transform .2s;box-shadow:0 12px 32px #0002}.wa-sidebar.is-open{transform:translateX(0)}.wa-sidebar-backdrop{display:block;position:fixed;inset:0;background:#171b18a8;border:0;z-index:15}.wa-topbar{height:65px;padding:0 13px}.wa-menu-toggle{display:block}.wa-topbar-title b{font-size:13px}.wa-topbar-actions{gap:6px}.wa-search{width:130px}.wa-connection{display:none}.wa-topbar-actions .wa-button{padding:8px;font-size:9px}.wa-content{padding:20px 13px 30px}.wa-page-heading h1,.wa-welcome h1{font-size:21px}.wa-metrics-grid{gap:8px}.wa-metric{padding:12px;min-height:108px}.wa-metric-value{font-size:22px}.wa-finance-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-panel{padding:14px}.wa-health-strip{flex-wrap:wrap}.wa-health-strip small{width:100%;margin-right:0}.wa-form-grid{grid-template-columns:1fr}.wa-form-wide{grid-column:auto}.wa-zone-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.wa-search{width:105px}.wa-topbar-actions .wa-button{font-size:8px}.wa-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-finance-strip>div{padding:10px}.wa-finance-strip b{font-size:13px}}
+
+/* Keyboard accessibility */
+.wa-admin-app button:focus-visible,
+.wa-admin-app a:focus-visible,
+.wa-admin-app input:focus-visible,
+.wa-admin-app select:focus-visible,
+.wa-admin-app textarea:focus-visible {
+  outline: 3px solid #f2a93b;
+  outline-offset: 2px;
+}
