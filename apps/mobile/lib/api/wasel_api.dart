@@ -234,6 +234,22 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> createRestaurantProductOption({
+    required String restaurantId,
+    required String productId,
+    required String optionNameAr,
+    required String extraPrice,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/products/$productId/options',
+      method: 'POST',
+      body: {
+        'optionNameAr': optionNameAr,
+        'extraPrice': extraPrice,
+      },
+    ) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> setRestaurantProductAvailability({
     required String restaurantId,
     required String productId,
