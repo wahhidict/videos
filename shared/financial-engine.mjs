@@ -49,9 +49,20 @@ export function assertActorCanTransition({ roles, fromStatus, toStatus }) {
   let allowed = [];
 
   if (actorRoles.includes('SUPER_ADMIN') || actorRoles.includes('ADMIN')) {
-    allowed = (ALLOWED_TRANSITIONS[fromStatus] || []).filter(
-      (status) => status !== OrderStatus.DELIVERED && status !== OrderStatus.DRIVER_ASSIGNED,
-    );
+    const driverControlledStates = [
+      OrderStatus.DRIVER_ASSIGNED,
+      OrderStatus.DRIVER_ACCEPTED,
+      OrderStatus.PICKED_UP,
+      OrderStatus.ON_THE_WAY,
+    ];
+    allowed = driverControlledStates.includes(fromStatus)
+      ? [OrderStatus.CANCELLED]
+      : (ALLOWED_TRANSITIONS[fromStatus] || []).filter(
+          (status) =>
+            status !== OrderStatus.DELIVERED &&
+            status !== OrderStatus.DRIVER_ASSIGNED &&
+            status !== OrderStatus.DRIVER_ACCEPTED,
+        );
   } else if (actorRoles.includes('CUSTOMER')) {
     allowed = ['PENDING', 'ACCEPTED'].includes(fromStatus) ? [OrderStatus.CANCELLED] : [];
   } else if (actorRoles.includes('RESTAURANT_OWNER') || actorRoles.includes('RESTAURANT_STAFF')) {
