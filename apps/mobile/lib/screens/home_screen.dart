@@ -559,6 +559,30 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                         label: const Text('طلب شحن الرصيد'),
                       ),
                     ),
+                    if ((_walletData!['topupRequests'] as List? ?? const []).isNotEmpty) ...[
+                      const Divider(),
+                      const ListTile(
+                        dense: true,
+                        title: Text('سجل طلبات الشحن'),
+                      ),
+                      ...(_walletData!['topupRequests'] as List).map((topup) {
+                        final status = topup['status']?.toString() ?? 'PENDING';
+                        final statusLabel = status == 'APPROVED'
+                            ? 'معتمد'
+                            : status == 'REJECTED'
+                                ? 'مرفوض'
+                                : 'بانتظار المراجعة';
+                        return ListTile(
+                          dense: true,
+                          title: Text(topup['amount']?.toString() ?? '—'),
+                          subtitle: Text(
+                            (topup['method'] == 'CASH_AT_OFFICE' ? 'نقداً لدى المكتب' : 'تحويل مالي') +
+                            (topup['review_reason'] == null ? '' : ' — ' + topup['review_reason'].toString()),
+                          ),
+                          trailing: Chip(label: Text(statusLabel)),
+                        );
+                      }),
+                    ],
                   ],
                 ),
               ),
