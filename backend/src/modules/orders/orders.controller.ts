@@ -11,7 +11,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { AuthenticatedPrincipal, Roles } from '../../common/guards/jwt-rbac.guard';
+import { AuthenticatedPrincipal, Permissions, Roles } from '../../common/guards/jwt-rbac.guard';
 import { OrdersService } from './orders.service';
 
 class OrderItemInputDto {
@@ -62,6 +62,8 @@ export class OrdersController {
     return this.ordersService.createOrder(req.user.userId, body);
   }
 
+  @Roles('CUSTOMER', 'RESTAURANT_OWNER', 'RESTAURANT_STAFF', 'DRIVER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('ORDER_MANAGE')
   @Patch(':id/status')
   transition(
     @Req() req: { user: AuthenticatedPrincipal },
