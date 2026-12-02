@@ -22,6 +22,7 @@ const API_BASE = API_ENV?.VITE_API_BASE_URL || (API_ENV?.PROD
 
 class WaselApiClient {
   private session: AuthSession | null = null;
+  private refreshInFlight: Promise<AuthSession | null> | null = null;
 
   setSession(session: AuthSession | null) {
     this.session = session;
@@ -31,28 +32,63 @@ class WaselApiClient {
     return this.session;
   }
 
+  private refreshSession(): Promise<AuthSession | null> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+    const currentSession = this.session;
+    if (!currentSession?.refreshToken) return Promise.resolve(null);
+
+    this.refreshInFlight = (async () => {
+      try {
+        const response = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: currentSession.refreshToken }),
+        });
+        if (!response.ok) {
+          if (this.session?.refreshToken === currentSession.refreshToken) {
+            this.session = null;
+          }
+          return null;
+        }
+        const nextSession = (await response.json()) as AuthSession;
+        // Do not overwrite a newer login/session established while refresh was in flight.
+        if (this.session?.refreshToken === currentSession.refreshToken) {
+          this.session = nextSession;
+          return nextSession;
+        }
+        return this.session;
+      } catch {
+        if (this.session?.refreshToken === currentSession.refreshToken) {
+          this.session = null;
+        }
+        return null;
+      } finally {
+        this.refreshInFlight = null;
+      }
+    })();
+    return this.refreshInFlight;
+  }
+
   private async request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+    const requestAccessToken = this.session?.accessToken;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(init.headers as Record<string, string> | undefined),
     };
-    if (this.session?.accessToken) {
-      headers.Authorization = `Bearer ${this.session.accessToken}`;
+    if (requestAccessToken) {
+      headers.Authorization = `Bearer ${requestAccessToken}`;
     }
 
     const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
     if (res.status === 401 && retry && this.session?.refreshToken) {
-      const refreshed = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: this.session.refreshToken }),
-      });
-      if (refreshed.ok) {
-        const nextSession = (await refreshed.json()) as AuthSession;
-        this.session = nextSession;
+      // Another parallel request may already have refreshed the access token.
+      if (this.session.accessToken !== requestAccessToken) {
         return this.request<T>(path, init, false);
       }
-      this.session = null;
+      const refreshed = await this.refreshSession();
+      if (refreshed?.accessToken) {
+        return this.request<T>(path, init, false);
+      }
     }
 
     const data = await res.json().catch(() => ({}));
