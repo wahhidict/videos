@@ -433,7 +433,12 @@ export class OrdersService {
         [order.id, order.status, principal.userId],
       );
 
-      return {\n        orderId: order.id,\n        status: 'DELIVERED',\n        commissionStatus: calc.commissionConfigured ? 'CALCULATED' : 'PENDING_CONFIGURATION',\n        financialSummary: calc,\n      };
+      return {
+        orderId: order.id,
+        status: 'DELIVERED',
+        commissionStatus: calc.commissionConfigured ? 'CALCULATED' : 'PENDING_CONFIGURATION',
+        financialSummary: calc,
+      };
     });
   }
 }
