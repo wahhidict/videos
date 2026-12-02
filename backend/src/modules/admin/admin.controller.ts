@@ -354,9 +354,9 @@ export class AdminController {
         `UPDATE driver_profiles
             SET zone_id = COALESCE($1::uuid, zone_id),
                 is_online = FALSE,
-                is_available_for_dispatch = $2
-          WHERE user_id = $3`,
-        [body.isVerified ? body.zoneId : null, body.isVerified, driverId],
+                is_available_for_dispatch = FALSE
+          WHERE user_id = $2`,
+        [body.isVerified ? body.zoneId : null, driverId],
       );
 
       await client.query(
