@@ -24,7 +24,7 @@ const ALLOWED_TRANSITIONS = Object.freeze({
   [OrderStatus.READY]: [OrderStatus.DRIVER_ASSIGNED, OrderStatus.CANCELLED],
   [OrderStatus.DRIVER_ASSIGNED]: [OrderStatus.DRIVER_ACCEPTED, OrderStatus.READY, OrderStatus.CANCELLED],
   [OrderStatus.DRIVER_ACCEPTED]: [OrderStatus.PICKED_UP, OrderStatus.READY, OrderStatus.CANCELLED],
-  [OrderStatus.PICKED_UP]: [OrderStatus.ON_THE_WAY, OrderStatus.DELIVERED],
+  [OrderStatus.PICKED_UP]: [OrderStatus.ON_THE_WAY],
   [OrderStatus.ON_THE_WAY]: [OrderStatus.DELIVERED],
   [OrderStatus.REJECTED]: [],
   [OrderStatus.DELIVERED]: [],
