@@ -13,7 +13,7 @@
    ```bash
    docker compose -f infrastructure/docker-compose.yml up -d --build
    ```
-   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، بما فيها `001_initial_wasel_schema.sql` ثم `002_driver_offer_acceptance.sql` ثم `003_system_order_history_actor.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
+   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، بما فيها `001_initial_wasel_schema.sql` ثم `002_driver_offer_acceptance.sql` ثم `003_system_order_history_actor.sql` ثم `004_optional_low_balance_threshold.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
 3. تحقق من الصحة:
    ```bash
    curl http://localhost:3000/api/v1/health
@@ -23,8 +23,9 @@
    ```bash
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_driver_offer_acceptance.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_system_order_history_actor.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/004_optional_low_balance_threshold.sql
    ```
-   إذا كانت 002 مطبقة مسبقاً، طبّق 003 فقط. لا تعِد تطبيق migration على قاعدة جديدة أنشأ Docker جميع ملفاتها تلقائياً.
+   إذا كانت 002 و003 مطبقتين مسبقاً، طبّق 004 فقط. لا تعِد تطبيق migrations على قاعدة جديدة أنشأ Docker جميع ملفاتها تلقائياً.
 
 ## 3. تهيئة أول مدير عام (Super Admin Bootstrap)
 النظام الإنتاجي يبدأ بـ 0 مستخدمين. لإنشاء أول حساب `SUPER_ADMIN`:
@@ -60,3 +61,8 @@ export DATABASE_URL="postgres://wasel:PASSWORD@localhost:5432/wasel_prod"
 ## تهيئة أول مدير بأمان
 
 قبل تشغيل الخادم لأول مرة، أنشئ قيمة عشوائية سرية لا تقل عن 32 بايت واضبطها في `BOOTSTRAP_ADMIN_SECRET` ضمن `backend/.env` أو بيئة الحاوية. أنشئ حساب المدير الأول عبر `POST /api/v1/auth/bootstrap-admin` مع إرسال السر في ترويسة `x-bootstrap-admin-secret`. لا ترسل هذا السر في تطبيق الهاتف أو تضعه داخل شيفرة الواجهة، ولا تحفظ قيمته في Git. احتفظ به كسرّ خادمي خارج المستودع؛ تظل عملية التهيئة مغلقة بعد إنشاء أول مستخدم بسبب فحص قاعدة البيانات، لكن متغير البيئة ما زال مطلوباً بواسطة Docker Compose.
+
+
+## إعداد تحذير رصيد السائق
+
+يبدأ `low_balance_warning_threshold` بقيمة `NULL`؛ لا توجد عتبة رقمية افتراضية لأن العملة لم تُعتمد بعد. من لوحة الإدارة يمكن ترك الحقل فارغاً لتعطيل التحذير، أو تعيين مبلغ بعد اعتماد العملة. التحذير لا يحظر السائق تلقائياً ولا يمنع اتصاله أو استلامه للطلبات.
