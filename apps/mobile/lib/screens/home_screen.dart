@@ -329,7 +329,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   Widget _orderActions(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '';
-    final id = order['id']?.toString() ?? '';
     final actions = <Widget>[];
 
     if (_isRestaurant) {
