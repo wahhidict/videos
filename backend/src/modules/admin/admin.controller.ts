@@ -61,7 +61,7 @@ class ReversalDto {
 
 class UpdatePlatformSettingsDto {
   @IsOptional() @IsString() officialCurrencyLabel?: string | null;
-  @IsOptional() @IsString() lowBalanceWarningThreshold?: string | null;
+  @IsOptional() @IsString() @Matches(/^\d+(\.\d{1,2})?$/) lowBalanceWarningThreshold?: string | null;
   @IsOptional() @IsInt() @Min(10) @Max(300) driverOfferTimeoutSeconds?: number;
   @IsOptional() @IsString() settlementSchedulePolicy?: string | null;
   @IsOptional() @IsString() cancellationPolicy?: string | null;
