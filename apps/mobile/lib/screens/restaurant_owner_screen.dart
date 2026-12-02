@@ -140,6 +140,67 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     controller.dispose();
   }
 
+  Future<void> _addProductOption(Map<String, dynamic> product) async {
+    final name = TextEditingController();
+    final price = TextEditingController(text: '0.00');
+    final form = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('إضافة خيار إلى ' + (product['name_ar']?.toString() ?? 'الصنف')),
+          content: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'اسم الخيار'),
+                  validator: (value) => value == null || value.trim().isEmpty ? 'اسم الخيار مطلوب' : null,
+                ),
+                TextFormField(
+                  controller: price,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'السعر الإضافي'),
+                  validator: (value) {
+                    final amount = double.tryParse(value ?? '');
+                    return amount == null || amount < 0 ? 'أدخل مبلغاً صحيحاً' : null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+              },
+              child: const Text('إضافة الخيار'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && _restaurant != null) {
+      try {
+        await widget.api.createRestaurantProductOption(
+          restaurantId: _restaurant!['id'].toString(),
+          productId: product['id'].toString(),
+          optionNameAr: name.text.trim(),
+          extraPrice: price.text.trim(),
+        );
+        await _load();
+      } on WaselApiException catch (error) {
+        if (mounted) setState(() => _error = error.message);
+      }
+    }
+    name.dispose();
+    price.dispose();
+  }
+
   Future<void> _addProduct() async {
     if (_categories.isEmpty) {
       setState(() => _error = 'أضف قسماً قبل إضافة الأصناف.');
@@ -288,21 +349,36 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     dense: true,
                     leading: const Icon(Icons.restaurant_menu),
                     title: Text(product['name_ar']?.toString() ?? ''),
-                    subtitle: Text(product['price']?.toString() ?? ''),
-                    trailing: Switch(
-                      value: product['is_available'] == true,
-                      onChanged: (value) async {
-                        try {
-                          await widget.api.setRestaurantProductAvailability(
-                            restaurantId: restaurant['id'].toString(),
-                            productId: product['id'].toString(),
-                            isAvailable: value,
-                          );
-                          await _load();
-                        } on WaselApiException catch (error) {
-                          if (mounted) setState(() => _error = error.message);
-                        }
-                      },
+                    subtitle: Text(
+                      (product['price']?.toString() ?? '') +
+                      ' — ' +
+                      ((product['options'] as List? ?? const []).length).toString() +
+                      ' إضافات',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'إضافة خيار',
+                          onPressed: () => _addProductOption(product),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                        Switch(
+                          value: product['is_available'] == true,
+                          onChanged: (value) async {
+                            try {
+                              await widget.api.setRestaurantProductAvailability(
+                                restaurantId: restaurant['id'].toString(),
+                                productId: product['id'].toString(),
+                                isAvailable: value,
+                              );
+                              await _load();
+                            } on WaselApiException catch (error) {
+                              if (mounted) setState(() => _error = error.message);
+                            }
+                          },
+                        ),
+                      ],
                     ),
                   )),
                 ],
