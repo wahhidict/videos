@@ -121,6 +121,17 @@ class WaselApiClient {
     });
   }
 
+  getAdminAuditLogs() {
+    return this.request<any[]>('/admin/audit-logs');
+  }
+
+  assignDriver(orderId: string, driverId: string) {
+    return this.request('/orders/' + orderId + '/assign-driver', {
+      method: 'POST',
+      body: JSON.stringify({ driverId }),
+    });
+  }
+
   getAdminKpis() {
     return this.request<any>('/admin/kpis');
   }
