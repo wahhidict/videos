@@ -51,8 +51,9 @@ export class OrdersService {
         min_order_amount: string;
         delivery_fee: string;
         delivery_fee_paid_by: 'CUSTOMER' | 'RESTAURANT';
+        zone_id: string;
       }>(
-        `SELECT id, status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by
+        `SELECT id, status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by, zone_id
            FROM restaurants
           WHERE id = $1 FOR SHARE`,
         [input.restaurantId],
@@ -61,6 +62,28 @@ export class OrdersService {
       if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
       if (restaurant.status !== 'ACTIVE' || restaurant.is_temporarily_closed) {
         throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
+      }
+      if (restaurant.zone_id !== input.zoneId) {
+        throw new BadRequestException('منطقة الطلب لا تطابق منطقة خدمة المطعم.');
+      }
+
+      const zoneRes = await client.query<{ id: string }>(
+        `SELECT id
+           FROM service_zones
+          WHERE id = $1
+            AND is_active = TRUE
+            AND (
+              coverage_polygon IS NULL OR
+              ST_Covers(
+                coverage_polygon::geometry,
+                ST_SetSRID(ST_MakePoint($2, $3), 4326)
+              )
+            )
+          FOR SHARE`,
+        [input.zoneId, input.lng, input.lat],
+      );
+      if (!zoneRes.rows[0]) {
+        throw new BadRequestException('عنوان التسليم خارج منطقة الخدمة أو أن المنطقة غير نشطة.');
       }
 
       let foodCents = 0n;
