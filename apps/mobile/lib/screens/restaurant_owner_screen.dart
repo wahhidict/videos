@@ -289,7 +289,21 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     leading: const Icon(Icons.restaurant_menu),
                     title: Text(product['name_ar']?.toString() ?? ''),
                     subtitle: Text(product['price']?.toString() ?? ''),
-                    trailing: Text(product['is_available'] == true ? 'متاح' : 'غير متاح'),
+                    trailing: Switch(
+                      value: product['is_available'] == true,
+                      onChanged: (value) async {
+                        try {
+                          await widget.api.setRestaurantProductAvailability(
+                            restaurantId: restaurant['id'].toString(),
+                            productId: product['id'].toString(),
+                            isAvailable: value,
+                          );
+                          await _load();
+                        } on WaselApiException catch (error) {
+                          if (mounted) setState(() => _error = error.message);
+                        }
+                      },
+                    ),
                   )),
                 ],
               ],
