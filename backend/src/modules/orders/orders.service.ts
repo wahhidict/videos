@@ -569,6 +569,10 @@ export class OrdersService {
 
       await client.query('UPDATE deliveries SET delivered_at = NOW() WHERE order_id = $1', [order.id]);
       await client.query(
+        'UPDATE driver_profiles SET is_available_for_dispatch = is_online WHERE user_id = $1',
+        [order.driver_id],
+      );
+      await client.query(
         `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
          VALUES ($1, $2, 'DELIVERED', $3, 'تم تسليم الطلب وإغلاق الحسابات المالية')`,
         [order.id, order.status, principal.userId],
