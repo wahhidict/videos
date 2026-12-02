@@ -153,6 +153,49 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     controller.dispose();
   }
 
+  Future<void> _declineDriverOffer(Map<String, dynamic> order) async {
+    final controller = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('رفض عرض التوصيل'),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              controller: controller,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'سبب الرفض'),
+              validator: (value) => value == null || value.trim().length < 3
+                  ? 'اكتب سبباً واضحاً'
+                  : null,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+              },
+              child: const Text('تأكيد الرفض'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted == true) {
+      try {
+        await widget.api.declineDriverOffer(order['id'].toString(), controller.text.trim());
+        await _load();
+      } on WaselApiException catch (error) {
+        if (mounted) setState(() => _error = error.message);
+      }
+    }
+    controller.dispose();
+  }
+
   Future<void> _completeDelivery(Map<String, dynamic> order) async {
     final controller = TextEditingController(
       text: order['cash_collected_from_customer']?.toString() ??
@@ -363,6 +406,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         actions.add(FilledButton(
           onPressed: () => _changeOrderStatus(order, 'DRIVER_ACCEPTED'),
           child: const Text('قبول طلب التوصيل'),
+        ));
+        actions.add(OutlinedButton(
+          onPressed: () => _declineDriverOffer(order),
+          child: const Text('رفض العرض'),
         ));
       } else if (status == 'DRIVER_ACCEPTED') {
         actions.add(FilledButton(
