@@ -10,6 +10,7 @@ export const OrderStatus = Object.freeze({
   PREPARING: 'PREPARING',
   READY: 'READY',
   DRIVER_ASSIGNED: 'DRIVER_ASSIGNED',
+  DRIVER_ACCEPTED: 'DRIVER_ACCEPTED',
   PICKED_UP: 'PICKED_UP',
   ON_THE_WAY: 'ON_THE_WAY',
   DELIVERED: 'DELIVERED',
@@ -21,7 +22,8 @@ const ALLOWED_TRANSITIONS = Object.freeze({
   [OrderStatus.ACCEPTED]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
   [OrderStatus.PREPARING]: [OrderStatus.READY, OrderStatus.CANCELLED],
   [OrderStatus.READY]: [OrderStatus.DRIVER_ASSIGNED, OrderStatus.CANCELLED],
-  [OrderStatus.DRIVER_ASSIGNED]: [OrderStatus.PICKED_UP, OrderStatus.READY, OrderStatus.CANCELLED],
+  [OrderStatus.DRIVER_ASSIGNED]: [OrderStatus.DRIVER_ACCEPTED, OrderStatus.READY, OrderStatus.CANCELLED],
+  [OrderStatus.DRIVER_ACCEPTED]: [OrderStatus.PICKED_UP, OrderStatus.READY, OrderStatus.CANCELLED],
   [OrderStatus.PICKED_UP]: [OrderStatus.ON_THE_WAY, OrderStatus.DELIVERED],
   [OrderStatus.ON_THE_WAY]: [OrderStatus.DELIVERED],
   [OrderStatus.REJECTED]: [],
@@ -61,7 +63,8 @@ export function assertActorCanTransition({ roles, fromStatus, toStatus }) {
     allowed = restaurantTransitions[fromStatus] || [];
   } else if (actorRoles.includes('DRIVER')) {
     const driverTransitions = {
-      DRIVER_ASSIGNED: [OrderStatus.PICKED_UP],
+      DRIVER_ASSIGNED: [OrderStatus.DRIVER_ACCEPTED],
+      DRIVER_ACCEPTED: [OrderStatus.PICKED_UP],
       PICKED_UP: [OrderStatus.ON_THE_WAY],
     };
     allowed = driverTransitions[fromStatus] || [];
