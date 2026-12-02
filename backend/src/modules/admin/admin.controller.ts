@@ -293,10 +293,10 @@ export class AdminController {
       const updated = await client.query(
         `UPDATE restaurants
             SET status = $1,
-                is_temporarily_closed = CASE WHEN $1 = 'ACTIVE' THEN FALSE ELSE TRUE END
+                is_temporarily_closed = $3
           WHERE id = $2
           RETURNING id, name_ar, status, is_temporarily_closed`,
-        [body.status, restaurantId],
+        [body.status, restaurantId, body.status !== 'ACTIVE'],
       );
 
       await client.query(
