@@ -33,8 +33,10 @@ jobs:
           root = Path.cwd()
           manifest = root / "WASEL_IMPORT_MANIFEST.txt"
           names = [line.strip() for line in manifest.read_text(encoding="ascii").splitlines() if line.strip()]
-          if not names or len(names) != 6:
-              raise RuntimeError("Import manifest must list exactly six archive parts.")
+          expected_names = [f"WASEL_IMPORT_PART_{i:02d}.b64" for i in range(9)]
+          if names != expected_names:
+              raise RuntimeError(f"Unexpected import manifest: {names!r}")
+
           encoded = "".join((root / name).read_text(encoding="ascii").strip() for name in names)
           payload = base64.b64decode(encoded, validate=True)
 
@@ -46,24 +48,13 @@ jobs:
               ".github/workflows/import-wasel-source.yml",
           }
 
+          # This job only runs on wasel-delivery. Keep Git metadata and the
+          # governance docs; remove the copied Motion Studio application tree.
           for child in list(root.iterdir()):
               rel = child.relative_to(root).as_posix()
               if rel == ".git":
                   continue
-              if rel == ".github":
-                  for item in sorted(child.rglob("*"), reverse=True):
-                      item_rel = item.relative_to(root).as_posix()
-                      if item_rel in keep_files:
-                          continue
-                      if item.is_file() or item.is_symlink():
-                          item.unlink(missing_ok=True)
-                      elif item.is_dir():
-                          try:
-                              item.rmdir()
-                          except OSError:
-                              pass
-                  continue
-              if rel == "docs":
+              if rel in {".github", "docs"}:
                   for item in sorted(child.rglob("*"), reverse=True):
                       item_rel = item.relative_to(root).as_posix()
                       if item_rel in keep_files:
@@ -83,6 +74,7 @@ jobs:
               else:
                   shutil.rmtree(child)
 
+          # Reject path traversal, absolute paths, links, and special files.
           with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
               members = archive.getmembers()
               for member in members:
