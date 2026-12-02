@@ -1,0 +1,184 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+class AuthSession {
+  const AuthSession({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.userId,
+    required this.email,
+    required this.roles,
+  });
+
+  final String accessToken;
+  final String refreshToken;
+  final String userId;
+  final String email;
+  final List<String> roles;
+
+  factory AuthSession.fromJson(Map<String, dynamic> json) {
+    final rolesJson = json['roles'];
+    return AuthSession(
+      accessToken: json['accessToken'] as String,
+      refreshToken: json['refreshToken'] as String,
+      userId: json['userId'] as String,
+      email: json['email'] as String,
+      roles: rolesJson is List ? rolesJson.map((value) => value.toString()).toList() : const [],
+    );
+  }
+}
+
+class WaselApiException implements Exception {
+  const WaselApiException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+class WaselApi {
+  WaselApi({String? baseUrl})
+      : baseUrl = (baseUrl ?? const String.fromEnvironment(
+          'API_BASE_URL',
+          defaultValue: 'http://10.0.2.2:3000/api/v1',
+        )).replaceAll(RegExp(r'/+$'), '');
+
+  final String baseUrl;
+  AuthSession? session;
+
+  Future<dynamic> _request(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    bool retryWithRefresh = true,
+    Map<String, String>? extraHeaders,
+  }) async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      ...?extraHeaders,
+    };
+    if (session != null) {
+      headers['Authorization'] = 'Bearer ${session!.accessToken}';
+    }
+
+    final uri = Uri.parse('$baseUrl$path');
+    late http.Response response;
+    final encodedBody = body == null ? null : jsonEncode(body);
+    switch (method) {
+      case 'POST':
+        response = await http.post(uri, headers: headers, body: encodedBody);
+        break;
+      case 'PATCH':
+        response = await http.patch(uri, headers: headers, body: encodedBody);
+        break;
+      default:
+        response = await http.get(uri, headers: headers);
+        break;
+    }
+
+    if (response.statusCode == 401 && retryWithRefresh && session != null) {
+      final current = session!;
+      final refreshed = await http.post(
+        Uri.parse('$baseUrl/auth/refresh'),
+        headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': current.refreshToken}),
+      );
+      if (refreshed.statusCode == 200) {
+        session = AuthSession.fromJson(jsonDecode(refreshed.body) as Map<String, dynamic>);
+        return _request(
+          path,
+          method: method,
+          body: body,
+          retryWithRefresh: false,
+          extraHeaders: extraHeaders,
+        );
+      }
+      session = null;
+    }
+
+    dynamic decoded;
+    if (response.body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        decoded = null;
+      }
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final rawMessage = decoded is Map<String, dynamic> ? decoded['message'] : null;
+      final message = rawMessage is List
+          ? rawMessage.join('، ')
+          : rawMessage?.toString();
+      final fallback = 'تعذر الاتصال بالخادم (' + response.statusCode.toString() + ').';
+      throw WaselApiException(
+        message?.isNotEmpty == true ? message! : fallback,
+        statusCode: response.statusCode,
+      );
+    }
+    return decoded;
+  }
+
+  Future<AuthSession> login(String email, String password) async {
+    final data = await _request(
+      '/auth/login',
+      method: 'POST',
+      body: {'email': email.trim(), 'password': password},
+      retryWithRefresh: false,
+    ) as Map<String, dynamic>;
+    session = AuthSession.fromJson(data);
+    return session!;
+  }
+
+  Future<AuthSession> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+  }) async {
+    final data = await _request(
+      '/auth/register',
+      method: 'POST',
+      body: {
+        'fullName': fullName.trim(),
+        'email': email.trim(),
+        'phone': phone.trim(),
+        'password': password,
+        'role': role,
+      },
+      retryWithRefresh: false,
+    ) as Map<String, dynamic>;
+    session = AuthSession.fromJson(data);
+    return session!;
+  }
+
+  Future<List<Map<String, dynamic>>> listRestaurants() async {
+    final data = await _request('/restaurants') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> listOrders() async {
+    final data = await _request('/orders') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> getDriverWallet() async {
+    return await _request('/driver/wallet') as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setDriverOnline(bool online) async {
+    return await _request(
+      '/driver/online-status',
+      method: 'PATCH',
+      body: {'isOnline': online},
+    ) as Map<String, dynamic>;
+  }
+
+  void signOut() {
+    session = null;
+  }
+}
