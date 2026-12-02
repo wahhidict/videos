@@ -411,7 +411,7 @@ CREATE INDEX idx_audit_actor ON audit_logs(actor_user_id);
 CREATE TABLE platform_settings (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     official_currency_label VARCHAR(24) NULL,
-    low_balance_warning_threshold NUMERIC(14,2) NOT NULL DEFAULT 5000.00,
+    low_balance_warning_threshold NUMERIC(14,2) NULL DEFAULT NULL,
     driver_offer_timeout_seconds INT NOT NULL DEFAULT 30 CHECK (driver_offer_timeout_seconds BETWEEN 10 AND 300),
     settlement_schedule_policy TEXT NULL,
     refund_policy TEXT NULL,
