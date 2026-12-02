@@ -9,6 +9,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  Max,
   ValidateNested,
 } from 'class-validator';
 import { AuthenticatedPrincipal, Permissions, Roles } from '../../common/guards/jwt-rbac.guard';
@@ -17,7 +18,7 @@ import { OrdersService } from './orders.service';
 class OrderItemInputDto {
   @IsUUID() productId!: string;
   @IsInt() @Min(1) quantity!: number;
-  @IsOptional() @IsArray() selectedOptionIds?: string[];
+  @IsOptional() @IsArray() @IsUUID('4', { each: true }) selectedOptionIds?: string[];
   @IsOptional() @IsString() itemNotes?: string;
 }
 
@@ -25,8 +26,8 @@ class CreateOrderDto {
   @IsUUID() restaurantId!: string;
   @IsUUID() zoneId!: string;
   @IsString() @IsNotEmpty() addressText!: string;
-  @IsNumber() lat!: number;
-  @IsNumber() lng!: number;
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
   @IsString() @IsNotEmpty() phone!: string;
   @IsOptional() @IsString() deliveryNotes?: string;
   @IsArray() @ValidateNested({ each: true }) @Type(() => OrderItemInputDto)
