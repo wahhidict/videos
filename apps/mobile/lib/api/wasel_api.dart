@@ -301,6 +301,14 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> declineDriverOffer(String orderId, String reason) async {
+    return await _request(
+      '/orders/$orderId/decline-driver-offer',
+      method: 'POST',
+      body: {'reason': reason},
+    ) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> submitTopup({
     required String amount,
     required String method,
