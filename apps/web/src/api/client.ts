@@ -197,6 +197,13 @@ class WaselApiClient {
     return this.request<any>('/admin/settings');
   }
 
+  updateAdminSettings(input: { lowBalanceWarningThreshold: string | null }) {
+    return this.request('/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
   updateCommission(commissionRatePercent: string | null, reason: string) {
     return this.request('/admin/commission', {
       method: 'PATCH',
