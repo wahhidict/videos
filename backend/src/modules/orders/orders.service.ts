@@ -360,12 +360,40 @@ export class OrdersService {
 
   async assignDriver(principal: AuthenticatedPrincipal, orderId: string, driverId: string) {
     return this.db.withSerializableTx(async (client) => {
-      const ordRes = await client.query<{ id: string; status: string; zone_id: string }>(
-        'SELECT id, status, zone_id FROM orders WHERE id = $1 FOR UPDATE',
+      const ordRes = await client.query<{
+        id: string;
+        status: string;
+        zone_id: string;
+        driver_id: string | null;
+      }>(
+        'SELECT id, status, zone_id, driver_id FROM orders WHERE id = $1 FOR UPDATE',
         [orderId],
       );
       const order = ordRes.rows[0];
       if (!order) throw new NotFoundException('الطلب غير موجود.');
+      let fromStatus = order.status;
+
+      // A new driver may be assigned only after the previous offer expires.
+      if (fromStatus === 'DRIVER_ASSIGNED' && order.driver_id) {
+        const previousOffer = await client.query<{ offer_expires_at: Date }>(
+          'SELECT offer_expires_at FROM deliveries WHERE order_id = $1 FOR UPDATE',
+          [orderId],
+        );
+        const expiresAt = previousOffer.rows[0]?.offer_expires_at;
+        if (expiresAt && new Date(expiresAt).getTime() > Date.now()) {
+          throw new BadRequestException('عرض الإسناد الحالي ما زال ضمن مهلة القبول.');
+        }
+        await client.query(
+          'UPDATE driver_profiles SET is_available_for_dispatch = is_online WHERE user_id = $1',
+          [order.driver_id],
+        );
+        await client.query('DELETE FROM deliveries WHERE order_id = $1', [orderId]);
+        await client.query(
+          `UPDATE orders SET driver_id = NULL, status = 'READY', updated_at = NOW() WHERE id = $1`,
+          [orderId],
+        );
+        fromStatus = 'READY';
+      }
 
       const driverRes = await client.query<{
         is_active: boolean;
@@ -396,7 +424,7 @@ export class OrdersService {
         throw new BadRequestException('منطقة خدمة السائق لا تطابق منطقة الطلب أو أنها غير نشطة.');
       }
 
-      this.financialEngine.assertOrderTransition(order.status, 'DRIVER_ASSIGNED');
+      this.financialEngine.assertOrderTransition(fromStatus, 'DRIVER_ASSIGNED');
 
       const settingsRes = await client.query<{ driver_offer_timeout_seconds: number }>(
         'SELECT driver_offer_timeout_seconds FROM platform_settings WHERE id = 1',
@@ -407,19 +435,28 @@ export class OrdersService {
         `UPDATE orders SET driver_id = $1, status = 'DRIVER_ASSIGNED', updated_at = NOW() WHERE id = $2`,
         [driverId, orderId],
       );
+      await client.query(
+        'UPDATE driver_profiles SET is_available_for_dispatch = FALSE WHERE user_id = $1',
+        [driverId],
+      );
 
       await client.query(
-        `INSERT INTO deliveries (order_id, driver_id, offer_expires_at)
-         VALUES ($1, $2, NOW() + ($3 || ' seconds')::interval)
+        `INSERT INTO deliveries (order_id, driver_id, offer_expires_at, accepted_at, picked_up_at, delivered_at)
+         VALUES ($1, $2, NOW() + ($3 || ' seconds')::interval, NULL, NULL, NULL)
          ON CONFLICT (order_id) DO UPDATE
-         SET driver_id = EXCLUDED.driver_id, assigned_at = NOW(), offer_expires_at = EXCLUDED.offer_expires_at`,
+         SET driver_id = EXCLUDED.driver_id,
+             assigned_at = NOW(),
+             offer_expires_at = EXCLUDED.offer_expires_at,
+             accepted_at = NULL,
+             picked_up_at = NULL,
+             delivered_at = NULL`,
         [orderId, driverId, String(timeoutSec)],
       );
 
       await client.query(
         `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
          VALUES ($1, $2, 'DRIVER_ASSIGNED', $3, $4)`,
-        [orderId, order.status, principal.userId, `تم تعيين السائق (مهلة القبول ${timeoutSec} ثانية)`],
+        [orderId, fromStatus, principal.userId, `تم تعيين السائق (مهلة القبول ${timeoutSec} ثانية)`],
       );
 
       return { orderId, driverId, status: 'DRIVER_ASSIGNED', offerTimeoutSeconds: timeoutSec };
