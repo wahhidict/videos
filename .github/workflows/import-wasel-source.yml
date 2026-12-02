@@ -5,7 +5,7 @@ on:
     branches:
       - wasel-delivery
     paths:
-      - WASEL_IMPORT.tar.gz.b64
+      - WASEL_IMPORT_MANIFEST.txt
 
 permissions:
   contents: write
@@ -31,11 +31,13 @@ jobs:
           from pathlib import Path
 
           root = Path.cwd()
-          archive_path = root / "WASEL_IMPORT.tar.gz.b64"
-          encoded = archive_path.read_text(encoding="ascii").strip()
+          manifest = root / "WASEL_IMPORT_MANIFEST.txt"
+          names = [line.strip() for line in manifest.read_text(encoding="ascii").splitlines() if line.strip()]
+          if not names or len(names) != 6:
+              raise RuntimeError("Import manifest must list exactly six archive parts.")
+          encoded = "".join((root / name).read_text(encoding="ascii").strip() for name in names)
           payload = base64.b64decode(encoded, validate=True)
 
-          # Preserve the WASEL-specific project brief, audit trail and this workflow.
           keep_files = {
               "README.md",
               "docs/WASEL_MASTER_SPEC.md",
@@ -44,8 +46,6 @@ jobs:
               ".github/workflows/import-wasel-source.yml",
           }
 
-          # Remove the temporary archive and the old Motion Studio source tree,
-          # but never touch .git or the preserved WASEL governance files.
           for child in list(root.iterdir()):
               rel = child.relative_to(root).as_posix()
               if rel == ".git":
@@ -83,7 +83,6 @@ jobs:
               else:
                   shutil.rmtree(child)
 
-          # Reject absolute paths, traversal, links, and special files.
           with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
               members = archive.getmembers()
               for member in members:
@@ -94,7 +93,9 @@ jobs:
                       raise RuntimeError(f"Unsupported archive entry: {member.name}")
               archive.extractall(root, members=members)
 
-          archive_path.unlink(missing_ok=True)
+          for name in names:
+              (root / name).unlink(missing_ok=True)
+          manifest.unlink(missing_ok=True)
           print(f"Imported {len(members)} source entries.")
           PY
 
