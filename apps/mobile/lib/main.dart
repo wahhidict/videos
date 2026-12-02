@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'api/wasel_api.dart';
 import 'screens/auth_screen.dart';
+import 'screens/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const WaselApp());
 }
 
-class WaselApp extends StatelessWidget {
+class WaselApp extends StatefulWidget {
   const WaselApp({super.key});
 
   static const terracotta = Color(0xFFC9431F);
   static const pine = Color(0xFF145C4C);
+
+  @override
+  State<WaselApp> createState() => _WaselAppState();
+}
+
+class _WaselAppState extends State<WaselApp> {
+  final WaselApi _api = WaselApi();
+  AuthSession? _session;
+
+  void _onAuthenticated(AuthSession session) {
+    setState(() => _session = session);
+  }
+
+  void _onLogout() {
+    _api.signOut();
+    setState(() => _session = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,13 +44,12 @@ class WaselApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: terracotta,
-          primary: terracotta,
-          secondary: pine,
+          seedColor: WaselApp.terracotta,
+          primary: WaselApp.terracotta,
+          secondary: WaselApp.pine,
           surface: const Color(0xFFFFFBF7),
         ),
         scaffoldBackgroundColor: const Color(0xFFFFFBF7),
-        fontFamily: 'sans-serif',
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
@@ -49,7 +67,9 @@ class WaselApp extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: const AuthScreen(),
+      home: _session == null
+          ? AuthScreen(api: _api, onAuthenticated: _onAuthenticated)
+          : WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout),
     );
   }
 }
