@@ -207,12 +207,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   Future<void> _completeDelivery(Map<String, dynamic> order) async {
-    final controller = TextEditingController(
-      text: order['cash_collected_from_customer']?.toString() ??
-          order['total_customer_due']?.toString() ??
-          order['food_amount_f']?.toString() ??
-          '',
-    );
+    final expectedCash = order['total_customer_due']?.toString() ??
+        order['food_amount_f']?.toString() ??
+        '0.00';
+    final controller = TextEditingController(text: expectedCash);
     final key = GlobalKey<FormState>();
     final accepted = await showDialog<bool>(
       context: context,
@@ -226,8 +224,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               controller: controller,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                  labelText: 'المبلغ النقدي المقبوض من الزبون'),
+              decoration: InputDecoration(
+                labelText: 'المبلغ النقدي المقبوض من الزبون',
+                helperText: 'المبلغ المتوقع: ' + expectedCash,
+              ),
               validator: (value) {
                 final amount = double.tryParse(value ?? '');
                 return amount == null || amount < 0
