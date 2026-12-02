@@ -104,7 +104,7 @@ export class OrdersController {
     return this.ordersService.declineDriverOffer(req.user, id, body.reason);
   }
 
-  @Roles('DRIVER', 'ADMIN', 'SUPER_ADMIN')
+  @Roles('DRIVER')
   @Post(':id/complete-delivery')
   completeDelivery(
     @Req() req: { user: AuthenticatedPrincipal },
