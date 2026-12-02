@@ -9,7 +9,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
 import {
   assertRestaurantIsolation,
@@ -43,9 +43,9 @@ class CreateRestaurantApplicationDto {
   @IsString() @IsNotEmpty() nameAr!: string;
   @IsOptional() @IsString() descriptionAr?: string;
   @IsString() @IsNotEmpty() addressText!: string;
-  @IsNumber() @Min(-90) @Min(-90) lat!: number;
-  @IsNumber() @Min(-180) lng!: number;
-  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) minOrderAmount!: string;
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
+  @IsString() @Matches(/^\d+(\.\d{1,2})?$/) minOrderAmount!: string;
   @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) deliveryFee!: string;
   @IsIn(['CUSTOMER', 'RESTAURANT']) deliveryFeePaidBy!: 'CUSTOMER' | 'RESTAURANT';
 }
