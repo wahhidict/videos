@@ -208,7 +208,10 @@ class WaselApiClient {
     return this.request<any>('/admin/settings');
   }
 
-  updateAdminSettings(input: { lowBalanceWarningThreshold: string | null }) {
+  updateAdminSettings(input: {
+    lowBalanceWarningThreshold: string | null;
+    driverOfferTimeoutSeconds?: number;
+  }) {
     return this.request('/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(input),
