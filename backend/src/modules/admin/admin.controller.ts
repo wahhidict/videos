@@ -6,6 +6,8 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsNumber,
+  Matches,
   IsUUID,
   Max,
   Min,
@@ -28,6 +30,14 @@ class ReviewDriverVerificationDto {
   @IsBoolean() isVerified!: boolean;
   @IsOptional() @IsUUID() zoneId?: string;
   @IsString() @IsNotEmpty() reason!: string;
+}
+
+class CreateServiceZoneDto {
+  @IsOptional() @IsString() cityName?: string;
+  @IsString() @IsNotEmpty() nameAr!: string;
+  @IsNumber() @Min(-90) @Max(90) centerLat!: number;
+  @IsNumber() @Min(-180) @Max(180) centerLng!: number;
+  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) baseDeliveryFee!: string;
 }
 
 class RecordSettlementDto {
@@ -104,6 +114,72 @@ export class AdminController {
       adminUserId: req.user.userId,
       requestReference: reqId || `topup-${Date.now()}`,
     });
+  }
+
+  @Get('service-zones')
+  async listServiceZones() {
+    const res = await this.db.query(
+      `SELECT id, city_name, name_ar, base_delivery_fee, is_active, created_at,
+              ST_Y(center_point::geometry) AS center_lat,
+              ST_X(center_point::geometry) AS center_lng,
+              (coverage_polygon IS NOT NULL) AS has_coverage_polygon
+         FROM service_zones
+        ORDER BY city_name, name_ar`,
+    );
+    return res.rows;
+  }
+
+  @Post('service-zones')
+  async createServiceZone(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Headers('x-request-id') reqId: string | undefined,
+    @Body() body: CreateServiceZoneDto,
+  ) {
+    const res = await this.db.withSerializableTx(async (client) => {
+      const zoneRes = await client.query<{ id: string }>(
+        `INSERT INTO service_zones (
+           city_name, name_ar, center_point, base_delivery_fee, is_active
+         ) VALUES (
+           $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography, $5, TRUE
+         ) RETURNING id, city_name, name_ar, base_delivery_fee, is_active`,
+        [
+          body.cityName?.trim() || 'النبك',
+          body.nameAr.trim(),
+          body.centerLng,
+          body.centerLat,
+          body.baseDeliveryFee,
+        ],
+      );
+      const zone = zoneRes.rows[0];
+      await client.query(
+        `INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
+         VALUES ($1, 'SERVICE_ZONE_CREATED', 'service_zones', $2, NULL, $3, $4, $5)`,
+        [
+          req.user.userId,
+          zone.id,
+          JSON.stringify({ ...zone, centerLat: body.centerLat, centerLng: body.centerLng }),
+          'إنشاء منطقة خدمة',
+          reqId || `zone-create-${Date.now()}`,
+        ],
+      );
+      return { ...zone, centerLat: body.centerLat, centerLng: body.centerLng };
+    });
+    return res;
+  }
+
+  @Get('drivers')
+  async listDrivers() {
+    const res = await this.db.query(
+      `SELECT u.id, u.full_name, u.phone, u.email, u.is_active, u.is_verified,
+              d.zone_id, z.name_ar AS zone_name_ar, d.is_online,
+              d.is_available_for_dispatch, w.prepaid_balance_p
+         FROM driver_profiles d
+         JOIN users u ON u.id = d.user_id
+         LEFT JOIN service_zones z ON z.id = d.zone_id
+         LEFT JOIN driver_wallets w ON w.driver_id = d.user_id
+        ORDER BY u.created_at DESC`,
+    );
+    return res.rows;
   }
 
   @Patch('drivers/:driverId/verification')
