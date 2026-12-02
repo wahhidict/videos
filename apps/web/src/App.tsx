@@ -320,7 +320,7 @@ export function App() {
                     onClick={async () => {
                       try {
                         const value = lowBalanceThresholdInput.trim();
-                        if (value !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(value)) {
+                        if (value !== '' && !/^\d+(\.\d{1,2})?$/.test(value)) {
                           throw new Error('أدخل مبلغاً صحيحاً بمنزلتين عشريتين كحد أقصى.');
                         }
                         await waselApi.updateAdminSettings({
