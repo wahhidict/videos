@@ -602,7 +602,7 @@ export class OrdersService {
       const commRes = await client.query<{ commission_rate_percent: string | null }>(
         'SELECT commission_rate_percent FROM commission_settings WHERE id = 1',
       );
-      const settingsRes = await client.query<{ low_balance_warning_threshold: string }>(
+      const settingsRes = await client.query<{ low_balance_warning_threshold: string | null }>(
         'SELECT low_balance_warning_threshold FROM platform_settings WHERE id = 1',
       );
       const walletRes = await client.query<{ prepaid_balance_p: string }>(
@@ -612,7 +612,7 @@ export class OrdersService {
 
       const walletBefore = walletRes.rows[0]?.prepaid_balance_p ?? '0.00';
       const commissionRate = commRes.rows[0]?.commission_rate_percent ?? null;
-      const threshold = settingsRes.rows[0]?.low_balance_warning_threshold ?? '5000.00';
+      const threshold = settingsRes.rows[0]?.low_balance_warning_threshold ?? null;
 
       const calc = this.financialEngine.calculateDelivery({
         foodAmountF: order.food_amount_f,
