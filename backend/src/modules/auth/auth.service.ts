@@ -101,8 +101,8 @@ export class AuthService {
 
       await client.query(
         `INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
-         VALUES ($1, 'SUPER_ADMIN_BOOTSTRAPPED', 'users', $1, NULL, 'SUPER_ADMIN', 'Initial production bootstrap', 'bootstrap')`,
-        [userId],
+         VALUES ($1, 'SUPER_ADMIN_BOOTSTRAPPED', 'users', $2, NULL, 'SUPER_ADMIN', 'Initial production bootstrap', 'bootstrap')`,
+        [userId, userId],
       );
 
       return this.issueTokensTx(client, userId, input.email.toLowerCase(), ['SUPER_ADMIN']);
