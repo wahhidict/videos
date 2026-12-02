@@ -121,12 +121,14 @@ export function calculateDeliveryFinancials({
   deliveryFeePaidBy,
   commissionRatePercent,
   walletBalanceBeforeP,
-  lowBalanceThreshold = '5000.00',
+  lowBalanceThreshold = null,
 }) {
   const fCents = toMinorUnits(foodAmountF);
   const dCents = toMinorUnits(deliveryFeeD);
   const pBeforeCents = toMinorUnits(walletBalanceBeforeP);
-  const thresholdCents = toMinorUnits(lowBalanceThreshold);
+  const thresholdCents = lowBalanceThreshold === null || lowBalanceThreshold === undefined || String(lowBalanceThreshold).trim() === ''
+    ? null
+    : toMinorUnits(lowBalanceThreshold);
 
   if (fCents < 0n || dCents < 0n) {
     throw new Error('Food amount and delivery fee cannot be negative');
@@ -161,7 +163,8 @@ export function calculateDeliveryFinancials({
     walletBalanceAfterP: fromMinorUnits(pAfterCents),
     cashCollectedFromCustomer: fromMinorUnits(cashCollectedCents),
     driverReceivableFromRestaurant: fromMinorUnits(receivableCents),
-    lowBalanceWarning: pAfterCents <= thresholdCents,
+    lowBalanceWarningConfigured: thresholdCents !== null,
+    lowBalanceWarning: thresholdCents !== null && pAfterCents <= thresholdCents,
     driverAutoBanned: false, // Low balance NEVER auto-bans driver
   };
 }
