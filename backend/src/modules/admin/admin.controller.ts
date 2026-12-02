@@ -61,7 +61,7 @@ class ReversalDto {
 
 class UpdatePlatformSettingsDto {
   @IsOptional() @IsString() officialCurrencyLabel?: string | null;
-  @IsOptional() @IsString() lowBalanceWarningThreshold?: string;
+  @IsOptional() @IsString() lowBalanceWarningThreshold?: string | null;
   @IsOptional() @IsInt() @Min(10) @Max(300) driverOfferTimeoutSeconds?: number;
   @IsOptional() @IsString() settlementSchedulePolicy?: string | null;
   @IsOptional() @IsString() cancellationPolicy?: string | null;
@@ -443,15 +443,19 @@ export class AdminController {
       const res = await client.query(
         `UPDATE platform_settings
             SET official_currency_label = COALESCE($1, official_currency_label),
-                low_balance_warning_threshold = COALESCE($2::numeric, low_balance_warning_threshold),
-                driver_offer_timeout_seconds = COALESCE($3, driver_offer_timeout_seconds),
-                settlement_schedule_policy = COALESCE($4, settlement_schedule_policy),
-                cancellation_policy = COALESCE($5, cancellation_policy),
+                low_balance_warning_threshold = CASE
+                  WHEN $2::boolean THEN $3::numeric
+                  ELSE low_balance_warning_threshold
+                END,
+                driver_offer_timeout_seconds = COALESCE($4, driver_offer_timeout_seconds),
+                settlement_schedule_policy = COALESCE($5, settlement_schedule_policy),
+                cancellation_policy = COALESCE($6, cancellation_policy),
                 updated_at = NOW()
           WHERE id = 1
           RETURNING *`,
         [
           body.officialCurrencyLabel ?? null,
+          Object.prototype.hasOwnProperty.call(body, 'lowBalanceWarningThreshold'),
           body.lowBalanceWarningThreshold ?? null,
           body.driverOfferTimeoutSeconds ?? null,
           body.settlementSchedulePolicy ?? null,
