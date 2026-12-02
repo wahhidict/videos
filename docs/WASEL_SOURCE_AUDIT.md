@@ -29,19 +29,19 @@
 
 ## 4. التحقق الآلي الموثق
 
-GitHub Actions run [46899373292](https://github.com/wahhidict/videos/actions/runs/46899373292) انتهى بنجاح:
+GitHub Actions run [46904135129](https://github.com/wahhidict/videos/actions/runs/46904135129) انتهى بنجاح:
 - اختبارات محرك المجال: **8/8 ناجحة**.
 - بناء React/Vite: ناجح.
 - بناء NestJS: ناجح.
 
-GitHub Actions run [46899249935](https://github.com/wahhidict/videos/actions/runs/46899249935) انتهى ببناء Debug APK ورفعه إلى artifact بنجاح:
+GitHub Actions run [46903756581](https://github.com/wahhidict/videos/actions/runs/46903756581) انتهى ببناء Debug APK ورفعه إلى artifact بنجاح:
 - إنشاء Android wrapper: ناجح.
 - تنسيق Dart: ناجح.
 - `flutter analyze --no-fatal-infos`: ناجح.
 - اختبارات Flutter: ناجحة.
 - بناء Debug APK: ناجح.
 - رفع artifact `wasel-android-debug`: ناجح.
-- خطوة حفظ ملفات Android وlockfile داخل الفرع فشلت في ذلك التشغيل بسبب تحديث الفرع بالتزامن. أُصلح سير العمل لإعادة مزامنة الفرع قبل الدفع، ويجب اعتماد نتيجة التشغيل الأحدث لتأكيد حفظ الشجرة المولّدة.
+- فشلت خطوة الحفظ في ذلك التشغيل لأن السكربت حاول استعادة stash لم يُنشأ؛ ملفات Android وlockfile كانت محفوظة بالفعل في الفرع. تم إصلاح الشرط، ويجري التحقق من التشغيل [46904613092](https://github.com/wahhidict/videos/actions/runs/46904613092).
 
 ## 5. الوظائف التي نُقلت أو أُضيفت
 

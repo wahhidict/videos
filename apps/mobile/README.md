@@ -56,4 +56,4 @@ flutter build apk --debug --dart-define=API_BASE_URL=https://YOUR_API_HOST/api/v
 - يبني Debug APK ويرفعه كـ artifact باسم `wasel-android-debug`.
 - يحفظ Android wrapper و`pubspec.lock` على فرع `wasel-delivery`.
 
-آخر بناء ناجح: [WASEL Flutter Android — run 46901227169](https://github.com/wahhidict/videos/actions/runs/46901227169). نزّل artifact من قسم **Artifacts** في صفحة التشغيل، ثم فك ضغطه لتحصل على `app-debug.apk`. انتهت صلاحية artifact بعد 14 يوماً من إنشائه.
+آخر بناء APK ناجح: [WASEL Flutter Android — run 46903756581](https://github.com/wahhidict/videos/actions/runs/46903756581). artifact باسم `wasel-android-debug` ومعرّفه `15618460688` وحجمه 71,889,250 بايت. نزّله من قسم **Artifacts** في صفحة التشغيل ثم فك ضغطه لتحصل على `app-debug.apk`. انتهاء صلاحية artifact بعد 14 يوماً من إنشائه. يوجد تشغيل أحدث [46904613092](https://github.com/wahhidict/videos/actions/runs/46904613092) لإعادة التحقق من خطوة حفظ Android wrapper بعد إصلاح stash الفارغ.
