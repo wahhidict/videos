@@ -223,10 +223,11 @@ export class RestaurantsController {
   @Public()
   @Get(':id/menu')
   async getMenu(@Param('id') restaurantId: string) {
-    const restRes = await this.db.query('SELECT id, name_ar, status FROM restaurants WHERE id = $1', [
-      restaurantId,
-    ]);
-    if (!restRes.rows[0]) throw new NotFoundException('المطعم غير موجود.');
+    const restRes = await this.db.query(
+      'SELECT id, name_ar, status FROM restaurants WHERE id = $1 AND status = $2',
+      [restaurantId, 'ACTIVE'],
+    );
+    if (!restRes.rows[0]) throw new NotFoundException('المطعم غير موجود أو غير متاح للعرض العام.');
 
     const categories = await this.db.query(
       'SELECT * FROM categories WHERE restaurant_id = $1 ORDER BY sort_order ASC',
