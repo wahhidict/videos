@@ -1,0 +1,114 @@
+name: Import WASEL source tree
+
+on:
+  push:
+    branches:
+      - wasel-delivery
+    paths:
+      - WASEL_IMPORT.tar.gz.b64
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout WASEL work branch
+        uses: actions/checkout@v4
+        with:
+          ref: wasel-delivery
+          fetch-depth: 0
+
+      - name: Expand and validate the source archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import io
+          import shutil
+          import tarfile
+          from pathlib import Path
+
+          root = Path.cwd()
+          archive_path = root / "WASEL_IMPORT.tar.gz.b64"
+          encoded = archive_path.read_text(encoding="ascii").strip()
+          payload = base64.b64decode(encoded, validate=True)
+
+          # Preserve the WASEL-specific project brief, audit trail and this workflow.
+          keep_files = {
+              "README.md",
+              "docs/WASEL_MASTER_SPEC.md",
+              "docs/WASEL_SOURCE_AUDIT.md",
+              "docs/PROGRESS.md",
+              ".github/workflows/import-wasel-source.yml",
+          }
+
+          # Remove the temporary archive and the old Motion Studio source tree,
+          # but never touch .git or the preserved WASEL governance files.
+          for child in list(root.iterdir()):
+              rel = child.relative_to(root).as_posix()
+              if rel == ".git":
+                  continue
+              if rel == ".github":
+                  for item in sorted(child.rglob("*"), reverse=True):
+                      item_rel = item.relative_to(root).as_posix()
+                      if item_rel in keep_files:
+                          continue
+                      if item.is_file() or item.is_symlink():
+                          item.unlink(missing_ok=True)
+                      elif item.is_dir():
+                          try:
+                              item.rmdir()
+                          except OSError:
+                              pass
+                  continue
+              if rel == "docs":
+                  for item in sorted(child.rglob("*"), reverse=True):
+                      item_rel = item.relative_to(root).as_posix()
+                      if item_rel in keep_files:
+                          continue
+                      if item.is_file() or item.is_symlink():
+                          item.unlink(missing_ok=True)
+                      elif item.is_dir():
+                          try:
+                              item.rmdir()
+                          except OSError:
+                              pass
+                  continue
+              if rel in keep_files:
+                  continue
+              if child.is_file() or child.is_symlink():
+                  child.unlink(missing_ok=True)
+              else:
+                  shutil.rmtree(child)
+
+          # Reject absolute paths, traversal, links, and special files.
+          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+              members = archive.getmembers()
+              for member in members:
+                  path = Path(member.name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise RuntimeError(f"Unsafe archive path: {member.name}")
+                  if not (member.isfile() or member.isdir()):
+                      raise RuntimeError(f"Unsupported archive entry: {member.name}")
+              archive.extractall(root, members=members)
+
+          archive_path.unlink(missing_ok=True)
+          print(f"Imported {len(members)} source entries.")
+          PY
+
+      - name: Run verified domain tests
+        run: node --test tests/wasel-domain.test.mjs
+
+      - name: Commit imported source tree
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "build(wasel): import application source tree"
+            git push origin HEAD:wasel-delivery
+          fi
