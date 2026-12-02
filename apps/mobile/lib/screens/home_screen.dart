@@ -361,8 +361,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     } else if (_isDriver) {
       if (status == 'DRIVER_ASSIGNED') {
         actions.add(FilledButton(
+          onPressed: () => _changeOrderStatus(order, 'DRIVER_ACCEPTED'),
+          child: const Text('قبول طلب التوصيل'),
+        ));
+      } else if (status == 'DRIVER_ACCEPTED') {
+        actions.add(FilledButton(
           onPressed: () => _changeOrderStatus(order, 'PICKED_UP'),
-          child: const Text('تأكيد استلام الطلب'),
+          child: const Text('تأكيد استلام الطلب من المطعم'),
         ));
       } else if (status == 'PICKED_UP') {
         actions.add(FilledButton(
