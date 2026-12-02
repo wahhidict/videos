@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OrderStatus,
+  assertActorCanTransition,
   assertValidTransition,
   calculateDeliveryFinancials,
 } from '../shared/financial-engine.mjs';
@@ -50,6 +51,7 @@ test('Unconfigured commission rate results in 0.00 without inventing a default',
     walletBalanceBeforeP: '10000.00',
   });
 
+  assert.equal(res.commissionConfigured, false);
   assert.equal(res.commissionAmountC, '0.00');
   assert.equal(res.walletBalanceAfterP, '10000.00');
 });
@@ -59,4 +61,44 @@ test('Order state machine enforces valid transitions and rejects illegal jumps',
   assertValidTransition(OrderStatus.READY, OrderStatus.DRIVER_ASSIGNED);
   assert.throws(() => assertValidTransition(OrderStatus.PENDING, OrderStatus.DELIVERED));
   assert.throws(() => assertValidTransition(OrderStatus.DELIVERED, OrderStatus.CANCELLED));
+});
+
+
+test('Actor permissions prevent restaurants and drivers from bypassing assignment and financial completion', () => {
+  assertActorCanTransition({
+    roles: ['RESTAURANT_OWNER'],
+    fromStatus: OrderStatus.PENDING,
+    toStatus: OrderStatus.ACCEPTED,
+  });
+  assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.DRIVER_ASSIGNED,
+    toStatus: OrderStatus.PICKED_UP,
+  });
+  assertActorCanTransition({
+    roles: ['CUSTOMER'],
+    fromStatus: OrderStatus.ACCEPTED,
+    toStatus: OrderStatus.CANCELLED,
+  });
+
+  assert.throws(() => assertActorCanTransition({
+    roles: ['RESTAURANT_OWNER'],
+    fromStatus: OrderStatus.READY,
+    toStatus: OrderStatus.DRIVER_ASSIGNED,
+  }));
+  assert.throws(() => assertActorCanTransition({
+    roles: ['DRIVER'],
+    fromStatus: OrderStatus.PICKED_UP,
+    toStatus: OrderStatus.DELIVERED,
+  }));
+  assert.throws(() => assertActorCanTransition({
+    roles: ['CUSTOMER'],
+    fromStatus: OrderStatus.PENDING,
+    toStatus: OrderStatus.ACCEPTED,
+  }));
+  assert.throws(() => assertActorCanTransition({
+    roles: [],
+    fromStatus: OrderStatus.PENDING,
+    toStatus: OrderStatus.CANCELLED,
+  }));
 });
