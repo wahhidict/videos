@@ -281,6 +281,45 @@ export class OrdersService {
         throw new ForbiddenException('لا يوجد دور مخوّل لتعديل حالة الطلب.');
       }
 
+      if (principal.roles.includes('DRIVER') && targetStatus === 'DRIVER_ACCEPTED') {
+        const offerRes = await client.query<{ offer_expires_at: Date }>(
+          `SELECT offer_expires_at
+             FROM deliveries
+            WHERE order_id = $1 AND driver_id = $2
+            FOR UPDATE`,
+          [orderId, principal.userId],
+        );
+        const offer = offerRes.rows[0];
+        if (!offer) {
+          throw new ForbiddenException('عرض التوصيل لم يعد مسنداً إلى حسابك.');
+        }
+        if (new Date(offer.offer_expires_at).getTime() <= Date.now()) {
+          await client.query(
+            `UPDATE orders
+                SET driver_id = NULL, status = 'READY', updated_at = NOW()
+              WHERE id = $1`,
+            [orderId],
+          );
+          await client.query('DELETE FROM deliveries WHERE order_id = $1', [orderId]);
+          await client.query(
+            `UPDATE driver_profiles
+                SET is_available_for_dispatch = is_online
+              WHERE user_id = $1`,
+            [principal.userId],
+          );
+          await client.query(
+            `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+             VALUES ($1, $2, 'READY', $3, 'انتهت مهلة قبول عرض التوصيل وأعيد الطلب إلى قائمة الإسناد')`,
+            [orderId, order.status, principal.userId],
+          );
+          return { id: orderId, status: 'READY', offerExpired: true };
+        }
+        await client.query(
+          'UPDATE deliveries SET accepted_at = NOW() WHERE order_id = $1 AND driver_id = $2',
+          [orderId, principal.userId],
+        );
+      }
+
       this.financialEngine.assertActorOrderTransition(principal.roles, order.status, targetStatus);
       this.financialEngine.assertOrderTransition(order.status, targetStatus);
 
@@ -293,6 +332,21 @@ export class OrdersService {
           WHERE id = $4`,
         [targetStatus, prepMinutes ?? null, reason?.trim() || null, orderId],
       );
+
+      if (targetStatus === 'PICKED_UP') {
+        await client.query(
+          'UPDATE deliveries SET picked_up_at = NOW() WHERE order_id = $1 AND driver_id = $2',
+          [orderId, principal.userId],
+        );
+      }
+
+      if (targetStatus === 'CANCELLED' && order.driver_id) {
+        await client.query(
+          'UPDATE driver_profiles SET is_available_for_dispatch = is_online WHERE user_id = $1',
+          [order.driver_id],
+        );
+        await client.query('DELETE FROM deliveries WHERE order_id = $1', [orderId]);
+      }
 
       await client.query(
         `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
