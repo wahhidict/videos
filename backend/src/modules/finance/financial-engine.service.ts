@@ -22,7 +22,7 @@ export class FinancialEngineService {
     deliveryFeePaidBy: 'CUSTOMER' | 'RESTAURANT';
     commissionRatePercent: string | null;
     walletBalanceBeforeP: string;
-    lowBalanceThreshold: string;
+    lowBalanceThreshold: string | null;
   }) {
     return sharedEngine.calculateDeliveryFinancials(params);
   }
