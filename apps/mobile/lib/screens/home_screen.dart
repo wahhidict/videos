@@ -100,6 +100,58 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
   }
 
+  Future<void> _requestReasonedTransition(
+    Map<String, dynamic> order,
+    String status, {
+    required String title,
+    required String label,
+  }) async {
+    final controller = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(title),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              controller: controller,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: label),
+              validator: (value) => value == null || value.trim().length < 3
+                  ? 'اكتب سبباً واضحاً (3 أحرف على الأقل)'
+                  : null,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true);
+              },
+              child: const Text('تأكيد'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted == true) {
+      try {
+        await widget.api.transitionOrder(
+          order['id'].toString(),
+          status,
+          reason: controller.text.trim(),
+        );
+        await _load();
+      } on WaselApiException catch (error) {
+        if (mounted) setState(() => _error = error.message);
+      }
+    }
+    controller.dispose();
+  }
+
   Future<void> _completeDelivery(Map<String, dynamic> order) async {
     final controller = TextEditingController(
       text: order['cash_collected_from_customer']?.toString() ??
@@ -287,7 +339,12 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           child: const Text('قبول الطلب'),
         ));
         actions.add(OutlinedButton(
-          onPressed: () => _changeOrderStatus(order, 'REJECTED'),
+          onPressed: () => _requestReasonedTransition(
+            order,
+            'REJECTED',
+            title: 'رفض الطلب',
+            label: 'سبب الرفض',
+          ),
           child: const Text('رفض الطلب'),
         ));
       } else if (status == 'ACCEPTED') {
@@ -318,6 +375,16 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           child: const Text('تأكيد التسليم والتحصيل'),
         ));
       }
+    } else if (_isCustomer && (status == 'PENDING' || status == 'ACCEPTED')) {
+      actions.add(OutlinedButton(
+        onPressed: () => _requestReasonedTransition(
+          order,
+          'CANCELLED',
+          title: 'إلغاء الطلب',
+          label: 'سبب الإلغاء',
+        ),
+        child: const Text('إلغاء الطلب'),
+      ));
     } else if (_isAdmin && status == 'READY') {
       actions.add(OutlinedButton(
         onPressed: () => _assignDriver(order),
