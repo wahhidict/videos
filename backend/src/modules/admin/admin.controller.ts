@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsIn,
   IsNumber,
   Matches,
   IsUUID,
@@ -29,6 +30,11 @@ class ReviewTopupDto {
 class ReviewDriverVerificationDto {
   @IsBoolean() isVerified!: boolean;
   @IsOptional() @IsUUID() zoneId?: string;
+  @IsString() @IsNotEmpty() reason!: string;
+}
+
+class ReviewRestaurantApplicationDto {
+  @IsIn(['ACTIVE', 'SUSPENDED']) status!: 'ACTIVE' | 'SUSPENDED';
   @IsString() @IsNotEmpty() reason!: string;
 }
 
@@ -194,6 +200,77 @@ export class AdminController {
         ],
       );
       return { ...zone, centerLat: body.centerLat, centerLng: body.centerLng };
+    });
+  }
+
+  @Get('restaurants')
+  async listRestaurantsForReview() {
+    const res = await this.db.query(
+      `SELECT r.id, r.name_ar, r.description_ar, r.address_text, r.status,
+              r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by,
+              r.zone_id, z.name_ar AS zone_name_ar,
+              u.id AS owner_user_id, u.full_name AS owner_name,
+              u.phone AS owner_phone, u.email AS owner_email,
+              r.created_at
+         FROM restaurants r
+         JOIN users u ON u.id = r.owner_user_id
+         LEFT JOIN service_zones z ON z.id = r.zone_id
+        ORDER BY CASE WHEN r.status = 'PENDING_REVIEW' THEN 0 ELSE 1 END, r.created_at DESC`,
+    );
+    return res.rows;
+  }
+
+  @Patch('restaurants/:restaurantId/review')
+  async reviewRestaurantApplication(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Headers('x-request-id') reqId: string | undefined,
+    @Param('restaurantId') restaurantId: string,
+    @Body() body: ReviewRestaurantApplicationDto,
+  ) {
+    return this.db.withSerializableTx(async (client) => {
+      const current = await client.query<{
+        id: string;
+        status: string;
+        zone_id: string;
+      }>(
+        'SELECT id, status, zone_id FROM restaurants WHERE id = $1 FOR UPDATE',
+        [restaurantId],
+      );
+      const restaurant = current.rows[0];
+      if (!restaurant) throw new NotFoundException('طلب المطعم غير موجود.');
+
+      if (body.status === 'ACTIVE') {
+        const zone = await client.query(
+          'SELECT id FROM service_zones WHERE id = $1 AND is_active = TRUE AND coverage_polygon IS NOT NULL FOR SHARE',
+          [restaurant.zone_id],
+        );
+        if (!zone.rows[0]) {
+          throw new BadRequestException('لا يمكن تفعيل المطعم قبل ضبط منطقة خدمة نشطة بحدود جغرافية.');
+        }
+      }
+
+      const updated = await client.query(
+        `UPDATE restaurants
+            SET status = $1,
+                is_temporarily_closed = CASE WHEN $1 = 'ACTIVE' THEN FALSE ELSE TRUE END
+          WHERE id = $2
+          RETURNING id, name_ar, status, is_temporarily_closed`,
+        [body.status, restaurantId],
+      );
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
+         VALUES ($1, 'RESTAURANT_APPLICATION_REVIEWED', 'restaurants', $2, $3, $4, $5, $6)`,
+        [
+          req.user.userId,
+          restaurantId,
+          restaurant.status,
+          body.status,
+          body.reason.trim(),
+          reqId || `restaurant-review-${Date.now()}`,
+        ],
+      );
+      return updated.rows[0];
     });
   }
 
