@@ -12,6 +12,7 @@ export function App() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [bootstrapSecret, setBootstrapSecret] = useState('');
   const [registerRole, setRegisterRole] = useState<'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER'>('CUSTOMER');
 
   // Role portal data
@@ -19,8 +20,18 @@ export function App() {
   const [orders, setOrders] = useState<any[]>([]);
   const [driverData, setDriverData] = useState<{ wallet: any; transactions: any[]; receivables: any[] } | null>(null);
   const [adminKpis, setAdminKpis] = useState<any>(null);
+  const [adminZones, setAdminZones] = useState<any[]>([]);
+  const [adminDrivers, setAdminDrivers] = useState<any[]>([]);
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
+  const [zoneCity, setZoneCity] = useState('النبك');
+  const [zoneName, setZoneName] = useState('');
+  const [zoneBaseFee, setZoneBaseFee] = useState('');
+  const [zoneCenterLat, setZoneCenterLat] = useState('');
+  const [zoneCenterLng, setZoneCenterLng] = useState('');
+  const [zonePolygon, setZonePolygon] = useState('');
+  const [driverZoneSelections, setDriverZoneSelections] = useState<Record<string, string>>({});
+  const [driverReviewReasons, setDriverReviewReasons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     waselApi
@@ -43,7 +54,14 @@ export function App() {
         setDriverData(await waselApi.getDriverWallet());
       }
       if (activeSession.roles.includes('ADMIN') || activeSession.roles.includes('SUPER_ADMIN')) {
-        setAdminKpis(await waselApi.getAdminKpis());
+        const [kpis, zones, drivers] = await Promise.all([
+          waselApi.getAdminKpis(),
+          waselApi.getAdminServiceZones(),
+          waselApi.getAdminDrivers(),
+        ]);
+        setAdminKpis(kpis);
+        setAdminZones(zones);
+        setAdminDrivers(drivers);
       }
     } catch (e: any) {
       setError(e.message);
@@ -60,7 +78,7 @@ export function App() {
       } else if (mode === 'REGISTER') {
         auth = await waselApi.register({ fullName, email, phone, password, role: registerRole });
       } else {
-        auth = await waselApi.bootstrapSuperAdmin({ fullName, email, phone, password });
+        auth = await waselApi.bootstrapSuperAdmin({ fullName, email, phone, password }, bootstrapSecret);
       }
       setSession(auth);
       await loadPortalData(auth);
@@ -153,6 +171,18 @@ export function App() {
                 </>
               )}
 
+              {mode === 'BOOTSTRAP' && (
+                <input
+                  className="wasel-input"
+                  type="password"
+                  placeholder="سر تهيئة المدير (المحفوظ على الخادم)"
+                  value={bootstrapSecret}
+                  onChange={(e) => setBootstrapSecret(e.target.value)}
+                  minLength={32}
+                  required
+                />
+              )}
+
               <input
                 className="wasel-input"
                 type="email"
@@ -243,6 +273,127 @@ export function App() {
                     حفظ العمولة
                   </button>
                 </div>
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>مناطق الخدمة في النبك</h2>
+                <p>لا تُقبل طلبات التوصيل إلا إذا وقع عنوان الزبون داخل المضلع الجغرافي النشط للمنطقة.</p>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await waselApi.createAdminServiceZone({
+                        cityName: zoneCity,
+                        nameAr: zoneName,
+                        centerLat: Number(zoneCenterLat),
+                        centerLng: Number(zoneCenterLng),
+                        baseDeliveryFee: zoneBaseFee,
+                        coveragePolygonGeoJson: zonePolygon,
+                      });
+                      setZoneName('');
+                      setZoneBaseFee('');
+                      setZoneCenterLat('');
+                      setZoneCenterLng('');
+                      setZonePolygon('');
+                      await loadPortalData(session);
+                    } catch (e: any) {
+                      setError(e.message);
+                    }
+                  }}
+                >
+                  <div className="wasel-grid">
+                    <input className="wasel-input" value={zoneCity} onChange={(e) => setZoneCity(e.target.value)} placeholder="المدينة" required />
+                    <input className="wasel-input" value={zoneName} onChange={(e) => setZoneName(e.target.value)} placeholder="اسم المنطقة" required />
+                    <input className="wasel-input" value={zoneBaseFee} onChange={(e) => setZoneBaseFee(e.target.value)} placeholder="أجرة التوصيل الأساسية (قيمة فقط)" inputMode="decimal" pattern="\\d+(\\.\\d{1,2})?" required />
+                    <input className="wasel-input" value={zoneCenterLat} onChange={(e) => setZoneCenterLat(e.target.value)} placeholder="خط العرض لمركز المنطقة" type="number" step="any" required />
+                    <input className="wasel-input" value={zoneCenterLng} onChange={(e) => setZoneCenterLng(e.target.value)} placeholder="خط الطول لمركز المنطقة" type="number" step="any" required />
+                  </div>
+                  <textarea
+                    className="wasel-input"
+                    rows={5}
+                    value={zonePolygon}
+                    onChange={(e) => setZonePolygon(e.target.value)}
+                    placeholder='GeoJSON Polygon لحدود المنطقة — مثال: {"type":"Polygon","coordinates":[[[...]]]}'
+                    required
+                  />
+                  <button className="wasel-btn wasel-btn-secondary" type="submit">إضافة منطقة خدمة</button>
+                </form>
+                <div className="wasel-grid" style={{ marginTop: 16 }}>
+                  {adminZones.map((zone) => (
+                    <div className="wasel-card" key={zone.id}>
+                      <strong>{zone.name_ar}</strong>
+                      <p>{zone.city_name} — أجرة أساسية: {zone.base_delivery_fee}</p>
+                      <span className="wasel-badge">{zone.is_active ? 'نشطة' : 'متوقفة'} — {zone.has_coverage_polygon ? 'حدود جغرافية مضبوطة' : 'بلا حدود'}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>مراجعة واعتماد السائقين ({adminDrivers.filter((d) => !d.is_verified).length} بانتظار الاعتماد)</h2>
+                <p>تعيين المنطقة واعتماد الحساب يتمان هنا. التحقق من الهوية والمستندات ما زال يدوياً خارج المنصة في هذه النسخة.</p>
+                {adminDrivers.map((driver) => (
+                  <div className="wasel-card" key={driver.id}>
+                    <strong>{driver.full_name}</strong>
+                    <p>{driver.phone} — {driver.is_verified ? 'معتمد' : 'غير معتمد'} — {driver.is_online ? 'متصل' : 'غير متصل'}</p>
+                    <div className="wasel-grid">
+                      <select
+                        className="wasel-input"
+                        value={driverZoneSelections[driver.id] ?? driver.zone_id ?? ''}
+                        onChange={(e) => setDriverZoneSelections((current) => ({ ...current, [driver.id]: e.target.value }))}
+                      >
+                        <option value="">اختر منطقة الخدمة</option>
+                        {adminZones.filter((z) => z.is_active).map((zone) => (
+                          <option key={zone.id} value={zone.id}>{zone.name_ar} — {zone.city_name}</option>
+                        ))}
+                      </select>
+                      <input
+                        className="wasel-input"
+                        placeholder="سبب المراجعة (إلزامي)"
+                        value={driverReviewReasons[driver.id] ?? ''}
+                        onChange={(e) => setDriverReviewReasons((current) => ({ ...current, [driver.id]: e.target.value }))}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        className="wasel-btn"
+                        onClick={async () => {
+                          try {
+                            await waselApi.reviewDriverVerification(
+                              driver.id,
+                              true,
+                              driverZoneSelections[driver.id] ?? driver.zone_id ?? null,
+                              driverReviewReasons[driver.id] ?? '',
+                            );
+                            await loadPortalData(session);
+                          } catch (e: any) {
+                            setError(e.message);
+                          }
+                        }}
+                      >اعتماد السائق</button>
+                      <button
+                        className="wasel-btn wasel-btn-outline"
+                        onClick={async () => {
+                          try {
+                            await waselApi.reviewDriverVerification(
+                              driver.id,
+                              false,
+                              null,
+                              driverReviewReasons[driver.id] ?? '',
+                            );
+                            await loadPortalData(session);
+                          } catch (e: any) {
+                            setError(e.message);
+                          }
+                        }}
+                      >إلغاء الاعتماد</button>
+                    </div>
+                  </div>
+                ))}
               </section>
             )}
 
