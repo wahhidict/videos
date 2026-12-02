@@ -20,6 +20,8 @@ export function App() {
   const [orders, setOrders] = useState<any[]>([]);
   const [driverData, setDriverData] = useState<{ wallet: any; transactions: any[]; receivables: any[] } | null>(null);
   const [adminKpis, setAdminKpis] = useState<any>(null);
+  const [adminSettings, setAdminSettings] = useState<any>(null);
+  const [lowBalanceThresholdInput, setLowBalanceThresholdInput] = useState('');
   const [adminZones, setAdminZones] = useState<any[]>([]);
   const [adminDrivers, setAdminDrivers] = useState<any[]>([]);
   const [adminRestaurants, setAdminRestaurants] = useState<any[]>([]);
@@ -61,8 +63,9 @@ export function App() {
         setDriverData(await waselApi.getDriverWallet());
       }
       if (activeSession.roles.includes('ADMIN') || activeSession.roles.includes('SUPER_ADMIN')) {
-        const [kpis, zones, drivers, restaurantApplications, topupRequests, receivables] = await Promise.all([
+        const [kpis, settings, zones, drivers, restaurantApplications, topupRequests, receivables] = await Promise.all([
           waselApi.getAdminKpis(),
+          waselApi.getAdminSettings(),
           waselApi.getAdminServiceZones(),
           waselApi.getAdminDrivers(),
           waselApi.getAdminRestaurants(),
@@ -70,6 +73,8 @@ export function App() {
           waselApi.getAdminReceivables(),
         ]);
         setAdminKpis(kpis);
+        setAdminSettings(settings);
+        setLowBalanceThresholdInput(settings.low_balance_warning_threshold?.toString() ?? '');
         setAdminZones(zones);
         setAdminDrivers(drivers);
         setAdminRestaurants(restaurantApplications);
@@ -285,6 +290,48 @@ export function App() {
                   >
                     حفظ العمولة
                   </button>
+                </div>
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>حد تنبيه انخفاض رصيد السائق</h2>
+                <p>
+                  الحالة الحالية: {adminSettings?.low_balance_warning_threshold == null
+                    ? 'غير محدد — التحذير معطّل'
+                    : adminSettings.low_balance_warning_threshold}
+                </p>
+                <p>
+                  العملة الرسمية: {adminSettings?.official_currency_label ?? 'غير محددة بعد'}.
+                  اترك الحد فارغاً حتى تعتمد العملة والمبلغ المناسب. التحذير لا يحظر السائق تلقائياً.
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input
+                    className="wasel-input"
+                    style={{ maxWidth: 260, marginBottom: 0 }}
+                    inputMode="decimal"
+                    placeholder="حد التنبيه — فارغ لتعطيله"
+                    value={lowBalanceThresholdInput}
+                    onChange={(e) => setLowBalanceThresholdInput(e.target.value)}
+                  />
+                  <button
+                    className="wasel-btn wasel-btn-secondary"
+                    onClick={async () => {
+                      try {
+                        const value = lowBalanceThresholdInput.trim();
+                        if (value !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(value)) {
+                          throw new Error('أدخل مبلغاً صحيحاً بمنزلتين عشريتين كحد أقصى.');
+                        }
+                        await waselApi.updateAdminSettings({
+                          lowBalanceWarningThreshold: value === '' ? null : value,
+                        });
+                        await loadPortalData(session);
+                      } catch (e: any) {
+                        setError(e.message);
+                      }
+                    }}
+                  >حفظ حد التنبيه</button>
                 </div>
               </section>
             )}
