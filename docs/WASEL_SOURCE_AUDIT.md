@@ -29,19 +29,19 @@
 
 ## 4. التحقق الآلي الموثق
 
-GitHub Actions run [46906149706](https://github.com/wahhidict/videos/actions/runs/46904135129) انتهى بنجاح:
+GitHub Actions run [46906149706](https://github.com/wahhidict/videos/actions/runs/46906149706) انتهى بنجاح:
 - اختبارات محرك المجال: **10/10 ناجحة**.
 - بناء React/Vite: ناجح.
 - بناء NestJS: ناجح.
 
-GitHub Actions run [46903756581](https://github.com/wahhidict/videos/actions/runs/46903756581) انتهى ببناء Debug APK ورفعه إلى artifact بنجاح:
+GitHub Actions run [46904906467](https://github.com/wahhidict/videos/actions/runs/46904906467) انتهى ببناء Debug APK ورفعه إلى artifact بنجاح:
 - إنشاء Android wrapper: ناجح.
 - تنسيق Dart: ناجح.
 - `flutter analyze --no-fatal-infos`: ناجح.
 - اختبارات Flutter: ناجحة.
 - بناء Debug APK: ناجح.
 - رفع artifact `wasel-android-debug`: ناجح.
-- فشلت خطوة الحفظ في ذلك التشغيل لأن السكربت حاول استعادة stash لم يُنشأ؛ ملفات Android وlockfile كانت محفوظة بالفعل في الفرع. تم إصلاح الشرط، ويجري التحقق من التشغيل [46904613092](https://github.com/wahhidict/videos/actions/runs/46904613092).
+- نجحت خطوة الحفظ في التشغيل 46904906467؛ تم حفظ Android wrapper و`pubspec.lock` في الفرع.
 
 ## 5. الوظائف التي نُقلت أو أُضيفت
 
@@ -95,7 +95,7 @@ GitHub Actions run [46903756581](https://github.com/wahhidict/videos/actions/run
 
 ## 8. الخلاصة
 
-تم نقل المصدر إلى فرع مستقل، وبناء أساس فعلي للويب والخادم وتطبيق Flutter مع بعض تدفقات الزبون والمطعم والسائق والإدارة. نجحت بوابة الويب والخادم واختبارات المجال (8/8)، وتم بناء Debug APK ورفعه. المشروع **ليس بعد إصداراً تجارياً جاهزاً للإطلاق** إلى أن يتم نشر API وقاعدة البيانات الحقيقية، وتطبيق migration على قاعدة التشغيل، وبناء APK بعنوان الخادم الحقيقي واختباره على جهاز فعلي.
+تم نقل المصدر إلى فرع مستقل، وبناء أساس فعلي للويب والخادم وتطبيق Flutter مع بعض تدفقات الزبون والمطعم والسائق والإدارة. نجحت بوابة الويب والخادم واختبارات المجال (10/10)، وتم بناء Debug APK ورفعه. المشروع **ليس بعد إصداراً تجارياً جاهزاً للإطلاق** إلى أن يتم نشر API وقاعدة البيانات الحقيقية، وتطبيق migration على قاعدة التشغيل، وبناء APK بعنوان الخادم الحقيقي واختباره على جهاز فعلي.
 
 
 ## حد تحذير انخفاض الرصيد
