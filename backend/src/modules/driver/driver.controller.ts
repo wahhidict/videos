@@ -33,8 +33,18 @@ export class DriverController {
       'SELECT * FROM driver_receivables WHERE driver_id = $1 ORDER BY created_at DESC LIMIT 50',
       [req.user.userId],
     );
+    const profileRes = await this.db.query(
+      `SELECT d.is_online, d.is_available_for_dispatch, d.zone_id,
+              z.name_ar AS zone_name_ar, u.is_verified, u.is_active
+         FROM driver_profiles d
+         JOIN users u ON u.id = d.user_id
+         LEFT JOIN service_zones z ON z.id = d.zone_id
+        WHERE d.user_id = $1`,
+      [req.user.userId],
+    );
     return {
       wallet: walletRes.rows[0] || null,
+      profile: profileRes.rows[0] || null,
       transactions: txRes.rows,
       receivables: recRes.rows,
     };
