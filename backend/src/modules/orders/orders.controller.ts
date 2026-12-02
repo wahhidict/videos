@@ -47,6 +47,10 @@ class CompleteDeliveryDto {
   @IsString() @IsNotEmpty() cashCollected!: string;
 }
 
+class DeclineDriverOfferDto {
+  @IsString() @IsNotEmpty() reason!: string;
+}
+
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
@@ -87,6 +91,16 @@ export class OrdersController {
     @Body() body: AssignDriverDto,
   ) {
     return this.ordersService.assignDriver(req.user, id, body.driverId);
+  }
+
+  @Roles('DRIVER')
+  @Post(':id/decline-driver-offer')
+  declineDriverOffer(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') id: string,
+    @Body() body: DeclineDriverOfferDto,
+  ) {
+    return this.ordersService.declineDriverOffer(req.user, id, body.reason);
   }
 
   @Roles('DRIVER', 'ADMIN', 'SUPER_ADMIN')
