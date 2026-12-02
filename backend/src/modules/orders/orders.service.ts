@@ -386,44 +386,38 @@ export class OrdersService {
                 cash_collected_from_customer = $1,
                 commission_amount_c = $2,
                 commission_rate_snapshot = $3,
-                is_commission_deducted = TRUE,
+                is_commission_deducted = $4,
                 is_delivery_completed = TRUE,
                 delivered_at = NOW(),
                 updated_at = NOW()
-          WHERE id = $4`,
-        [calc.cashCollectedFromCustomer, calc.commissionAmountC, commissionRate, order.id],
+          WHERE id = $5`,
+        [calc.cashCollectedFromCustomer, calc.commissionAmountC, commissionRate, calc.commissionConfigured, order.id],
       );
 
       await client.query(
         `UPDATE driver_wallets
-            SET prepaid_balance_p = $1,
-                total_cash_collected = total_cash_collected + $2,
-                total_commissions_deducted = total_commissions_deducted + $3,
+            SET prepaid_balance_p = CASE WHEN $1::boolean THEN $2::numeric ELSE prepaid_balance_p END,
+                total_cash_collected = total_cash_collected + $3,
+                total_commissions_deducted = total_commissions_deducted + CASE WHEN $1::boolean THEN $4::numeric ELSE 0 END,
                 updated_at = NOW()
-          WHERE driver_id = $4`,
-        [calc.walletBalanceAfterP, calc.cashCollectedFromCustomer, calc.commissionAmountC, order.driver_id],
+          WHERE driver_id = $5`,
+        [calc.commissionConfigured, calc.walletBalanceAfterP, calc.cashCollectedFromCustomer, calc.commissionAmountC, order.driver_id],
       );
 
-      await client.query(
-        `INSERT INTO wallet_transactions (driver_id, order_id, tx_type, amount, balance_before, balance_after, reason)
-         VALUES ($1, $2, 'COMMISSION_DEBIT', $3, $4, $5, 'خصم عمولة التوصيل من المحفظة المسبقة فقط')`,
-        [order.driver_id, order.id, `-${calc.commissionAmountC}`, calc.walletBalanceBeforeP, calc.walletBalanceAfterP],
-      );
+      // Never create a commission debit when the rate is unconfigured.
+      if (calc.commissionConfigured && calc.commissionAmountC !== '0.00') {
+        await client.query(
+          `INSERT INTO wallet_transactions (driver_id, order_id, tx_type, amount, balance_before, balance_after, reason)
+           VALUES ($1, $2, 'COMMISSION_DEBIT', $3, $4, $5, 'خصم عمولة التوصيل من المحفظة المسبقة فقط')`,
+          [order.driver_id, order.id, '-'+calc.commissionAmountC, calc.walletBalanceBeforeP, calc.walletBalanceAfterP],
+        );
 
-      await client.query(
-        `INSERT INTO financial_ledger (order_id, driver_id, restaurant_id, entry_type, amount, balance_before, balance_after, actor_user_id, reason, status)
-         VALUES ($1, $2, $3, 'DELIVERY_COMMISSION_DEDUCTION', $4, $5, $6, $7, 'خصم عمولة على أجرة التوصيل D فقط (صفر عمولة على الطعام F)', 'POSTED')`,
-        [
-          order.id,
-          order.driver_id,
-          order.restaurant_id,
-          calc.commissionAmountC,
-          calc.walletBalanceBeforeP,
-          calc.walletBalanceAfterP,
-          principal.userId,
-        ],
-      );
-
+        await client.query(
+          `INSERT INTO financial_ledger (order_id, driver_id, restaurant_id, entry_type, amount, balance_before, balance_after, actor_user_id, reason, status)
+           VALUES ($1, $2, $3, 'DELIVERY_COMMISSION_DEDUCTION', $4, $5, $6, $7, 'خصم عمولة على أجرة التوصيل D فقط (صفر عمولة على الطعام F)', 'POSTED')`,
+          [order.id, order.driver_id, order.restaurant_id, calc.commissionAmountC, calc.walletBalanceBeforeP, calc.walletBalanceAfterP, principal.userId],
+        );
+      }
       if (order.delivery_fee_paid_by === 'RESTAURANT' && sharedEngine.toMinorUnits(order.delivery_fee_d) > 0n) {
         await client.query(
           `INSERT INTO driver_receivables (order_id, driver_id, restaurant_id, amount_d, status)
@@ -439,7 +433,7 @@ export class OrdersService {
         [order.id, order.status, principal.userId],
       );
 
-      return { orderId: order.id, status: 'DELIVERED', financialSummary: calc };
+      return {\n        orderId: order.id,\n        status: 'DELIVERED',\n        commissionStatus: calc.commissionConfigured ? 'CALCULATED' : 'PENDING_CONFIGURATION',\n        financialSummary: calc,\n      };
     });
   }
 }
