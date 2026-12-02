@@ -237,13 +237,12 @@ export class OrdersService {
       const order = ordRes.rows[0];
       if (!order) throw new NotFoundException('الطلب غير موجود.');
 
-      // Enforce ownership/scope by role
-      if (principal.roles.includes('CUSTOMER')) {
-        if (order.customer_id !== principal.userId || targetStatus !== 'CANCELLED') {
-          throw new ForbiddenException('يحق للزبون إلغاء طلباته الخاصة فقط.');
-        }
-        if (!['PENDING', 'ACCEPTED'].includes(order.status)) {
-          throw new BadRequestException('لا يمكن إلغاء الطلب بعد بدء التحضير.');
+      // Enforce both record ownership and role-specific state transitions.
+      if (principal.roles.includes('ADMIN') || principal.roles.includes('SUPER_ADMIN')) {
+        // Administrative transitions are still restricted by the shared actor policy.
+      } else if (principal.roles.includes('CUSTOMER')) {
+        if (order.customer_id !== principal.userId) {
+          throw new ForbiddenException('لا يمكنك تعديل طلب لا يخص حسابك.');
         }
       } else if (
         principal.roles.includes('RESTAURANT_OWNER') ||
@@ -257,8 +256,11 @@ export class OrdersService {
         if (order.driver_id !== principal.userId) {
           throw new ForbiddenException('هذا الطلب غير مسند لك.');
         }
+      } else {
+        throw new ForbiddenException('لا يوجد دور مخوّل لتعديل حالة الطلب.');
       }
 
+      this.financialEngine.assertActorOrderTransition(principal.roles, order.status, targetStatus);
       this.financialEngine.assertOrderTransition(order.status, targetStatus);
 
       await client.query(
