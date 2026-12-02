@@ -1,0 +1,49 @@
+# دليل النشر والتشغيل الإنتاجي — واصل | WASEL
+
+## 1. المتطلبات المسبقة
+- Docker & Docker Compose v2 (أو Node.js 22+ و PostgreSQL 16 + PostGIS 3.4+).
+- متغيرات البيئة المضبوطة من `.env.example` إلى `.env`.
+
+## 2. التشغيل عبر Docker Compose
+1. انسخ `backend/.env.example` إلى `backend/.env` (أو `.env` لملف Compose) واضبط كلمات المرور ومفاتيح JWT القوية:
+   - `POSTGRES_PASSWORD`
+   - `JWT_ACCESS_SECRET` و `JWT_REFRESH_SECRET`
+   - `CORS_ORIGIN` (رابط واجهة الويب الفعلية)
+2. شغّل قاعدة البيانات والخادم:
+   ```bash
+   docker compose -f infrastructure/docker-compose.yml up -d --build
+   ```
+   يقوم Postgres تلقائياً بتطبيق `database/migrations/001_initial_wasel_schema.sql` عند أول تشغيل، دون أي بيانات تجريبية.
+3. تحقق من الصحة:
+   ```bash
+   curl http://localhost:3000/api/v1/health
+   ```
+
+## 3. تهيئة أول مدير عام (Super Admin Bootstrap)
+النظام الإنتاجي يبدأ بـ 0 مستخدمين. لإنشاء أول حساب `SUPER_ADMIN`:
+- استدعِ `POST /api/v1/auth/bootstrap-admin` (أو استخدم تبويب "تهيئة أول مدير" في واجهة الويب أو التطبيق).
+- بمجرد وجود مستخدم واحد في جدول `users`، يرفض الخادم أي طلب لاحق على `bootstrap-admin` برمز `403 Forbidden`.
+
+## 4. تشغيل واجهة الويب (React + TypeScript + PWA)
+```bash
+cd apps/web
+npm install
+npm run build
+```
+أو للتطوير المحلي مع Proxy إلى المنفذ `3000`:
+```bash
+npm run dev
+```
+
+## 5. إعداد التكاملات الخارجية (بدون محاكاة)
+تتطلب الخدمات التالية مفاتيح حقيقية في `.env` (وإلا تعيد `503 INTEGRATION_NOT_CONFIGURED` بوضوح):
+- **الخرائط والمسافات**: `MAPS_PROVIDER=GOOGLE` و `MAPS_API_KEY=...`
+- **رسائل OTP**: `OTP_PROVIDER=...` و `OTP_API_KEY=...` و `OTP_GATEWAY_URL=...`
+- **إشعارات Push**: `FCM_SERVER_KEY=...`
+
+## 6. النسخ الاحتياطي والاستعادة
+```bash
+export DATABASE_URL="postgres://wasel:PASSWORD@localhost:5432/wasel_prod"
+./infrastructure/backup_restore.sh backup backups/wasel_$(date +%F).dump
+./infrastructure/backup_restore.sh restore backups/wasel_2026-12-01.dump
+```

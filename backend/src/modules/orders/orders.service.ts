@@ -1,0 +1,443 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import * as crypto from 'crypto';
+import { DatabaseService } from '../../common/database.service';
+import {
+  assertRestaurantIsolation,
+  AuthenticatedPrincipal,
+} from '../../common/guards/jwt-rbac.guard';
+import { FinancialEngineService } from '../finance/financial-engine.service';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const sharedEngine = require('../../../../shared/financial-engine.mjs');
+
+export interface CreateOrderInput {
+  restaurantId: string;
+  zoneId: string;
+  addressText: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  deliveryNotes?: string;
+  items: Array<{
+    productId: string;
+    quantity: number;
+    selectedOptionIds?: string[];
+    itemNotes?: string;
+  }>;
+}
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly financialEngine: FinancialEngineService,
+  ) {}
+
+  async createOrder(customerId: string, input: CreateOrderInput) {
+    if (!input.items || input.items.length === 0) {
+      throw new BadRequestException('سلة الطلب فارغة.');
+    }
+
+    return this.db.withSerializableTx(async (client) => {
+      const restRes = await client.query<{
+        id: string;
+        status: string;
+        is_temporarily_closed: boolean;
+        min_order_amount: string;
+        delivery_fee: string;
+        delivery_fee_paid_by: 'CUSTOMER' | 'RESTAURANT';
+      }>(
+        `SELECT id, status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by
+           FROM restaurants
+          WHERE id = $1 FOR SHARE`,
+        [input.restaurantId],
+      );
+      const restaurant = restRes.rows[0];
+      if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
+      if (restaurant.status !== 'ACTIVE' || restaurant.is_temporarily_closed) {
+        throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
+      }
+
+      let foodCents = 0n;
+      const snapshotItems: Array<{
+        productId: string;
+        name: string;
+        unitPrice: string;
+        optionsJson: string;
+        quantity: number;
+        notes: string;
+        lineTotal: string;
+      }> = [];
+
+      for (const item of input.items) {
+        if (item.quantity <= 0) throw new BadRequestException('الكمية يجب أن تكون أكبر من صفر.');
+        const prodRes = await client.query<{
+          id: string;
+          name_ar: string;
+          price: string;
+          is_available: boolean;
+          is_deleted: boolean;
+        }>(
+          `SELECT id, name_ar, price, is_available, is_deleted
+             FROM products
+            WHERE id = $1 AND restaurant_id = $2`,
+          [item.productId, input.restaurantId],
+        );
+        const prod = prodRes.rows[0];
+        if (!prod || prod.is_deleted || !prod.is_available) {
+          throw new BadRequestException('أحد الأصناف المختارة غير متاح حالياً.');
+        }
+
+        let extrasCents = 0n;
+        const selectedOptions: Array<{ id: string; name: string; extraPrice: string }> = [];
+        if (item.selectedOptionIds && item.selectedOptionIds.length > 0) {
+          const optRes = await client.query<{
+            id: string;
+            option_name_ar: string;
+            extra_price: string;
+          }>(
+            'SELECT id, option_name_ar, extra_price FROM product_options WHERE product_id = $1 AND id = ANY($2::uuid[])',
+            [prod.id, item.selectedOptionIds],
+          );
+          for (const o of optRes.rows) {
+            extrasCents += sharedEngine.toMinorUnits(o.extra_price);
+            selectedOptions.push({
+              id: o.id,
+              name: o.option_name_ar,
+              extraPrice: o.extra_price,
+            });
+          }
+        }
+
+        const unitCents = sharedEngine.toMinorUnits(prod.price) + extrasCents;
+        const lineCents = unitCents * BigInt(item.quantity);
+        foodCents += lineCents;
+
+        snapshotItems.push({
+          productId: prod.id,
+          name: prod.name_ar,
+          unitPrice: sharedEngine.fromMinorUnits(unitCents),
+          optionsJson: JSON.stringify(selectedOptions),
+          quantity: item.quantity,
+          notes: item.itemNotes?.trim() || '',
+          lineTotal: sharedEngine.fromMinorUnits(lineCents),
+        });
+      }
+
+      const minOrderCents = sharedEngine.toMinorUnits(restaurant.min_order_amount);
+      if (foodCents < minOrderCents) {
+        throw new BadRequestException(`الحد الأدنى للطلب هو ${restaurant.min_order_amount}.`);
+      }
+
+      const foodF = sharedEngine.fromMinorUnits(foodCents);
+      const deliveryD = restaurant.delivery_fee;
+      const totalDue =
+        restaurant.delivery_fee_paid_by === 'CUSTOMER'
+          ? sharedEngine.fromMinorUnits(foodCents + sharedEngine.toMinorUnits(deliveryD))
+          : foodF;
+
+      const orderNumber = `WSL-${Date.now().toString().slice(-6)}-${crypto.randomInt(100, 999)}`;
+      const orderRes = await client.query<{ id: string }>(
+        `INSERT INTO orders (
+           order_number, customer_id, restaurant_id, zone_id,
+           delivery_address_text, delivery_location, customer_phone, delivery_notes,
+           status, food_amount_f, delivery_fee_d, delivery_fee_paid_by, total_customer_due
+         ) VALUES (
+           $1, $2, $3, $4,
+           $5, ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography, $8, $9,
+           'PENDING', $10, $11, $12, $13
+         ) RETURNING id`,
+        [
+          orderNumber,
+          customerId,
+          input.restaurantId,
+          input.zoneId,
+          input.addressText.trim(),
+          input.lng,
+          input.lat,
+          input.phone.trim(),
+          input.deliveryNotes?.trim() || null,
+          foodF,
+          deliveryD,
+          restaurant.delivery_fee_paid_by,
+          totalDue,
+        ],
+      );
+      const orderId = orderRes.rows[0].id;
+
+      for (const s of snapshotItems) {
+        await client.query(
+          `INSERT INTO order_items (
+             order_id, product_id, product_name_snapshot, unit_price_snapshot,
+             selected_options_snapshot, quantity, item_notes, line_total
+           ) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)`,
+          [orderId, s.productId, s.name, s.unitPrice, s.optionsJson, s.quantity, s.notes, s.lineTotal],
+        );
+      }
+
+      await client.query(
+        `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+         VALUES ($1, NULL, 'PENDING', $2, 'تم إنشاء الطلب من الزبون')`,
+        [orderId, customerId],
+      );
+
+      return { id: orderId, orderNumber, status: 'PENDING', foodAmountF: foodF, deliveryFeeD: deliveryD, totalCustomerDue: totalDue };
+    });
+  }
+
+  async listOrdersForPrincipal(principal: AuthenticatedPrincipal) {
+    if (principal.roles.includes('ADMIN') || principal.roles.includes('SUPER_ADMIN')) {
+      const res = await this.db.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 100');
+      return res.rows;
+    }
+    if (principal.roles.includes('RESTAURANT_OWNER') || principal.roles.includes('RESTAURANT_STAFF')) {
+      if (!principal.restaurantId) return [];
+      const res = await this.db.query(
+        'SELECT * FROM orders WHERE restaurant_id = $1 ORDER BY created_at DESC LIMIT 100',
+        [principal.restaurantId],
+      );
+      return res.rows;
+    }
+    if (principal.roles.includes('DRIVER')) {
+      const res = await this.db.query(
+        'SELECT * FROM orders WHERE driver_id = $1 ORDER BY created_at DESC LIMIT 100',
+        [principal.userId],
+      );
+      return res.rows;
+    }
+    const res = await this.db.query(
+      'SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 100',
+      [principal.userId],
+    );
+    return res.rows;
+  }
+
+  async transitionStatus(
+    principal: AuthenticatedPrincipal,
+    orderId: string,
+    targetStatus: string,
+    reason?: string,
+    prepMinutes?: number,
+  ) {
+    return this.db.withSerializableTx(async (client) => {
+      const ordRes = await client.query<{
+        id: string;
+        customer_id: string;
+        restaurant_id: string;
+        driver_id: string | null;
+        status: string;
+      }>('SELECT id, customer_id, restaurant_id, driver_id, status FROM orders WHERE id = $1 FOR UPDATE', [
+        orderId,
+      ]);
+      const order = ordRes.rows[0];
+      if (!order) throw new NotFoundException('الطلب غير موجود.');
+
+      // Enforce ownership/scope by role
+      if (principal.roles.includes('CUSTOMER')) {
+        if (order.customer_id !== principal.userId || targetStatus !== 'CANCELLED') {
+          throw new ForbiddenException('يحق للزبون إلغاء طلباته الخاصة فقط.');
+        }
+        if (!['PENDING', 'ACCEPTED'].includes(order.status)) {
+          throw new BadRequestException('لا يمكن إلغاء الطلب بعد بدء التحضير.');
+        }
+      } else if (
+        principal.roles.includes('RESTAURANT_OWNER') ||
+        principal.roles.includes('RESTAURANT_STAFF')
+      ) {
+        assertRestaurantIsolation(principal, order.restaurant_id);
+        if (targetStatus === 'REJECTED' && (!reason || reason.trim().length < 3)) {
+          throw new BadRequestException('سبب رفض الطلب إلزامي.');
+        }
+      } else if (principal.roles.includes('DRIVER')) {
+        if (order.driver_id !== principal.userId) {
+          throw new ForbiddenException('هذا الطلب غير مسند لك.');
+        }
+      }
+
+      this.financialEngine.assertOrderTransition(order.status, targetStatus);
+
+      await client.query(
+        `UPDATE orders
+            SET status = $1,
+                prep_minutes_estimate = COALESCE($2, prep_minutes_estimate),
+                rejection_or_cancel_reason = COALESCE($3, rejection_or_cancel_reason),
+                updated_at = NOW()
+          WHERE id = $4`,
+        [targetStatus, prepMinutes ?? null, reason?.trim() || null, orderId],
+      );
+
+      await client.query(
+        `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [orderId, order.status, targetStatus, principal.userId, reason?.trim() || null],
+      );
+
+      return { id: orderId, status: targetStatus };
+    });
+  }
+
+  async assignDriver(principal: AuthenticatedPrincipal, orderId: string, driverId: string) {
+    return this.db.withSerializableTx(async (client) => {
+      const ordRes = await client.query<{ id: string; status: string }>(
+        'SELECT id, status FROM orders WHERE id = $1 FOR UPDATE',
+        [orderId],
+      );
+      const order = ordRes.rows[0];
+      if (!order) throw new NotFoundException('الطلب غير موجود.');
+
+      this.financialEngine.assertOrderTransition(order.status, 'DRIVER_ASSIGNED');
+
+      const settingsRes = await client.query<{ driver_offer_timeout_seconds: number }>(
+        'SELECT driver_offer_timeout_seconds FROM platform_settings WHERE id = 1',
+      );
+      const timeoutSec = settingsRes.rows[0]?.driver_offer_timeout_seconds ?? 30;
+
+      await client.query(
+        `UPDATE orders SET driver_id = $1, status = 'DRIVER_ASSIGNED', updated_at = NOW() WHERE id = $2`,
+        [driverId, orderId],
+      );
+
+      await client.query(
+        `INSERT INTO deliveries (order_id, driver_id, offer_expires_at)
+         VALUES ($1, $2, NOW() + ($3 || ' seconds')::interval)
+         ON CONFLICT (order_id) DO UPDATE
+         SET driver_id = EXCLUDED.driver_id, assigned_at = NOW(), offer_expires_at = EXCLUDED.offer_expires_at`,
+        [orderId, driverId, String(timeoutSec)],
+      );
+
+      await client.query(
+        `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+         VALUES ($1, $2, 'DRIVER_ASSIGNED', $3, $4)`,
+        [orderId, order.status, principal.userId, `تم تعيين السائق (مهلة القبول ${timeoutSec} ثانية)`],
+      );
+
+      return { orderId, driverId, status: 'DRIVER_ASSIGNED', offerTimeoutSeconds: timeoutSec };
+    });
+  }
+
+  async completeDelivery(principal: AuthenticatedPrincipal, orderId: string, cashCollectedInput: string) {
+    return this.db.withSerializableTx(async (client) => {
+      const ordRes = await client.query<{
+        id: string;
+        driver_id: string | null;
+        restaurant_id: string;
+        status: string;
+        food_amount_f: string;
+        delivery_fee_d: string;
+        delivery_fee_paid_by: 'CUSTOMER' | 'RESTAURANT';
+        is_delivery_completed: boolean;
+        is_commission_deducted: boolean;
+      }>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [orderId]);
+
+      const order = ordRes.rows[0];
+      if (!order) throw new NotFoundException('الطلب غير موجود.');
+      if (order.driver_id !== principal.userId && !principal.roles.includes('ADMIN') && !principal.roles.includes('SUPER_ADMIN')) {
+        throw new ForbiddenException('لا تملك صلاحية إنهاء توصيل هذا الطلب.');
+      }
+      if (order.is_delivery_completed || order.is_commission_deducted) {
+        throw new BadRequestException('تم إكمال التوصيل وخصم العمولة مسبقاً (منع التكرار).');
+      }
+
+      this.financialEngine.assertOrderTransition(order.status, 'DELIVERED');
+
+      const commRes = await client.query<{ commission_rate_percent: string | null }>(
+        'SELECT commission_rate_percent FROM commission_settings WHERE id = 1',
+      );
+      const settingsRes = await client.query<{ low_balance_warning_threshold: string }>(
+        'SELECT low_balance_warning_threshold FROM platform_settings WHERE id = 1',
+      );
+      const walletRes = await client.query<{ prepaid_balance_p: string }>(
+        'SELECT prepaid_balance_p FROM driver_wallets WHERE driver_id = $1 FOR UPDATE',
+        [order.driver_id],
+      );
+
+      const walletBefore = walletRes.rows[0]?.prepaid_balance_p ?? '0.00';
+      const commissionRate = commRes.rows[0]?.commission_rate_percent ?? null;
+      const threshold = settingsRes.rows[0]?.low_balance_warning_threshold ?? '5000.00';
+
+      const calc = this.financialEngine.calculateDelivery({
+        foodAmountF: order.food_amount_f,
+        deliveryFeeD: order.delivery_fee_d,
+        deliveryFeePaidBy: order.delivery_fee_paid_by,
+        commissionRatePercent: commissionRate,
+        walletBalanceBeforeP: walletBefore,
+        lowBalanceThreshold: threshold,
+      });
+
+      if (
+        sharedEngine.toMinorUnits(cashCollectedInput) !==
+        sharedEngine.toMinorUnits(calc.cashCollectedFromCustomer)
+      ) {
+        throw new BadRequestException(
+          `المبلغ النقدي المحصل يجب أن يطابق المستحق من الزبون (${calc.cashCollectedFromCustomer}).`,
+        );
+      }
+
+      await client.query(
+        `UPDATE orders
+            SET status = 'DELIVERED',
+                cash_collected_from_customer = $1,
+                commission_amount_c = $2,
+                commission_rate_snapshot = $3,
+                is_commission_deducted = TRUE,
+                is_delivery_completed = TRUE,
+                delivered_at = NOW(),
+                updated_at = NOW()
+          WHERE id = $4`,
+        [calc.cashCollectedFromCustomer, calc.commissionAmountC, commissionRate, order.id],
+      );
+
+      await client.query(
+        `UPDATE driver_wallets
+            SET prepaid_balance_p = $1,
+                total_cash_collected = total_cash_collected + $2,
+                total_commissions_deducted = total_commissions_deducted + $3,
+                updated_at = NOW()
+          WHERE driver_id = $4`,
+        [calc.walletBalanceAfterP, calc.cashCollectedFromCustomer, calc.commissionAmountC, order.driver_id],
+      );
+
+      await client.query(
+        `INSERT INTO wallet_transactions (driver_id, order_id, tx_type, amount, balance_before, balance_after, reason)
+         VALUES ($1, $2, 'COMMISSION_DEBIT', $3, $4, $5, 'خصم عمولة التوصيل من المحفظة المسبقة فقط')`,
+        [order.driver_id, order.id, `-${calc.commissionAmountC}`, calc.walletBalanceBeforeP, calc.walletBalanceAfterP],
+      );
+
+      await client.query(
+        `INSERT INTO financial_ledger (order_id, driver_id, restaurant_id, entry_type, amount, balance_before, balance_after, actor_user_id, reason, status)
+         VALUES ($1, $2, $3, 'DELIVERY_COMMISSION_DEDUCTION', $4, $5, $6, $7, 'خصم عمولة على أجرة التوصيل D فقط (صفر عمولة على الطعام F)', 'POSTED')`,
+        [
+          order.id,
+          order.driver_id,
+          order.restaurant_id,
+          calc.commissionAmountC,
+          calc.walletBalanceBeforeP,
+          calc.walletBalanceAfterP,
+          principal.userId,
+        ],
+      );
+
+      if (order.delivery_fee_paid_by === 'RESTAURANT' && sharedEngine.toMinorUnits(order.delivery_fee_d) > 0n) {
+        await client.query(
+          `INSERT INTO driver_receivables (order_id, driver_id, restaurant_id, amount_d, status)
+           VALUES ($1, $2, $3, $4, 'UNPAID')`,
+          [order.id, order.driver_id, order.restaurant_id, order.delivery_fee_d],
+        );
+      }
+
+      await client.query('UPDATE deliveries SET delivered_at = NOW() WHERE order_id = $1', [order.id]);
+      await client.query(
+        `INSERT INTO order_status_history (order_id, from_status, to_status, changed_by_user_id, note)
+         VALUES ($1, $2, 'DELIVERED', $3, 'تم تسليم الطلب وإغلاق الحسابات المالية')`,
+        [order.id, order.status, principal.userId],
+      );
+
+      return { orderId: order.id, status: 'DELIVERED', financialSummary: calc };
+    });
+  }
+}

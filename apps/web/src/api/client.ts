@@ -1,0 +1,139 @@
+export type UserRole =
+  | 'CUSTOMER'
+  | 'DRIVER'
+  | 'RESTAURANT_OWNER'
+  | 'RESTAURANT_STAFF'
+  | 'ADMIN'
+  | 'SUPER_ADMIN';
+
+export interface AuthSession {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+  email: string;
+  roles: UserRole[];
+}
+
+const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || '/api/v1';
+
+class WaselApiClient {
+  private session: AuthSession | null = null;
+
+  setSession(session: AuthSession | null) {
+    this.session = session;
+  }
+
+  getSession(): AuthSession | null {
+    return this.session;
+  }
+
+  private async request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(init.headers as Record<string, string> | undefined),
+    };
+    if (this.session?.accessToken) {
+      headers.Authorization = `Bearer ${this.session.accessToken}`;
+    }
+
+    const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    if (res.status === 401 && retry && this.session?.refreshToken) {
+      const refreshed = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: this.session.refreshToken }),
+      });
+      if (refreshed.ok) {
+        const nextSession = (await refreshed.json()) as AuthSession;
+        this.session = nextSession;
+        return this.request<T>(path, init, false);
+      }
+      this.session = null;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = Array.isArray(data.message) ? data.message.join('، ') : data.message;
+      throw new Error(msg || `خطأ في الخادم (${res.status})`);
+    }
+    return data as T;
+  }
+
+  health() {
+    return this.request<{ status: string; database: string }>('/health');
+  }
+
+  async login(email: string, password: string): Promise<AuthSession> {
+    const data = await this.request<AuthSession>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    this.session = data;
+    return data;
+  }
+
+  async register(input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+    role: 'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER';
+  }): Promise<AuthSession> {
+    const data = await this.request<AuthSession>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    this.session = data;
+    return data;
+  }
+
+  async bootstrapSuperAdmin(input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+  }): Promise<AuthSession> {
+    const data = await this.request<AuthSession>('/auth/bootstrap-admin', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    this.session = data;
+    return data;
+  }
+
+  listRestaurants() {
+    return this.request<any[]>('/restaurants');
+  }
+
+  listOrders() {
+    return this.request<any[]>('/orders');
+  }
+
+  getDriverWallet() {
+    return this.request<{ wallet: any; transactions: any[]; receivables: any[] }>('/driver/wallet');
+  }
+
+  setDriverOnline(isOnline: boolean) {
+    return this.request('/driver/online-status', {
+      method: 'PATCH',
+      body: JSON.stringify({ isOnline }),
+    });
+  }
+
+  getAdminKpis() {
+    return this.request<any>('/admin/kpis');
+  }
+
+  getAdminSettings() {
+    return this.request<any>('/admin/settings');
+  }
+
+  updateCommission(commissionRatePercent: string | null, reason: string) {
+    return this.request('/admin/commission', {
+      method: 'PATCH',
+      body: JSON.stringify({ commissionRatePercent, reason }),
+    });
+  }
+}
+
+export const waselApi = new WaselApiClient();

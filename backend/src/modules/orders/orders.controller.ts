@@ -1,0 +1,99 @@
+import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { AuthenticatedPrincipal, Roles } from '../../common/guards/jwt-rbac.guard';
+import { OrdersService } from './orders.service';
+
+class OrderItemInputDto {
+  @IsUUID() productId!: string;
+  @IsInt() @Min(1) quantity!: number;
+  @IsOptional() @IsArray() selectedOptionIds?: string[];
+  @IsOptional() @IsString() itemNotes?: string;
+}
+
+class CreateOrderDto {
+  @IsUUID() restaurantId!: string;
+  @IsUUID() zoneId!: string;
+  @IsString() @IsNotEmpty() addressText!: string;
+  @IsNumber() lat!: number;
+  @IsNumber() lng!: number;
+  @IsString() @IsNotEmpty() phone!: string;
+  @IsOptional() @IsString() deliveryNotes?: string;
+  @IsArray() @ValidateNested({ each: true }) @Type(() => OrderItemInputDto)
+  items!: OrderItemInputDto[];
+}
+
+class TransitionOrderDto {
+  @IsString() @IsNotEmpty() targetStatus!: string;
+  @IsOptional() @IsString() reason?: string;
+  @IsOptional() @IsInt() @Min(1) prepMinutes?: number;
+}
+
+class AssignDriverDto {
+  @IsUUID() driverId!: string;
+}
+
+class CompleteDeliveryDto {
+  @IsString() @IsNotEmpty() cashCollected!: string;
+}
+
+@Controller('orders')
+export class OrdersController {
+  constructor(private readonly ordersService: OrdersService) {}
+
+  @Get()
+  list(@Req() req: { user: AuthenticatedPrincipal }) {
+    return this.ordersService.listOrdersForPrincipal(req.user);
+  }
+
+  @Roles('CUSTOMER')
+  @Post()
+  create(@Req() req: { user: AuthenticatedPrincipal }, @Body() body: CreateOrderDto) {
+    return this.ordersService.createOrder(req.user.userId, body);
+  }
+
+  @Patch(':id/status')
+  transition(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') id: string,
+    @Body() body: TransitionOrderDto,
+  ) {
+    return this.ordersService.transitionStatus(
+      req.user,
+      id,
+      body.targetStatus,
+      body.reason,
+      body.prepMinutes,
+    );
+  }
+
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Post(':id/assign-driver')
+  assignDriver(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') id: string,
+    @Body() body: AssignDriverDto,
+  ) {
+    return this.ordersService.assignDriver(req.user, id, body.driverId);
+  }
+
+  @Roles('DRIVER', 'ADMIN', 'SUPER_ADMIN')
+  @Post(':id/complete-delivery')
+  completeDelivery(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') id: string,
+    @Body() body: CompleteDeliveryDto,
+  ) {
+    return this.ordersService.completeDelivery(req.user, id, body.cashCollected);
+  }
+}
