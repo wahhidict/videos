@@ -148,12 +148,12 @@ export class AdminController {
 
     return this.db.withSerializableTx(async (client) => {
       const validation = await client.query<{ is_valid: boolean; contains_center: boolean }>(
-        \`SELECT
+        `SELECT
            ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON($1), 4326)) AS is_valid,
            ST_Covers(
              ST_SetSRID(ST_GeomFromGeoJSON($1), 4326),
              ST_SetSRID(ST_MakePoint($2, $3), 4326)
-           ) AS contains_center\`,
+           ) AS contains_center`,
         [body.coveragePolygonGeoJson, body.centerLng, body.centerLat],
       );
       if (!validation.rows[0]?.is_valid) {
@@ -164,14 +164,14 @@ export class AdminController {
       }
 
       const zoneRes = await client.query<{ id: string }>(
-        \`INSERT INTO service_zones (
+        `INSERT INTO service_zones (
            city_name, name_ar, coverage_polygon, center_point, base_delivery_fee, is_active
          ) VALUES (
            $1, $2,
            ST_SetSRID(ST_GeomFromGeoJSON($3), 4326)::geography,
            ST_SetSRID(ST_MakePoint($4, $5), 4326)::geography,
            $6, TRUE
-         ) RETURNING id, city_name, name_ar, base_delivery_fee, is_active\`,
+         ) RETURNING id, city_name, name_ar, base_delivery_fee, is_active`,
         [
           body.cityName?.trim() || 'النبك',
           body.nameAr.trim(),
@@ -183,14 +183,14 @@ export class AdminController {
       );
       const zone = zoneRes.rows[0];
       await client.query(
-        \`INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
-         VALUES ($1, 'SERVICE_ZONE_CREATED', 'service_zones', $2, NULL, $3, $4, $5)\`,
+        `INSERT INTO audit_logs (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
+         VALUES ($1, 'SERVICE_ZONE_CREATED', 'service_zones', $2, NULL, $3, $4, $5)`,
         [
           req.user.userId,
           zone.id,
           JSON.stringify({ ...zone, centerLat: body.centerLat, centerLng: body.centerLng }),
           'إنشاء منطقة خدمة بحدود جغرافية',
-          reqId || \`zone-create-\${Date.now()}\`,
+          reqId || `zone-create-${Date.now()}`,
         ],
       );
       return { ...zone, centerLat: body.centerLat, centerLng: body.centerLng };
