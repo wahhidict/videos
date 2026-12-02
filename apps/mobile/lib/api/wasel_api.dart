@@ -161,6 +161,90 @@ class WaselApi {
     return data.cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
+    return await _request('/restaurants/$restaurantId/menu') as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createOrder({
+    required String restaurantId,
+    required String zoneId,
+    required String addressText,
+    required double lat,
+    required double lng,
+    required String phone,
+    String? deliveryNotes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    return await _request(
+      '/orders',
+      method: 'POST',
+      body: {
+        'restaurantId': restaurantId,
+        'zoneId': zoneId,
+        'addressText': addressText,
+        'lat': lat,
+        'lng': lng,
+        'phone': phone,
+        'deliveryNotes': deliveryNotes,
+        'items': items,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> transitionOrder(
+    String orderId,
+    String targetStatus, {
+    String? reason,
+    int? prepMinutes,
+  }) async {
+    return await _request(
+      '/orders/$orderId/status',
+      method: 'PATCH',
+      body: {
+        'targetStatus': targetStatus,
+        if (reason != null) 'reason': reason,
+        if (prepMinutes != null) 'prepMinutes': prepMinutes,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> completeDelivery(String orderId, String cashCollected) async {
+    return await _request(
+      '/orders/$orderId/complete-delivery',
+      method: 'POST',
+      body: {'cashCollected': cashCollected},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> submitTopup({
+    required String amount,
+    required String method,
+    required String proofReference,
+  }) async {
+    return await _request(
+      '/driver/topup-requests',
+      method: 'POST',
+      body: {
+        'amount': double.parse(amount).toStringAsFixed(2),
+        'method': method,
+        'proofReference': proofReference,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> listAdminDrivers() async {
+    final data = await _request('/admin/drivers') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> assignDriver(String orderId, String driverId) async {
+    return await _request(
+      '/orders/$orderId/assign-driver',
+      method: 'POST',
+      body: {'driverId': driverId},
+    ) as Map<String, dynamic>;
+  }
+
   Future<List<Map<String, dynamic>>> listOrders() async {
     final data = await _request('/orders') as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
