@@ -38,6 +38,7 @@ test('Case B: Restaurant pays D, cash collected is strictly F, D recorded in dri
   assert.equal(res.cashCollectedFromCustomer, '80000.00');
   assert.equal(res.driverReceivableFromRestaurant, '8000.00');
   assert.equal(res.walletBalanceAfterP, '4400.00');
+  assert.equal(res.lowBalanceWarningConfigured, true);
   assert.equal(res.lowBalanceWarning, true);
   assert.equal(res.driverAutoBanned, false);
 });
@@ -158,4 +159,34 @@ test('Admin cannot impersonate driver acceptance, pickup, or delivery stages', (
     fromStatus: OrderStatus.ON_THE_WAY,
     toStatus: OrderStatus.DELIVERED,
   }));
+});
+
+
+test('Low-balance warning remains disabled until an amount is explicitly configured', () => {
+  const res = calculateDeliveryFinancials({
+    foodAmountF: '100.00',
+    deliveryFeeD: '10.00',
+    deliveryFeePaidBy: 'CUSTOMER',
+    commissionRatePercent: null,
+    walletBalanceBeforeP: '0.00',
+  });
+
+  assert.equal(res.lowBalanceWarningConfigured, false);
+  assert.equal(res.lowBalanceWarning, false);
+  assert.equal(res.driverAutoBanned, false);
+});
+
+test('Configured low-balance warning does not ban or block the driver', () => {
+  const res = calculateDeliveryFinancials({
+    foodAmountF: '100.00',
+    deliveryFeeD: '10.00',
+    deliveryFeePaidBy: 'CUSTOMER',
+    commissionRatePercent: null,
+    walletBalanceBeforeP: '0.00',
+    lowBalanceThreshold: '100.00',
+  });
+
+  assert.equal(res.lowBalanceWarningConfigured, true);
+  assert.equal(res.lowBalanceWarning, true);
+  assert.equal(res.driverAutoBanned, false);
 });
