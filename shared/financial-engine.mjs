@@ -36,6 +36,43 @@ export function assertValidTransition(fromStatus, toStatus) {
   }
 }
 
+/**
+ * Enforces which actor may request a status transition.
+ * DELIVERED and DRIVER_ASSIGNED are intentionally excluded from the generic
+ * path: delivery completion must pass through financial settlement, and
+ * driver assignment must pass through the dedicated assignment operation.
+ */
+export function assertActorCanTransition({ roles, fromStatus, toStatus }) {
+  const actorRoles = Array.isArray(roles) ? roles : [];
+  let allowed = [];
+
+  if (actorRoles.includes('SUPER_ADMIN') || actorRoles.includes('ADMIN')) {
+    allowed = (ALLOWED_TRANSITIONS[fromStatus] || []).filter(
+      (status) => status !== OrderStatus.DELIVERED && status !== OrderStatus.DRIVER_ASSIGNED,
+    );
+  } else if (actorRoles.includes('CUSTOMER')) {
+    allowed = ['PENDING', 'ACCEPTED'].includes(fromStatus) ? [OrderStatus.CANCELLED] : [];
+  } else if (actorRoles.includes('RESTAURANT_OWNER') || actorRoles.includes('RESTAURANT_STAFF')) {
+    const restaurantTransitions = {
+      PENDING: [OrderStatus.ACCEPTED, OrderStatus.REJECTED],
+      ACCEPTED: [OrderStatus.PREPARING],
+      PREPARING: [OrderStatus.READY],
+    };
+    allowed = restaurantTransitions[fromStatus] || [];
+  } else if (actorRoles.includes('DRIVER')) {
+    const driverTransitions = {
+      DRIVER_ASSIGNED: [OrderStatus.PICKED_UP],
+      PICKED_UP: [OrderStatus.ON_THE_WAY],
+    };
+    allowed = driverTransitions[fromStatus] || [];
+  }
+
+  if (!allowed.includes(toStatus)) {
+    throw new Error('هذا الدور غير مخوّل لتنفيذ انتقال حالة الطلب المطلوب.');
+  }
+  return true;
+}
+
 export function toMinorUnits(decimalString) {
   const str = String(decimalString ?? '0').trim();
   if (!/^-?\d+(\.\d{1,2})?$/.test(str)) {
@@ -81,8 +118,13 @@ export function calculateDeliveryFinancials({
     throw new Error('Food amount and delivery fee cannot be negative');
   }
 
+  const commissionConfigured =
+    commissionRatePercent !== null &&
+    commissionRatePercent !== undefined &&
+    String(commissionRatePercent).trim() !== '';
+
   let cCents = 0n;
-  if (commissionRatePercent !== null && commissionRatePercent !== undefined && String(commissionRatePercent).trim() !== '') {
+  if (commissionConfigured) {
     const rateBps = toMinorUnits(commissionRatePercent); // e.g. 15.00% -> 1500
     if (rateBps < 0n || rateBps > 10000n) {
       throw new Error('Commission rate must be between 0 and 100');
@@ -99,6 +141,7 @@ export function calculateDeliveryFinancials({
   return {
     foodAmountF: fromMinorUnits(fCents),
     deliveryFeeD: fromMinorUnits(dCents),
+    commissionConfigured,
     commissionAmountC: fromMinorUnits(cCents),
     walletBalanceBeforeP: fromMinorUnits(pBeforeCents),
     walletBalanceAfterP: fromMinorUnits(pAfterCents),
