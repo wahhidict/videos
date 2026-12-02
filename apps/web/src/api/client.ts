@@ -147,6 +147,23 @@ class WaselApiClient {
     return this.request<any[]>('/admin/drivers');
   }
 
+  getAdminReceivables() {
+    return this.request<any[]>('/admin/receivables');
+  }
+
+  recordAdminSettlement(input: {
+    restaurantId: string;
+    driverId: string;
+    receivableIds: string[];
+    referenceNumber: string;
+    notes: string;
+  }) {
+    return this.request('/admin/settlements', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
   getAdminTopups() {
     return this.request<any[]>('/admin/topups');
   }
