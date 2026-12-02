@@ -13,17 +13,18 @@
    ```bash
    docker compose -f infrastructure/docker-compose.yml up -d --build
    ```
-   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، بما فيها `001_initial_wasel_schema.sql` ثم `002_driver_offer_acceptance.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
+   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، بما فيها `001_initial_wasel_schema.sql` ثم `002_driver_offer_acceptance.sql` ثم `003_system_order_history_actor.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
 3. تحقق من الصحة:
    ```bash
    curl http://localhost:3000/api/v1/health
    ```
 
-4. إذا كانت قاعدة البيانات موجودة من نسخة أقدم قبل إضافة قبول عرض السائق، طبّق migration الجديدة يدوياً بعد أخذ نسخة احتياطية:
+4. إذا كانت قاعدة البيانات موجودة من نسخة أقدم، خذ نسخة احتياطية ثم طبّق migrations الناقصة بالترتيب. إذا كانت القاعدة عند المخطط 001 فقط:
    ```bash
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_driver_offer_acceptance.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_system_order_history_actor.sql
    ```
-   لا تطبقها فوق قاعدة جديدة إذا سبق أن نفذ Docker جميع ملفات migrations.
+   إذا كانت 002 مطبقة مسبقاً، طبّق 003 فقط. لا تعِد تطبيق migration على قاعدة جديدة أنشأ Docker جميع ملفاتها تلقائياً.
 
 ## 3. تهيئة أول مدير عام (Super Admin Bootstrap)
 النظام الإنتاجي يبدأ بـ 0 مستخدمين. لإنشاء أول حساب `SUPER_ADMIN`:
