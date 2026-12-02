@@ -395,7 +395,7 @@ export class AdminController {
         isVerified: body.isVerified,
         zoneId: body.isVerified ? body.zoneId : driver.zone_id,
         isOnline: false,
-        isAvailableForDispatch: body.isVerified,
+        isAvailableForDispatch: false,
       };
     });
   }
