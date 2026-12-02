@@ -298,6 +298,13 @@ export function App() {
                   <div key={o.id} className="wasel-card">
                     <strong>{o.order_number}</strong> — <span className="wasel-badge">{o.status}</span>
                     <div>الطعام (F): {o.food_amount_f} | التوصيل (D): {o.delivery_fee_d} | المستحق: {o.total_customer_due}</div>
+                    {(primaryRole === 'DRIVER' || primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') &&
+                      o.status === 'DELIVERED' &&
+                      !o.is_commission_deducted && (
+                        <p className="wasel-alert-error">
+                          العمولة معلّقة: لم تكن نسبة العمولة مضبوطة عند إكمال هذا الطلب، ولم يُسجّل أي خصم.
+                        </p>
+                      )}
                   </div>
                 ))
               )}
