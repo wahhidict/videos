@@ -9,7 +9,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min, IsInt } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
 import {
   assertRestaurantIsolation,
@@ -46,8 +46,13 @@ class CreateRestaurantApplicationDto {
   @IsNumber() @Min(-90) @Max(90) lat!: number;
   @IsNumber() @Min(-180) @Max(180) lng!: number;
   @IsString() @Matches(/^\d+(\.\d{1,2})?$/) minOrderAmount!: string;
-  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) deliveryFee!: string;
+  @IsString() @Matches(/^\d+(\.\d{1,2})?$/) deliveryFee!: string;
   @IsIn(['CUSTOMER', 'RESTAURANT']) deliveryFeePaidBy!: 'CUSTOMER' | 'RESTAURANT';
+}
+
+class CreateCategoryDto {
+  @IsString() @IsNotEmpty() nameAr!: string;
+  @IsOptional() @IsInt() @Min(0) sortOrder?: number;
 }
 
 @Controller('restaurants')
@@ -118,6 +123,53 @@ export class RestaurantsController {
       );
       return result.rows[0];
     });
+  }
+
+  @Public()
+  @Get('service-zones')
+  async listActiveServiceZones() {
+    const res = await this.db.query(
+      `SELECT id, city_name, name_ar, base_delivery_fee
+         FROM service_zones
+        WHERE is_active = TRUE AND coverage_polygon IS NOT NULL
+        ORDER BY city_name, name_ar`,
+    );
+    return res.rows;
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Get(':id/manage-menu')
+  async getManageMenu(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const categories = await this.db.query(
+      'SELECT * FROM categories WHERE restaurant_id = $1 ORDER BY sort_order ASC',
+      [restaurantId],
+    );
+    const products = await this.db.query(
+      'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at DESC',
+      [restaurantId],
+    );
+    return { categories: categories.rows, products: products.rows };
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/categories')
+  async addCategory(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: CreateCategoryDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const res = await this.db.query(
+      `INSERT INTO categories (restaurant_id, name_ar, sort_order)
+       VALUES ($1, $2, $3) RETURNING *`,
+      [restaurantId, body.nameAr.trim(), body.sortOrder ?? 0],
+    );
+    return res.rows[0];
   }
 
   @Public()
