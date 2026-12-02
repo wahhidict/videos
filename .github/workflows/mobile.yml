@@ -111,7 +111,11 @@ jobs:
           git stash push --include-untracked -m "wasel-mobile-generated-platform"
           git fetch origin wasel-delivery
           git reset --hard origin/wasel-delivery
-          git stash pop
+          if git stash list | grep -q "wasel-mobile-generated-platform"; then
+            git stash pop
+          else
+            echo "No generated local changes needed restoration."
+          fi
 
           git add apps/mobile/android apps/mobile/lib apps/mobile/test apps/mobile/pubspec.lock apps/mobile/.gitignore apps/mobile/.metadata apps/mobile/analysis_options.yaml
           if git diff --cached --quiet; then
