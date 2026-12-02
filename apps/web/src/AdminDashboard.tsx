@@ -50,7 +50,7 @@ const pageDescriptions: Record<ViewKey, string> = {
 };
 
 const statusLabels: Record<string, string> = {
-  PENDING: 'بانتظار المطعم',
+  PENDING: 'قيد الانتظار',
   ACCEPTED: 'مقبول',
   REJECTED: 'مرفوض',
   PREPARING: 'قيد التحضير',
