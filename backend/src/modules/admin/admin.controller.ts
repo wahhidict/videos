@@ -107,6 +107,29 @@ export class AdminController {
     });
   }
 
+  @Get('topups')
+  async listTopupRequests() {
+    const res = await this.db.query(
+      `SELECT t.id, t.driver_id, t.amount, t.method, t.status,
+              t.reviewed_by_user_id, t.review_reason, t.created_at, t.reviewed_at,
+              u.full_name AS driver_name, u.phone AS driver_phone, u.email AS driver_email,
+              p.proof_reference, p.proof_file_url, p.uploaded_at AS proof_uploaded_at
+         FROM topup_requests t
+         JOIN users u ON u.id = t.driver_id
+         LEFT JOIN LATERAL (
+           SELECT proof_reference, proof_file_url, uploaded_at
+             FROM topup_proofs
+            WHERE topup_request_id = t.id
+            ORDER BY uploaded_at DESC
+            LIMIT 1
+         ) p ON TRUE
+        ORDER BY CASE WHEN t.status = 'PENDING' THEN 0 ELSE 1 END,
+                 t.created_at DESC
+        LIMIT 200`,
+    );
+    return res.rows;
+  }
+
   @Patch('topups/:id/review')
   reviewTopup(
     @Req() req: { user: AuthenticatedPrincipal },
