@@ -348,7 +348,7 @@ class WaselApi {
       '/driver/topup-requests',
       method: 'POST',
       body: {
-        'amount': double.parse(amount).toStringAsFixed(2),
+        'amount': double.parse(amount),
         'method': method,
         'proofReference': proofReference,
       },
