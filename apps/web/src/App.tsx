@@ -23,6 +23,8 @@ export function App() {
   const [adminZones, setAdminZones] = useState<any[]>([]);
   const [adminDrivers, setAdminDrivers] = useState<any[]>([]);
   const [adminRestaurants, setAdminRestaurants] = useState<any[]>([]);
+  const [adminTopups, setAdminTopups] = useState<any[]>([]);
+  const [topupReviewReasons, setTopupReviewReasons] = useState<Record<string, string>>({});
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
   const [zoneCity, setZoneCity] = useState('النبك');
@@ -56,16 +58,18 @@ export function App() {
         setDriverData(await waselApi.getDriverWallet());
       }
       if (activeSession.roles.includes('ADMIN') || activeSession.roles.includes('SUPER_ADMIN')) {
-        const [kpis, zones, drivers, restaurantApplications] = await Promise.all([
+        const [kpis, zones, drivers, restaurantApplications, topupRequests] = await Promise.all([
           waselApi.getAdminKpis(),
           waselApi.getAdminServiceZones(),
           waselApi.getAdminDrivers(),
           waselApi.getAdminRestaurants(),
+          waselApi.getAdminTopups(),
         ]);
         setAdminKpis(kpis);
         setAdminZones(zones);
         setAdminDrivers(drivers);
         setAdminRestaurants(restaurantApplications);
+        setAdminTopups(topupRequests);
       }
     } catch (e: any) {
       setError(e.message);
@@ -442,6 +446,64 @@ export function App() {
                               const reason = restaurantReviewReasons[restaurant.id] ?? '';
                               if (reason.trim().length < 3) throw new Error('أدخل سبب الرفض أو الإيقاف.');
                               await waselApi.reviewAdminRestaurant(restaurant.id, 'SUSPENDED', reason);
+                              await loadPortalData(session);
+                            } catch (e: any) {
+                              setError(e.message);
+                            }
+                          }}
+                        >رفض الطلب</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </section>
+            )}
+
+            {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+              <section className="wasel-card">
+                <h2>طلبات شحن أرصدة السائقين ({adminTopups.filter((t) => t.status === 'PENDING').length} بانتظار المراجعة)</h2>
+                {adminTopups.filter((t) => t.status === 'PENDING').length === 0 ? (
+                  <p>لا توجد طلبات شحن معلّقة.</p>
+                ) : (
+                  adminTopups.filter((t) => t.status === 'PENDING').map((topup) => (
+                    <div className="wasel-card" key={topup.id}>
+                      <strong>{topup.driver_name}</strong>
+                      <p>{topup.driver_phone} — {topup.driver_email}</p>
+                      <p>المبلغ المطلوب: {topup.amount}</p>
+                      <p>طريقة الشحن: {topup.method === 'CASH_AT_OFFICE' ? 'نقداً لدى مسؤول المنصة' : 'تحويل مالي'}</p>
+                      <p>رقم الإثبات: {topup.proof_reference || 'غير متوفر'}</p>
+                      {topup.proof_file_url && (
+                        <p>
+                          <a href={topup.proof_file_url} target="_blank" rel="noreferrer">فتح ملف إثبات التحويل</a>
+                        </p>
+                      )}
+                      <input
+                        className="wasel-input"
+                        placeholder="سبب اعتماد / رفض الشحن (إلزامي)"
+                        value={topupReviewReasons[topup.id] ?? ''}
+                        onChange={(e) => setTopupReviewReasons((current) => ({ ...current, [topup.id]: e.target.value }))}
+                      />
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          className="wasel-btn"
+                          onClick={async () => {
+                            try {
+                              const reason = topupReviewReasons[topup.id] ?? '';
+                              if (reason.trim().length < 3) throw new Error('أدخل سبب اعتماد واضحاً.');
+                              await waselApi.reviewAdminTopup(topup.id, true, reason);
+                              await loadPortalData(session);
+                            } catch (e: any) {
+                              setError(e.message);
+                            }
+                          }}
+                        >اعتماد الشحن وإضافة الرصيد</button>
+                        <button
+                          className="wasel-btn wasel-btn-outline"
+                          onClick={async () => {
+                            try {
+                              const reason = topupReviewReasons[topup.id] ?? '';
+                              if (reason.trim().length < 3) throw new Error('أدخل سبب رفض واضحاً.');
+                              await waselApi.reviewAdminTopup(topup.id, false, reason);
                               await loadPortalData(session);
                             } catch (e: any) {
                               setError(e.message);
