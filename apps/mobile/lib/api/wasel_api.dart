@@ -161,6 +161,79 @@ class WaselApi {
     return data.cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>?> getMyRestaurant() async {
+    final data = await _request('/restaurants/mine');
+    return data is Map<String, dynamic> ? data : null;
+  }
+
+  Future<List<Map<String, dynamic>>> listServiceZones() async {
+    final data = await _request('/restaurants/service-zones') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> submitRestaurantApplication({
+    required String zoneId,
+    required String nameAr,
+    required String descriptionAr,
+    required String addressText,
+    required double lat,
+    required double lng,
+    required String minOrderAmount,
+    required String deliveryFee,
+    required String deliveryFeePaidBy,
+  }) async {
+    return await _request(
+      '/restaurants/applications',
+      method: 'POST',
+      body: {
+        'zoneId': zoneId,
+        'nameAr': nameAr,
+        'descriptionAr': descriptionAr,
+        'addressText': addressText,
+        'lat': lat,
+        'lng': lng,
+        'minOrderAmount': minOrderAmount,
+        'deliveryFee': deliveryFee,
+        'deliveryFeePaidBy': deliveryFeePaidBy,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getRestaurantManageMenu(String restaurantId) async {
+    return await _request('/restaurants/$restaurantId/manage-menu') as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createRestaurantCategory({
+    required String restaurantId,
+    required String nameAr,
+    int sortOrder = 0,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/categories',
+      method: 'POST',
+      body: {'nameAr': nameAr, 'sortOrder': sortOrder},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createRestaurantProduct({
+    required String restaurantId,
+    required String categoryId,
+    required String nameAr,
+    required String descriptionAr,
+    required double price,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/products',
+      method: 'POST',
+      body: {
+        'categoryId': categoryId,
+        'nameAr': nameAr,
+        'descriptionAr': descriptionAr,
+        'price': price,
+      },
+    ) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
     return await _request('/restaurants/$restaurantId/menu') as Map<String, dynamic>;
   }
@@ -235,6 +308,23 @@ class WaselApi {
   Future<List<Map<String, dynamic>>> listAdminDrivers() async {
     final data = await _request('/admin/drivers') as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> listAdminRestaurants() async {
+    final data = await _request('/admin/restaurants') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> reviewRestaurantApplication(
+    String restaurantId,
+    String status,
+    String reason,
+  ) async {
+    return await _request(
+      '/admin/restaurants/$restaurantId/review',
+      method: 'PATCH',
+      body: {'status': status, 'reason': reason},
+    ) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> assignDriver(String orderId, String driverId) async {
