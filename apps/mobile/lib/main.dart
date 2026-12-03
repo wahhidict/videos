@@ -23,6 +23,22 @@ class WaselApp extends StatefulWidget {
 class _WaselAppState extends State<WaselApp> {
   final WaselApi _api = WaselApi();
   AuthSession? _session;
+  bool _restoringSession = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    await _api.restoreSession();
+    if (!mounted) return;
+    setState(() {
+      _session = _api.session;
+      _restoringSession = false;
+    });
+  }
 
   void _onAuthenticated(AuthSession session) {
     setState(() => _session = session);
@@ -67,9 +83,17 @@ class _WaselAppState extends State<WaselApp> {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: _session == null
-          ? AuthScreen(api: _api, onAuthenticated: _onAuthenticated)
-          : WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout),
+      home: _restoringSession
+          ? const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            )
+          : _session == null
+              ? AuthScreen(api: _api, onAuthenticated: _onAuthenticated)
+              : WaselHomeScreen(
+                  api: _api,
+                  session: _session!,
+                  onLogout: _onLogout,
+                ),
     );
   }
 }
