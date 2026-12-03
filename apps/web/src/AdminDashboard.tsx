@@ -132,6 +132,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   const [driverReasons, setDriverReasons] = useState<Record<string, string>>({});
   const [driverZones, setDriverZones] = useState<Record<string, string>>({});
   const [restaurantReasons, setRestaurantReasons] = useState<Record<string, string>>({});
+  const [restaurantLocations, setRestaurantLocations] = useState<Record<string, { lat: string; lng: string; reason: string }>>({});
   const [topupReasons, setTopupReasons] = useState<Record<string, string>>({});
   const [settlementRefs, setSettlementRefs] = useState<Record<string, string>>({});
   const [settlementNotes, setSettlementNotes] = useState<Record<string, string>>({});
@@ -333,6 +334,18 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
           <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.status} /></div>
           <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span></div>
+          <div className="wa-review-actions">
+            <input className="wa-input" inputMode="decimal" aria-label="خط العرض" placeholder="خط العرض" value={restaurantLocations[restaurant.id]?.lat ?? String(restaurant.location_lat ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: event.target.value, lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: old[restaurant.id]?.reason ?? '' } }))} />
+            <input className="wa-input" inputMode="decimal" aria-label="خط الطول" placeholder="خط الطول" value={restaurantLocations[restaurant.id]?.lng ?? String(restaurant.location_lng ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: event.target.value, reason: old[restaurant.id]?.reason ?? '' } }))} />
+            <input className="wa-input" placeholder="سبب تعديل الموقع — مطلوب" value={restaurantLocations[restaurant.id]?.reason ?? ''} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: event.target.value } }))} />
+            <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-location-' + restaurant.id} onClick={() => {
+              const point = restaurantLocations[restaurant.id] || { lat: String(restaurant.location_lat ?? ''), lng: String(restaurant.location_lng ?? ''), reason: '' };
+              const lat = Number(point.lat); const lng = Number(point.lng);
+              if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) { setError('أدخل إحداثيات صحيحة للمطعم.'); return; }
+              if (point.reason.trim().length < 3) { setError('اكتب سبب تعديل الموقع من 3 أحرف على الأقل.'); return; }
+              void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(restaurant.id, lat, lng, point.reason), 'تم تحديث موقع المطعم وتسجيله في سجل النشاط.');
+            }}>حفظ موقع المطعم</button>
+          </div>
           {restaurant.status === 'PENDING_REVIEW' && <div className="wa-review-actions">
             <input className="wa-input" placeholder="سبب القرار — مطلوب" value={restaurantReasons[restaurant.id] || ''} onChange={(event) => setRestaurantReasons((old) => ({ ...old, [restaurant.id]: event.target.value }))} />
             <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
