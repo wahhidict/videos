@@ -615,6 +615,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                         if (point != null) {
                           _lat.text = point.latitude.toStringAsFixed(7);
                           _lng.text = point.longitude.toStringAsFixed(7);
+                          setState(() {});
                         }
                       },
                       icon: const Icon(Icons.map_outlined),
@@ -649,8 +650,13 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 child: const Text('رجوع')),
             FilledButton(
               onPressed: () {
-                if (form.currentState?.validate() ?? false)
+                if ((form.currentState?.validate() ?? false) &&
+                    double.tryParse(_lat.text) != null &&
+                    double.tryParse(_lng.text) != null) {
                   Navigator.pop(dialogContext, true);
+                } else if (_lat.text.isEmpty || _lng.text.isEmpty) {
+                  setState(() => _error = 'حدد موقع التسليم على الخريطة أولاً.');
+                }
               },
               child: const Text('تأكيد العنوان'),
             ),
