@@ -204,6 +204,17 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     ));
   }
 
+  void _setQuantity(String id, int quantity) {
+    setState(() {
+      if (quantity <= 0) {
+        _quantities.remove(id);
+        _selectedOptions.remove(id);
+      } else {
+        _quantities[id] = quantity;
+      }
+    });
+  }
+
   Widget _stepper(String id, int quantity, bool available, {VoidCallback? onChanged}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
     decoration: BoxDecoration(color: const Color(0xFFFFF9F3),
@@ -211,14 +222,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       IconButton(
         visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        onPressed: quantity == 0 ? null : () { setState(() => _quantities[id] = quantity - 1); onChanged?.call(); },
+        onPressed: quantity == 0 ? null : () { _setQuantity(id, quantity - 1); onChanged?.call(); },
         icon: const Icon(Icons.remove_rounded, size: 17, color: Color(0xFF145C4C)),
       ),
       SizedBox(width: 22, child: Text(quantity.toString(), textAlign: TextAlign.center,
         style: const TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900))),
       IconButton(
         visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        onPressed: !available ? null : () { setState(() => _quantities[id] = quantity + 1); onChanged?.call(); },
+        onPressed: !available ? null : () { _setQuantity(id, quantity + 1); onChanged?.call(); },
         icon: const Icon(Icons.add_rounded, size: 17, color: Color(0xFFF1592A)),
       ),
     ]),
