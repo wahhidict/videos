@@ -115,7 +115,7 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                   urlTemplate: _tileUrl,
                   userAgentPackageName: 'com.wasel.platform.wasel_mobile',
                 ),
-                const RichAttributionWidget(
+                RichAttributionWidget(
                   attributions: [
                     TextSourceAttribution('© OpenStreetMap contributors'),
                   ],
