@@ -607,8 +607,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                             await Navigator.of(dialogContext).push<LatLng>(
                           MaterialPageRoute(
                             builder: (_) => WaselLocationPicker(
-                              initialLatitude: double.tryParse(_lat.text),
-                              initialLongitude: double.tryParse(_lng.text),
+                              initialLatitude: double.tryParse(_lat.text) ??
+                                   double.tryParse(widget.restaurant['zone_center_lat']?.toString() ?? ''),
+                              initialLongitude: double.tryParse(_lng.text) ??
+                                   double.tryParse(widget.restaurant['zone_center_lng']?.toString() ?? ''),
                               title: 'موقع استلام الطلب',
                             ),
                           ),
