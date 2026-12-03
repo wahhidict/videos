@@ -30,6 +30,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   final _search = TextEditingController();
   List<Map<String, dynamic>> _restaurants = [];
+  List<Map<String, dynamic>> _serviceZones = [];
   List<Map<String, dynamic>> _orders = [];
   int _tab = 0;
   bool _loading = true;
@@ -53,6 +54,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   List<String> get _availableCities {
     final cities = <String>{'دمشق'};
+    for (final zone in _serviceZones) {
+      final city = zone['city_name']?.toString().trim();
+      if (city != null && city.isNotEmpty) cities.add(city);
+    }
     for (final restaurant in _restaurants) {
       final city = restaurant['city_name']?.toString().trim();
       if (city != null && city.isNotEmpty) cities.add(city);
@@ -90,7 +95,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
     try {
       final rows = await widget.api.listRestaurants();
-      if (mounted) setState(() => _restaurants = rows);
+      List<Map<String, dynamic>> zones = [];
+      try {
+        zones = await widget.api.listServiceZones();
+      } catch (_) {
+        // Restaurant browsing remains available if zone metadata is temporarily unavailable.
+      }
+      if (mounted) {
+        setState(() {
+          _restaurants = rows;
+          _serviceZones = zones;
+        });
+      }
     } on WaselApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
