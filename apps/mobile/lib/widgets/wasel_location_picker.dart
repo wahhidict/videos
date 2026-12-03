@@ -45,7 +45,7 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         lat <= 90 &&
         lng >= -180 &&
         lng <= 180;
-    _center = hasValidInitialPoint ? LatLng(lat!, lng!) : damascus;
+    _center = hasValidInitialPoint ? LatLng(lat, lng) : damascus;
   }
 
   Future<void> _useCurrentLocation() async {
