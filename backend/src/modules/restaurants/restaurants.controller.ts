@@ -210,12 +210,14 @@ export class RestaurantsController {
   @Get()
   async listActiveRestaurants() {
     const res = await this.db.query(
-      `SELECT id, zone_id, name_ar, description_ar, address_text, logo_url, cover_image_url,
-              status, is_temporarily_closed, working_hours_json, min_order_amount,
-              delivery_fee, delivery_fee_paid_by
-         FROM restaurants
-        WHERE status = 'ACTIVE'
-        ORDER BY created_at DESC`,
+      `SELECT r.id, r.zone_id, z.city_name, z.name_ar AS zone_name_ar,
+              r.name_ar, r.description_ar, r.address_text, r.logo_url, r.cover_image_url,
+              r.status, r.is_temporarily_closed, r.working_hours_json, r.min_order_amount,
+              r.delivery_fee, r.delivery_fee_paid_by
+         FROM restaurants r
+         JOIN service_zones z ON z.id = r.zone_id
+        WHERE r.status = 'ACTIVE'
+        ORDER BY z.city_name, r.created_at DESC`,
     );
     return res.rows;
   }
