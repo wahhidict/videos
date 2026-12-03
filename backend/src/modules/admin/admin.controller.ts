@@ -47,6 +47,12 @@ class CreateServiceZoneDto {
   @IsString() @IsNotEmpty() coveragePolygonGeoJson!: string;
 }
 
+class UpdateRestaurantLocationDto {
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
+  @IsString() @IsNotEmpty() reason!: string;
+}
+
 class RecordSettlementDto {
   @IsUUID() restaurantId!: string;
   @IsUUID() driverId!: string;
@@ -74,6 +80,61 @@ export class AdminController {
     private readonly db: DatabaseService,
     private readonly financialEngine: FinancialEngineService,
   ) {}
+
+  @Patch('restaurants/:id/location')
+  async updateRestaurantLocation(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: UpdateRestaurantLocationDto,
+  ) {
+    return this.db.withSerializableTx(async (client) => {
+      const current = await client.query(
+        `SELECT r.id, r.zone_id,
+                ST_Y(r.location::geometry) AS lat,
+                ST_X(r.location::geometry) AS lng,
+                z.city_name, z.name_ar
+           FROM restaurants r
+           JOIN service_zones z ON z.id = r.zone_id
+          WHERE r.id = $1
+          FOR UPDATE OF r`,
+        [restaurantId],
+      );
+      const restaurant = current.rows[0];
+      if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
+      const covered = await client.query(
+        `SELECT id FROM service_zones
+          WHERE id = $1 AND is_active = TRUE
+            AND coverage_polygon IS NOT NULL
+            AND ST_Covers(coverage_polygon::geometry,
+              ST_SetSRID(ST_MakePoint($2, $3), 4326))`,
+        [restaurant.zone_id, body.lng, body.lat],
+      );
+      if (!covered.rows[0]) {
+        throw new BadRequestException('الموقع الجديد خارج حدود منطقة خدمة المطعم النشطة.');
+      }
+      await client.query(
+        `UPDATE restaurants
+            SET location = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
+                updated_at = NOW()
+          WHERE id = $3`,
+        [body.lng, body.lat, restaurantId],
+      );
+      await client.query(
+        `INSERT INTO audit_logs
+          (actor_user_id, action_type, entity_type, entity_id, previous_value,
+           new_value, reason, request_reference)
+         VALUES ($1, 'RESTAURANT_LOCATION_UPDATED', 'RESTAURANT', $2, $3, $4, $5, $6)`,
+        [
+          req.user.userId, restaurantId,
+          JSON.stringify({ lat: Number(restaurant.lat), lng: Number(restaurant.lng) }),
+          JSON.stringify({ lat: body.lat, lng: body.lng }),
+          body.reason.trim(),
+          `restaurant-location-${Date.now()}`,
+        ],
+      );
+      return { id: restaurantId, lat: body.lat, lng: body.lng, message: 'تم تحديث موقع المطعم وتسجيل التغيير.' };
+    });
+  }
 
   @Get('kpis')
   async getKpis() {
