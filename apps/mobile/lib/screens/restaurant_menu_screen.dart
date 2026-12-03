@@ -603,7 +603,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
-                        final point = await Navigator.of(dialogContext).push<LatLng>(
+                        final point =
+                            await Navigator.of(dialogContext).push<LatLng>(
                           MaterialPageRoute(
                             builder: (_) => WaselLocationPicker(
                               initialLatitude: double.tryParse(_lat.text),
@@ -624,7 +625,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     if (_lat.text.isNotEmpty && _lng.text.isNotEmpty)
                       Text('تم تحديد الموقع: ${_lat.text}, ${_lng.text}'),
                     if (_lat.text.isEmpty || _lng.text.isEmpty)
-                      const Text('يجب تحديد موقع التسليم على الخريطة قبل إرسال الطلب.',
+                      const Text(
+                          'يجب تحديد موقع التسليم على الخريطة قبل إرسال الطلب.',
                           style: TextStyle(color: Colors.red)),
                     TextFormField(
                       controller: _notes,
@@ -655,7 +657,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     double.tryParse(_lng.text) != null) {
                   Navigator.pop(dialogContext, true);
                 } else if (_lat.text.isEmpty || _lng.text.isEmpty) {
-                  setState(() => _error = 'حدد موقع التسليم على الخريطة أولاً.');
+                  setState(
+                      () => _error = 'حدد موقع التسليم على الخريطة أولاً.');
                 }
               },
               child: const Text('تأكيد العنوان'),

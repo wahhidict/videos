@@ -80,12 +80,15 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   }
 
   Future<void> _submitApplication() async {
-    if (_restaurantLat == null || _restaurantLng == null || _zoneId == null ||
+    if (_restaurantLat == null ||
+        _restaurantLng == null ||
+        _zoneId == null ||
         _name.text.trim().isEmpty ||
         _address.text.trim().isEmpty ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
-      setState(() => _error = 'أكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
+      setState(() =>
+          _error = 'أكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
       return;
     }
     setState(() {
@@ -528,7 +531,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: () async {
-                            final point = await Navigator.of(context).push<LatLng>(
+                            final point =
+                                await Navigator.of(context).push<LatLng>(
                               MaterialPageRoute(
                                 builder: (_) => WaselLocationPicker(
                                   initialLatitude: _restaurantLat,
