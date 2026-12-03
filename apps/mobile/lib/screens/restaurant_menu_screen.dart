@@ -204,21 +204,21 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     ));
   }
 
-  Widget _stepper(String id, int quantity, bool available) => Container(
+  Widget _stepper(String id, int quantity, bool available, {VoidCallback? onChanged}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
     decoration: BoxDecoration(color: const Color(0xFFFFF9F3),
       borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFEEE5DC))),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       IconButton(
         visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        onPressed: quantity == 0 ? null : () => setState(() => _quantities[id] = quantity - 1),
+        onPressed: quantity == 0 ? null : () { setState(() => _quantities[id] = quantity - 1); onChanged?.call(); },
         icon: const Icon(Icons.remove_rounded, size: 17, color: Color(0xFF145C4C)),
       ),
       SizedBox(width: 22, child: Text(quantity.toString(), textAlign: TextAlign.center,
         style: const TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900))),
       IconButton(
         visualDensity: VisualDensity.compact, constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        onPressed: !available ? null : () => setState(() => _quantities[id] = quantity + 1),
+        onPressed: !available ? null : () { setState(() => _quantities[id] = quantity + 1); onChanged?.call(); },
         icon: const Icon(Icons.add_rounded, size: 17, color: Color(0xFFF1592A)),
       ),
     ]),
@@ -340,7 +340,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       const SizedBox(height: 4),
                       Text(((base + extras) * quantity).toStringAsFixed(0) + ' ل.س', style: const TextStyle(color: Color(0xFF145C4C), fontSize: 12, fontWeight: FontWeight.w800)),
                     ])),
-                    _stepper(id, quantity, true),
+                    _stepper(id, quantity, true, onChanged: () => refreshSheet(() {})),
                   ]);
                 },
               )),
