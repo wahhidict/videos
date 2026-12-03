@@ -30,6 +30,13 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   bool _saving = false;
   String? _error;
 
+  Map<String, dynamic>? get _selectedZone {
+    for (final zone in _zones) {
+      if (zone['id'].toString() == _zoneId) return zone;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -535,8 +542,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                                 await Navigator.of(context).push<LatLng>(
                               MaterialPageRoute(
                                 builder: (_) => WaselLocationPicker(
-                                  initialLatitude: _restaurantLat,
-                                  initialLongitude: _restaurantLng,
+                                  initialLatitude: _restaurantLat ??
+                                       double.tryParse(_selectedZone?['center_lat']?.toString() ?? ''),
+                                  initialLongitude: _restaurantLng ??
+                                       double.tryParse(_selectedZone?['center_lng']?.toString() ?? ''),
                                   title: 'تحديد موقع المطعم',
                                 ),
                               ),

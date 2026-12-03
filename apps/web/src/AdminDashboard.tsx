@@ -412,14 +412,14 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         cityName: zoneForm.cityName, nameAr: zoneForm.nameAr, centerLat: lat, centerLng: lng,
         baseDeliveryFee: zoneForm.baseDeliveryFee, coveragePolygonGeoJson: zoneForm.coveragePolygonGeoJson,
       }), 'تم إنشاء منطقة الخدمة.');
-      setZoneForm({ cityName: 'النبك', nameAr: '', baseDeliveryFee: '', centerLat: '', centerLng: '', coveragePolygonGeoJson: '' });
+      setZoneForm({ cityName: 'دمشق', nameAr: '', baseDeliveryFee: '', centerLat: '', centerLng: '', coveragePolygonGeoJson: '' });
     }
     return <>
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>إضافة منطقة خدمة</h3><p>تحتاج كل منطقة إلى مركز جغرافي ومضلع GeoJSON صالح.</p></div></div>
         <form className="wa-form-grid" onSubmit={submitZone}>
           <label>المدينة<input className="wa-input" value={zoneForm.cityName} onChange={(event) => updateZone('cityName', event.target.value)} required /></label>
-          <label>اسم المنطقة<input className="wa-input" value={zoneForm.nameAr} onChange={(event) => updateZone('nameAr', event.target.value)} placeholder="مثال: وسط النبك" required /></label>
+          <label>اسم المنطقة<input className="wa-input" value={zoneForm.nameAr} onChange={(event) => updateZone('nameAr', event.target.value)} placeholder="مثال: وسط دمشق" required /></label>
           <label>أجرة التوصيل الأساسية<input className="wa-input" inputMode="decimal" value={zoneForm.baseDeliveryFee} onChange={(event) => updateZone('baseDeliveryFee', event.target.value)} placeholder="اترك العملة غير مفترضة" required /></label>
           <label>خط العرض لمركز المنطقة<input className="wa-input" type="number" step="any" value={zoneForm.centerLat} onChange={(event) => updateZone('centerLat', event.target.value)} required /></label>
           <label>خط الطول لمركز المنطقة<input className="wa-input" type="number" step="any" value={zoneForm.centerLng} onChange={(event) => updateZone('centerLng', event.target.value)} required /></label>
