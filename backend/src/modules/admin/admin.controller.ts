@@ -311,6 +311,8 @@ export class AdminController {
       `SELECT r.id, r.name_ar, r.description_ar, r.address_text, r.status,
               r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by,
               r.zone_id, z.name_ar AS zone_name_ar,
+              ST_Y(r.location::geometry) AS location_lat,
+              ST_X(r.location::geometry) AS location_lng,
               u.id AS owner_user_id, u.full_name AS owner_name,
               u.phone AS owner_phone, u.email AS owner_email,
               r.created_at
