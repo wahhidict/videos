@@ -14,8 +14,6 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   final _name = TextEditingController();
   final _description = TextEditingController();
   final _address = TextEditingController();
-  final _lat = TextEditingController();
-  final _lng = TextEditingController();
   final _minimum = TextEditingController();
   final _fee = TextEditingController();
   List<Map<String, dynamic>> _zones = [];
@@ -39,8 +37,6 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     _name.dispose();
     _description.dispose();
     _address.dispose();
-    _lat.dispose();
-    _lng.dispose();
     _minimum.dispose();
     _fee.dispose();
     super.dispose();
@@ -83,8 +79,6 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     if (_zoneId == null ||
         _name.text.trim().isEmpty ||
         _address.text.trim().isEmpty ||
-        double.tryParse(_lat.text) == null ||
-        double.tryParse(_lng.text) == null ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
       setState(() => _error = 'أكمل جميع الحقول بقيم صحيحة وحدد منطقة الخدمة.');
@@ -100,8 +94,6 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         nameAr: _name.text.trim(),
         descriptionAr: _description.text.trim(),
         addressText: _address.text.trim(),
-        lat: double.parse(_lat.text),
-        lng: double.parse(_lng.text),
         minOrderAmount: _minimum.text.trim(),
         deliveryFee: _fee.text.trim(),
         deliveryFeePaidBy: _feePayer,
@@ -339,9 +331,13 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       decoration:
                           const InputDecoration(labelText: 'وصف المطعم')),
                   TextField(
-                      controller: _address,
-                      decoration:
-                          const InputDecoration(labelText: 'عنوان المطعم')),
+                    controller: _address,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'مكان المطعم / العنوان التفصيلي',
+                      helperText: 'اكتب الحي والشارع أو أقرب معلم معروف',
+                    ),
+                  ),
                   if (_zones.isNotEmpty)
                     DropdownButtonFormField<String>(
                       initialValue: _zoneId,
@@ -359,18 +355,6 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     )
                   else
                     const Text('لا توجد منطقة خدمة نشطة مضبوطة حالياً.'),
-                  TextField(
-                      controller: _lat,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true, signed: true),
-                      decoration: const InputDecoration(
-                          labelText: 'خط العرض Latitude')),
-                  TextField(
-                      controller: _lng,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true, signed: true),
-                      decoration: const InputDecoration(
-                          labelText: 'خط الطول Longitude')),
                   TextField(
                       controller: _minimum,
                       keyboardType:
