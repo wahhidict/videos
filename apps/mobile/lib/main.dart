@@ -67,7 +67,8 @@ class _WaselAppState extends State<WaselApp> {
             side: const BorderSide(color: Color(0xFFEEE5DC)),
           ),
         ),
-        dividerTheme: const DividerThemeData(color: Color(0xFFEEE5DC), thickness: 1),
+        dividerTheme:
+            const DividerThemeData(color: Color(0xFFEEE5DC), thickness: 1),
         listTileTheme: const ListTileThemeData(
           iconColor: Color(0xFF145C4C),
           contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 3),

@@ -300,47 +300,86 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   }
 
   Widget _sectionTitle(String title, String subtitle) => Padding(
-    padding: const EdgeInsets.only(bottom: 12, top: 8),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 18, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 4),
-      Text(subtitle, style: const TextStyle(color: Color(0xFF827A72), fontSize: 11)),
-    ]),
-  );
+        padding: const EdgeInsets.only(bottom: 12, top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: const TextStyle(
+                  color: Color(0xFF1F1C18),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(subtitle,
+              style: const TextStyle(color: Color(0xFF827A72), fontSize: 11)),
+        ]),
+      );
 
   Widget _statCard(String title, String value, IconData icon) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEEE5DC))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: const Color(0xFFF1592A), size: 20),
-        const SizedBox(height: 9),
-        Text(value, style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 20, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 3),
-        Text(title, style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
-      ]),
-    ),
-  );
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: const Color(0xFFEEE5DC))),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: const Color(0xFFF1592A), size: 20),
+            const SizedBox(height: 9),
+            Text(value,
+                style: const TextStyle(
+                    color: Color(0xFF1F1C18),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            Text(title,
+                style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
+          ]),
+        ),
+      );
 
-  Widget _productTile(Map<String, dynamic> product, Map<String, dynamic> restaurant) {
+  Widget _productTile(
+      Map<String, dynamic> product, Map<String, dynamic> restaurant) {
     final available = product['is_available'] == true;
     final options = (product['options'] as List? ?? const []).length;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEEE5DC))),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: const Color(0xFFEEE5DC))),
       child: Row(children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFFFEEE7), borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.lunch_dining_rounded, color: Color(0xFFF1592A))),
+        Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFEEE7),
+                borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.lunch_dining_rounded,
+                color: Color(0xFFF1592A))),
         const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(product['name_ar']?.toString() ?? 'صنف', style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 12, fontWeight: FontWeight.w900)),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(product['name_ar']?.toString() ?? 'صنف',
+              style: const TextStyle(
+                  color: Color(0xFF1F1C18),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text((product['price']?.toString() ?? '—') + ' ل.س  •  ' + options.toString() + ' إضافات',
-            style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
+          Text(
+              (product['price']?.toString() ?? '—') +
+                  ' ل.س  •  ' +
+                  options.toString() +
+                  ' إضافات',
+              style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
           const SizedBox(height: 5),
           Text(available ? 'متاح للطلب' : 'غير متاح حالياً',
-            style: TextStyle(color: available ? const Color(0xFF145C4C) : const Color(0xFFF1592A), fontSize: 9, fontWeight: FontWeight.w800)),
+              style: TextStyle(
+                  color: available
+                      ? const Color(0xFF145C4C)
+                      : const Color(0xFFF1592A),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800)),
         ])),
         IconButton(
           tooltip: 'إضافة خيار',
@@ -374,11 +413,19 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       backgroundColor: const Color(0xFFFFF9F3),
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFF9F3),
-        title: const Text('بوابة المطعم', style: TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900)),
-        actions: [IconButton(onPressed: _load, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded))],
+        title: const Text('بوابة المطعم',
+            style: TextStyle(
+                color: Color(0xFF1F1C18), fontWeight: FontWeight.w900)),
+        actions: [
+          IconButton(
+              onPressed: _load,
+              tooltip: 'تحديث',
+              icon: const Icon(Icons.refresh_rounded))
+        ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFF1592A)))
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFFF1592A)))
           : RefreshIndicator(
               color: const Color(0xFFF1592A),
               onRefresh: _load,
@@ -390,137 +437,257 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(color: const Color(0xFFFFEEE7), borderRadius: BorderRadius.circular(14)),
-                      child: Text(_error!, style: const TextStyle(color: Color(0xFFF1592A), fontSize: 11)),
+                      decoration: BoxDecoration(
+                          color: const Color(0xFFFFEEE7),
+                          borderRadius: BorderRadius.circular(14)),
+                      child: Text(_error!,
+                          style: const TextStyle(
+                              color: Color(0xFFF1592A), fontSize: 11)),
                     ),
                   if (restaurant == null) ...[
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFFF1592A), Color(0xFFE84824)]),
+                        gradient: const LinearGradient(
+                            colors: [Color(0xFFF1592A), Color(0xFFE84824)]),
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(Icons.storefront_rounded, color: Colors.white, size: 30),
-                        SizedBox(height: 12),
-                        Text('انضم إلى عائلة واصل', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
-                        SizedBox(height: 6),
-                        Text('خلّي أهل منطقتك يطلبوا من مطعمك بسهولة', style: TextStyle(color: Colors.white, fontSize: 11)),
-                      ]),
+                      child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.storefront_rounded,
+                                color: Colors.white, size: 30),
+                            SizedBox(height: 12),
+                            Text('انضم إلى عائلة واصل',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900)),
+                            SizedBox(height: 6),
+                            Text('خلّي أهل منطقتك يطلبوا من مطعمك بسهولة',
+                                style: TextStyle(
+                                    color: Colors.white, fontSize: 11)),
+                          ]),
                     ),
                     const SizedBox(height: 18),
-                    _sectionTitle('بيانات المطعم', 'املأ المعلومات الأساسية لإرسال طلب الانضمام'),
+                    _sectionTitle('بيانات المطعم',
+                        'املأ المعلومات الأساسية لإرسال طلب الانضمام'),
                     Container(
                       padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFEEE5DC))),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFEEE5DC))),
                       child: Column(children: [
-                        TextField(controller: _name, decoration: const InputDecoration(labelText: 'اسم المطعم', prefixIcon: Icon(Icons.storefront_outlined))),
+                        TextField(
+                            controller: _name,
+                            decoration: const InputDecoration(
+                                labelText: 'اسم المطعم',
+                                prefixIcon: Icon(Icons.storefront_outlined))),
                         const SizedBox(height: 10),
-                        TextField(controller: _description, decoration: const InputDecoration(labelText: 'وصف المطعم', prefixIcon: Icon(Icons.description_outlined))),
+                        TextField(
+                            controller: _description,
+                            decoration: const InputDecoration(
+                                labelText: 'وصف المطعم',
+                                prefixIcon: Icon(Icons.description_outlined))),
                         const SizedBox(height: 10),
-                        TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'مكان المطعم / العنوان', helperText: 'اكتب الحي والشارع أو أقرب معلم معروف', prefixIcon: Icon(Icons.location_on_outlined))),
+                        TextField(
+                            controller: _address,
+                            maxLines: 2,
+                            decoration: const InputDecoration(
+                                labelText: 'مكان المطعم / العنوان',
+                                helperText:
+                                    'اكتب الحي والشارع أو أقرب معلم معروف',
+                                prefixIcon: Icon(Icons.location_on_outlined))),
                         const SizedBox(height: 10),
                         if (_zones.isNotEmpty)
                           DropdownButtonFormField<String>(
                             initialValue: _zoneId,
-                            decoration: const InputDecoration(labelText: 'منطقة الخدمة', prefixIcon: Icon(Icons.map_outlined)),
-                            items: _zones.map((zone) => DropdownMenuItem(
-                              value: zone['id'].toString(),
-                              child: Text(zone['city_name'].toString() + ' — ' + zone['name_ar'].toString()),
-                            )).toList(),
-                            onChanged: (value) => setState(() => _zoneId = value),
+                            decoration: const InputDecoration(
+                                labelText: 'منطقة الخدمة',
+                                prefixIcon: Icon(Icons.map_outlined)),
+                            items: _zones
+                                .map((zone) => DropdownMenuItem(
+                                      value: zone['id'].toString(),
+                                      child: Text(zone['city_name'].toString() +
+                                          ' — ' +
+                                          zone['name_ar'].toString()),
+                                    ))
+                                .toList(),
+                            onChanged: (value) =>
+                                setState(() => _zoneId = value),
                           )
                         else
                           const Text('لا توجد منطقة خدمة نشطة مضبوطة حالياً.'),
                         const SizedBox(height: 10),
-                        TextField(controller: _minimum, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'الحد الأدنى للطلب', prefixIcon: Icon(Icons.shopping_bag_outlined))),
+                        TextField(
+                            controller: _minimum,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: const InputDecoration(
+                                labelText: 'الحد الأدنى للطلب',
+                                prefixIcon: Icon(Icons.shopping_bag_outlined))),
                         const SizedBox(height: 10),
-                        TextField(controller: _fee, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'أجرة التوصيل', prefixIcon: Icon(Icons.delivery_dining_outlined))),
+                        TextField(
+                            controller: _fee,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: const InputDecoration(
+                                labelText: 'أجرة التوصيل',
+                                prefixIcon:
+                                    Icon(Icons.delivery_dining_outlined))),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
                           initialValue: _feePayer,
-                          decoration: const InputDecoration(labelText: 'من يتحمل أجرة التوصيل؟'),
+                          decoration: const InputDecoration(
+                              labelText: 'من يتحمل أجرة التوصيل؟'),
                           items: const [
-                            DropdownMenuItem(value: 'CUSTOMER', child: Text('الزبون')),
-                            DropdownMenuItem(value: 'RESTAURANT', child: Text('المطعم — توصيل مجاني للزبون')),
+                            DropdownMenuItem(
+                                value: 'CUSTOMER', child: Text('الزبون')),
+                            DropdownMenuItem(
+                                value: 'RESTAURANT',
+                                child: Text('المطعم — توصيل مجاني للزبون')),
                           ],
-                          onChanged: (value) => setState(() => _feePayer = value ?? 'CUSTOMER'),
+                          onChanged: (value) =>
+                              setState(() => _feePayer = value ?? 'CUSTOMER'),
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(width: double.infinity, child: FilledButton.icon(
-                          onPressed: _saving || _zones.isEmpty ? null : _submitApplication,
-                          icon: _saving ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
-                          label: Text(_saving ? 'جارٍ إرسال الطلب...' : 'إرسال طلب الانضمام'),
-                        )),
+                        SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _saving || _zones.isEmpty
+                                  ? null
+                                  : _submitApplication,
+                              icon: _saving
+                                  ? const SizedBox(
+                                      width: 17,
+                                      height: 17,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2))
+                                  : const Icon(Icons.send_rounded),
+                              label: Text(_saving
+                                  ? 'جارٍ إرسال الطلب...'
+                                  : 'إرسال طلب الانضمام'),
+                            )),
                       ]),
                     ),
                   ] else if (restaurant['status'] == 'PENDING_REVIEW') ...[
                     Container(
                       padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFEEE5DC))),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: const Color(0xFFEEE5DC))),
                       child: Column(children: [
-                        Container(width: 72, height: 72, decoration: BoxDecoration(color: const Color(0xFFFFF1D9), borderRadius: BorderRadius.circular(22)),
-                          child: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFB47A20), size: 36)),
+                        Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                                color: const Color(0xFFFFF1D9),
+                                borderRadius: BorderRadius.circular(22)),
+                            child: const Icon(Icons.hourglass_top_rounded,
+                                color: Color(0xFFB47A20), size: 36)),
                         const SizedBox(height: 14),
-                        const Text('طلبك قيد المراجعة', style: TextStyle(color: Color(0xFF1F1C18), fontSize: 19, fontWeight: FontWeight.w900)),
+                        const Text('طلبك قيد المراجعة',
+                            style: TextStyle(
+                                color: Color(0xFF1F1C18),
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900)),
                         const SizedBox(height: 7),
-                        Text('مطعم ' + (restaurant['name_ar']?.toString() ?? ''),
-                          style: const TextStyle(color: Color(0xFF827A72), fontSize: 12)),
+                        Text(
+                            'مطعم ' + (restaurant['name_ar']?.toString() ?? ''),
+                            style: const TextStyle(
+                                color: Color(0xFF827A72), fontSize: 12)),
                         const SizedBox(height: 7),
-                        const Text('سيظهر مطعمك للزبائن بعد موافقة الإدارة.', textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF827A72), fontSize: 11)),
+                        const Text('سيظهر مطعمك للزبائن بعد موافقة الإدارة.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Color(0xFF827A72), fontSize: 11)),
                       ]),
                     ),
                   ] else if (restaurant['status'] == 'SUSPENDED') ...[
                     Container(
                       padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFEEE5DC))),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: const Color(0xFFEEE5DC))),
                       child: const Column(children: [
-                        Icon(Icons.pause_circle_outline_rounded, color: Color(0xFFF1592A), size: 48),
+                        Icon(Icons.pause_circle_outline_rounded,
+                            color: Color(0xFFF1592A), size: 48),
                         SizedBox(height: 10),
-                        Text('حساب المطعم موقوف حالياً', style: TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900)),
+                        Text('حساب المطعم موقوف حالياً',
+                            style: TextStyle(
+                                color: Color(0xFF1F1C18),
+                                fontWeight: FontWeight.w900)),
                         SizedBox(height: 6),
-                        Text('راجع الإدارة لمعرفة سبب الإيقاف وإجراءات المعالجة.', textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF827A72), fontSize: 11)),
+                        Text(
+                            'راجع الإدارة لمعرفة سبب الإيقاف وإجراءات المعالجة.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Color(0xFF827A72), fontSize: 11)),
                       ]),
                     ),
                   ] else ...[
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF145C4C), Color(0xFF0F493B)]),
+                        gradient: const LinearGradient(
+                            begin: Alignment.topRight,
+                            end: Alignment.bottomLeft,
+                            colors: [Color(0xFF145C4C), Color(0xFF0F493B)]),
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('لوحة مطعمك', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                        const SizedBox(height: 7),
-                        Text(restaurant['name_ar']?.toString() ?? 'المطعم',
-                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 5),
-                        Text('المنطقة: ' + (restaurant['zone_name_ar']?.toString() ?? 'غير محددة'),
-                          style: const TextStyle(color: Colors.white, fontSize: 11)),
-                      ]),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('لوحة مطعمك',
+                                style: TextStyle(
+                                    color: Colors.white70, fontSize: 11)),
+                            const SizedBox(height: 7),
+                            Text(restaurant['name_ar']?.toString() ?? 'المطعم',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900)),
+                            const SizedBox(height: 5),
+                            Text(
+                                'المنطقة: ' +
+                                    (restaurant['zone_name_ar']?.toString() ??
+                                        'غير محددة'),
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 11)),
+                          ]),
                     ),
                     const SizedBox(height: 14),
                     Row(children: [
-                      _statCard('الأقسام', _categories.length.toString(), Icons.folder_open_rounded),
+                      _statCard('الأقسام', _categories.length.toString(),
+                          Icons.folder_open_rounded),
                       const SizedBox(width: 9),
-                      _statCard('الأصناف', _products.length.toString(), Icons.restaurant_menu_rounded),
+                      _statCard('الأصناف', _products.length.toString(),
+                          Icons.restaurant_menu_rounded),
                       const SizedBox(width: 9),
-                      _statCard('المتاح', _products.where((p) => p['is_available'] == true).length.toString(), Icons.check_circle_outline_rounded),
+                      _statCard(
+                          'المتاح',
+                          _products
+                              .where((p) => p['is_available'] == true)
+                              .length
+                              .toString(),
+                          Icons.check_circle_outline_rounded),
                     ]),
                     const SizedBox(height: 22),
-                    _sectionTitle('إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
+                    _sectionTitle(
+                        'إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
                     Row(children: [
-                      Expanded(child: FilledButton.icon(
+                      Expanded(
+                          child: FilledButton.icon(
                         onPressed: _addCategory,
                         icon: const Icon(Icons.create_new_folder_outlined),
                         label: const Text('إضافة قسم'),
                       )),
                       const SizedBox(width: 9),
-                      Expanded(child: OutlinedButton.icon(
+                      Expanded(
+                          child: OutlinedButton.icon(
                         onPressed: _addProduct,
                         icon: const Icon(Icons.add_box_outlined),
                         label: const Text('إضافة صنف'),
@@ -529,28 +696,47 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     const SizedBox(height: 18),
                     _sectionTitle('الأقسام', 'أقسام قائمة الطعام في مطعمك'),
                     if (_categories.isEmpty)
-                      const Text('ما أضفت أقساماً بعد.', style: TextStyle(color: Color(0xFF827A72), fontSize: 11))
+                      const Text('ما أضفت أقساماً بعد.',
+                          style:
+                              TextStyle(color: Color(0xFF827A72), fontSize: 11))
                     else
-                      Wrap(spacing: 7, runSpacing: 7, children: _categories.map((category) => Chip(
-                        avatar: const Icon(Icons.folder_outlined, size: 16, color: Color(0xFF145C4C)),
-                        label: Text(category['name_ar']?.toString() ?? ''),
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFEEE5DC)),
-                      )).toList()),
+                      Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: _categories
+                              .map((category) => Chip(
+                                    avatar: const Icon(Icons.folder_outlined,
+                                        size: 16, color: Color(0xFF145C4C)),
+                                    label: Text(
+                                        category['name_ar']?.toString() ?? ''),
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(
+                                        color: Color(0xFFEEE5DC)),
+                                  ))
+                              .toList()),
                     const SizedBox(height: 16),
-                    _sectionTitle('الأصناف', 'فعّل أو أوقف ظهور أي صنف للزبائن'),
+                    _sectionTitle(
+                        'الأصناف', 'فعّل أو أوقف ظهور أي صنف للزبائن'),
                     if (_products.isEmpty)
-                      Container(padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEEE5DC))),
-                        child: const Text('قائمة الطعام فارغة. أضف أول صنف لتبدأ.', textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF827A72), fontSize: 11)))
+                      Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(17),
+                              border:
+                                  Border.all(color: const Color(0xFFEEE5DC))),
+                          child: const Text(
+                              'قائمة الطعام فارغة. أضف أول صنف لتبدأ.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: Color(0xFF827A72), fontSize: 11)))
                     else
-                      ..._products.map((product) => _productTile(product, restaurant)),
+                      ..._products
+                          .map((product) => _productTile(product, restaurant)),
                   ],
                 ],
               ),
             ),
     );
   }
-
 }

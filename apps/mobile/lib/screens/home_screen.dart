@@ -630,30 +630,41 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
-                    _isDriver ? Icons.delivery_dining_rounded
-                        : _isRestaurant ? Icons.storefront_rounded
-                        : Icons.dashboard_rounded,
+                    _isDriver
+                        ? Icons.delivery_dining_rounded
+                        : _isRestaurant
+                            ? Icons.storefront_rounded
+                            : Icons.dashboard_rounded,
                     color: Colors.white,
                     size: 29,
                   ),
                 ),
                 const SizedBox(width: 13),
-                Expanded(child: Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isDriver ? 'لوحة السائق'
-                          : _isRestaurant ? 'إدارة مطعمك على واصل'
-                          : 'لوحة متابعة واصل',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                      _isDriver
+                          ? 'لوحة السائق'
+                          : _isRestaurant
+                              ? 'إدارة مطعمك على واصل'
+                              : 'لوحة متابعة واصل',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 5),
                     Text(widget.session.email,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 10)),
                     const SizedBox(height: 3),
                     Text('نوع الحساب: $_roleLabel',
-                      style: const TextStyle(color: Colors.white, fontSize: 10)),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 10)),
                   ],
                 )),
               ]),
