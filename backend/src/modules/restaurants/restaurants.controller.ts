@@ -48,8 +48,8 @@ class CreateRestaurantApplicationDto {
   @IsString() @IsNotEmpty() nameAr!: string;
   @IsOptional() @IsString() descriptionAr?: string;
   @IsString() @IsNotEmpty() addressText!: string;
-  @IsOptional() @IsNumber() @Min(-90) @Max(90) lat?: number;
-  @IsOptional() @IsNumber() @Min(-180) @Max(180) lng?: number;
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
   @IsString() @Matches(/^\d+(\.\d{1,2})?$/) minOrderAmount!: string;
   @IsString() @Matches(/^\d+(\.\d{1,2})?$/) deliveryFee!: string;
   @IsIn(['CUSTOMER', 'RESTAURANT']) deliveryFeePaidBy!: 'CUSTOMER' | 'RESTAURANT';
@@ -94,24 +94,15 @@ export class RestaurantsController {
         throw new BadRequestException('لديك طلب مطعم مسجل مسبقاً. راجع الإدارة لتحديث حالته.');
       }
 
-      const hasLat = body.lat !== undefined && body.lat !== null;
-      const hasLng = body.lng !== undefined && body.lng !== null;
-      if (hasLat !== hasLng) {
-        throw new BadRequestException('أدخل خط العرض والطول معاً أو اتركهما فارغين.');
-      }
-
       const zone = await client.query(
         `SELECT id
            FROM service_zones
           WHERE id = $1
             AND is_active = TRUE
             AND coverage_polygon IS NOT NULL
-            AND (
-              ($2::double precision IS NULL AND $3::double precision IS NULL)
-              OR ST_Covers(
-                coverage_polygon::geometry,
-                ST_SetSRID(ST_MakePoint($3, $2), 4326)
-              )
+            AND ST_Covers(
+              coverage_polygon::geometry,
+              ST_SetSRID(ST_MakePoint($3, $2), 4326)
             )
           FOR SHARE`,
         [body.zoneId, body.lat ?? null, body.lng ?? null],
@@ -126,14 +117,7 @@ export class RestaurantsController {
            status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by
          ) VALUES (
            $1, $2, $3, $4, $5,
-           COALESCE(
-             CASE
-               WHEN $6::double precision IS NOT NULL AND $7::double precision IS NOT NULL
-               THEN ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography
-               ELSE NULL
-             END,
-             (SELECT center_point FROM service_zones WHERE id = $2)
-           ),
+           ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography,
            'PENDING_REVIEW', TRUE, $8, $9, $10
          )
          RETURNING id, zone_id, name_ar, description_ar, address_text, status,
