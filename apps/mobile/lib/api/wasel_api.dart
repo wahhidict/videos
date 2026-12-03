@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 class AuthSession {
@@ -16,6 +18,14 @@ class AuthSession {
   final String userId;
   final String email;
   final List<String> roles;
+
+  Map<String, dynamic> toJson() => {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'userId': userId,
+        'email': email,
+        'roles': roles,
+      };
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final rolesJson = json['roles'];
@@ -42,6 +52,9 @@ class WaselApiException implements Exception {
 }
 
 class WaselApi {
+  static const _sessionStorageKey = 'wasel.auth.session.v1';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+
   WaselApi({String? baseUrl})
       : baseUrl = (baseUrl ??
                 const String.fromEnvironment(
@@ -52,6 +65,82 @@ class WaselApi {
 
   final String baseUrl;
   AuthSession? session;
+  Future<AuthSession?>? _refreshInFlight;
+
+  Future<void> restoreSession() async {
+    try {
+      final stored = await _secureStorage.read(key: _sessionStorageKey);
+      if (stored == null || stored.isEmpty) return;
+      final decoded = jsonDecode(stored);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Stored session is invalid.');
+      }
+      session = AuthSession.fromJson(decoded);
+    } catch (_) {
+      session = null;
+      await _clearStoredSession();
+    }
+  }
+
+  Future<void> _persistSession() async {
+    final current = session;
+    if (current == null) return;
+    await _secureStorage.write(
+      key: _sessionStorageKey,
+      value: jsonEncode(current.toJson()),
+    );
+  }
+
+  Future<void> _clearStoredSession() async {
+    try {
+      await _secureStorage.delete(key: _sessionStorageKey);
+    } catch (_) {
+      // Keep session recovery resilient if device storage is unavailable.
+    }
+  }
+
+  Future<AuthSession?> _refreshSession() async {
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+
+    final current = session;
+    if (current == null) return null;
+
+    final operation = _performRefresh(current);
+    _refreshInFlight = operation;
+    try {
+      return await operation;
+    } finally {
+      if (identical(_refreshInFlight, operation)) {
+        _refreshInFlight = null;
+      }
+    }
+  }
+
+  Future<AuthSession?> _performRefresh(AuthSession current) async {
+    final refreshed = await http.post(
+      Uri.parse('$baseUrl/auth/refresh'),
+      headers: const {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'refreshToken': current.refreshToken}),
+    );
+
+    if (refreshed.statusCode == 200) {
+      session = AuthSession.fromJson(
+        jsonDecode(refreshed.body) as Map<String, dynamic>,
+      );
+      await _persistSession();
+      return session;
+    }
+
+    if (refreshed.statusCode == 401 || refreshed.statusCode == 403) {
+      session = null;
+      await _clearStoredSession();
+    }
+    return null;
+  }
 
   Future<dynamic> _request(
     String path, {
@@ -85,18 +174,8 @@ class WaselApi {
     }
 
     if (response.statusCode == 401 && retryWithRefresh && session != null) {
-      final current = session!;
-      final refreshed = await http.post(
-        Uri.parse('$baseUrl/auth/refresh'),
-        headers: const {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        body: jsonEncode({'refreshToken': current.refreshToken}),
-      );
-      if (refreshed.statusCode == 200) {
-        session = AuthSession.fromJson(
-            jsonDecode(refreshed.body) as Map<String, dynamic>);
+      final refreshed = await _refreshSession();
+      if (refreshed != null) {
         return _request(
           path,
           method: method,
@@ -105,7 +184,6 @@ class WaselApi {
           extraHeaders: extraHeaders,
         );
       }
-      session = null;
     }
 
     dynamic decoded;
@@ -139,6 +217,7 @@ class WaselApi {
       retryWithRefresh: false,
     ) as Map<String, dynamic>;
     session = AuthSession.fromJson(data);
+    await _persistSession();
     return session!;
   }
 
@@ -162,6 +241,7 @@ class WaselApi {
       retryWithRefresh: false,
     ) as Map<String, dynamic>;
     session = AuthSession.fromJson(data);
+    await _persistSession();
     return session!;
   }
 
@@ -185,8 +265,6 @@ class WaselApi {
     required String nameAr,
     required String descriptionAr,
     required String addressText,
-    required double lat,
-    required double lng,
     required String minOrderAmount,
     required String deliveryFee,
     required String deliveryFeePaidBy,
@@ -199,8 +277,6 @@ class WaselApi {
         'nameAr': nameAr,
         'descriptionAr': descriptionAr,
         'addressText': addressText,
-        'lat': lat,
-        'lng': lng,
         'minOrderAmount': minOrderAmount,
         'deliveryFee': deliveryFee,
         'deliveryFeePaidBy': deliveryFeePaidBy,
@@ -405,5 +481,6 @@ class WaselApi {
 
   void signOut() {
     session = null;
+    unawaited(_clearStoredSession());
   }
 }
