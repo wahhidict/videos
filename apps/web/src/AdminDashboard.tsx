@@ -341,7 +341,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
             <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-location-' + restaurant.id} onClick={() => {
               const point = restaurantLocations[restaurant.id] || { lat: String(restaurant.location_lat ?? ''), lng: String(restaurant.location_lng ?? ''), reason: '' };
               const lat = Number(point.lat); const lng = Number(point.lng);
-              if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) { setError('أدخل إحداثيات صحيحة للمطعم.'); return; }
+              if (!point.lat.trim() || !point.lng.trim() || !Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) { setError('أدخل إحداثيات صحيحة للمطعم.'); return; }
               if (point.reason.trim().length < 3) { setError('اكتب سبب تعديل الموقع من 3 أحرف على الأقل.'); return; }
               void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(restaurant.id, lat, lng, point.reason), 'تم تحديث موقع المطعم وتسجيله في سجل النشاط.');
             }}>حفظ موقع المطعم</button>
