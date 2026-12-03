@@ -36,7 +36,18 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
         `Unhandled error on ${request.method} ${request.url}: ${exception.message}`,
         exception.stack,
       );
-      if ((exception as any).code === '40001') {
+      const databaseError = exception as Error & { code?: string; constraint?: string };
+      if (databaseError.code === '23505') {
+        status = HttpStatus.CONFLICT;
+        errorCode = 'DUPLICATE_VALUE';
+        if (databaseError.constraint?.includes('phone')) {
+          message = 'رقم الهاتف مستخدم مسبقاً. جرّب تسجيل الدخول أو استخدم رقماً آخر.';
+        } else if (databaseError.constraint?.includes('email')) {
+          message = 'البريد الإلكتروني مستخدم مسبقاً. جرّب تسجيل الدخول أو استخدم بريداً آخر.';
+        } else {
+          message = 'هذه البيانات مسجلة مسبقاً. تحقق من رقم الهاتف والبريد الإلكتروني.';
+        }
+      } else if ((exception as any).code === '40001') {
         status = HttpStatus.CONFLICT;
         errorCode = 'SERIALIZATION_CONFLICT';
         message = 'تعارض في تنفيذ المعاملة المتزامنة، يرجى إعادة المحاولة.';
