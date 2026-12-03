@@ -1,13 +1,13 @@
 :root {
-  --wasel-primary: #C9431F;
-  --wasel-primary-dark: #A53314;
+  --wasel-primary: #F1592A;
+  --wasel-primary-dark: #D94721;
   --wasel-secondary: #145C4C;
   --wasel-accent: #F2A93B;
   --wasel-ink: #1F1C18;
-  --wasel-muted: #6A635B;
-  --wasel-bg: #FAF7F4;
+  --wasel-muted: #827A72;
+  --wasel-bg: #FFF9F3;
   --wasel-surface: #FFFFFF;
-  --wasel-border: #E8E0D8;
+  --wasel-border: #EEE5DC;
   --wasel-danger: #B3261E;
 }
 

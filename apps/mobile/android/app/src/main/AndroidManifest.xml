@@ -3,7 +3,7 @@
     <application
         android:label="واصل | WASEL"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/wasel_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"

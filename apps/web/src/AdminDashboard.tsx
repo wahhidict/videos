@@ -559,7 +559,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     <div className="wa-admin-app" dir="rtl">
       <aside className={'wa-sidebar ' + (sidebarOpen ? 'is-open' : '')}>
         <div className="wa-brand">
-          <span className="wa-brand-mark">و</span>
+          <img className="wa-brand-mark" src="/wasel-logo.svg" alt="واصل" />
           <span><b>واصل</b><small>WASEL PLATFORM</small></span>
         </div>
         <div className="wa-sidebar-caption">مساحة العمل</div>

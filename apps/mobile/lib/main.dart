@@ -13,7 +13,7 @@ void main() {
 class WaselApp extends StatefulWidget {
   const WaselApp({super.key});
 
-  static const terracotta = Color(0xFFC9431F);
+  static const terracotta = Color(0xFFF1592A);
   static const pine = Color(0xFF145C4C);
 
   @override
@@ -58,20 +58,22 @@ class _WaselAppState extends State<WaselApp> {
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFFFF9F3), foregroundColor: Color(0xFF1F1C18), surfaceTintColor: Colors.transparent, elevation: 0),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF1592A), foregroundColor: Colors.white, minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))))),
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: WaselApp.terracotta,
           primary: WaselApp.terracotta,
           secondary: WaselApp.pine,
-          surface: const Color(0xFFFFFBF7),
+          surface: const Color(0xFFFFF9F3),
         ),
-        scaffoldBackgroundColor: const Color(0xFFFFFBF7),
+        scaffoldBackgroundColor: const Color(0xFFFFF9F3),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE9E1D8)),
+            borderSide: const BorderSide(color: Color(0xFFEEE5DC)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),

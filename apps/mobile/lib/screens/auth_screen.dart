@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
+import '../widgets/wasel_logo.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
@@ -88,11 +89,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       width: 76,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: colors.primary,
+                        color: const Color(0xFFFFE9DF),
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Icon(Icons.delivery_dining_rounded,
-                          color: Colors.white, size: 42),
+                      child: const WaselLogoMark(size: 60),
                     ),
                     const SizedBox(height: 22),
                     Text(

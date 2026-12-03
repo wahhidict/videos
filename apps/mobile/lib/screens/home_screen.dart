@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
 import 'restaurant_menu_screen.dart';
+import 'customer_home_screen.dart';
 import 'restaurant_owner_screen.dart';
 
 class WaselHomeScreen extends StatefulWidget {
@@ -36,6 +37,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       widget.session.roles.contains('ADMIN') ||
       widget.session.roles.contains('SUPER_ADMIN');
   bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
+  bool get _isCustomerOnly => _isCustomer && !_isDriver && !_isRestaurant && !_isAdmin;
 
   String get _roleLabel {
     if (_isAdmin) return 'الإدارة';
@@ -48,7 +50,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_isCustomerOnly) _load();
   }
 
   Future<void> _load() async {
@@ -582,6 +584,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isCustomerOnly) {
+      return CustomerHomeScreen(api: widget.api, session: widget.session, onLogout: widget.onLogout);
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('واصل | WASEL'),
