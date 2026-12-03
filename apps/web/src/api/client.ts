@@ -274,6 +274,13 @@ class WaselApiClient {
     return this.request<any[]>('/admin/restaurants');
   }
 
+  updateAdminRestaurantLocation(restaurantId: string, lat: number, lng: number, reason: string) {
+    return this.request('/admin/restaurants/' + restaurantId + '/location', {
+      method: 'PATCH',
+      body: JSON.stringify({ lat, lng, reason }),
+    });
+  }
+
   reviewAdminRestaurant(restaurantId: string, status: 'ACTIVE' | 'SUSPENDED', reason: string) {
     return this.request('/admin/restaurants/' + restaurantId + '/review', {
       method: 'PATCH',
