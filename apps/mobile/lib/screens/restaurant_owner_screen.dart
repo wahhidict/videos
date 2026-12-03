@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
+import '../widgets/wasel_location_picker.dart';
 
 class RestaurantOwnerScreen extends StatefulWidget {
   const RestaurantOwnerScreen({super.key, required this.api});
@@ -21,6 +23,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   List<Map<String, dynamic>> _products = [];
   Map<String, dynamic>? _restaurant;
   String? _zoneId;
+  double? _restaurantLat;
+  double? _restaurantLng;
   String _feePayer = 'CUSTOMER';
   bool _loading = true;
   bool _saving = false;
@@ -76,12 +80,12 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   }
 
   Future<void> _submitApplication() async {
-    if (_zoneId == null ||
+    if (_restaurantLat == null || _restaurantLng == null || _zoneId == null ||
         _name.text.trim().isEmpty ||
         _address.text.trim().isEmpty ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
-      setState(() => _error = 'أكمل جميع الحقول بقيم صحيحة وحدد منطقة الخدمة.');
+      setState(() => _error = 'أكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
       return;
     }
     setState(() {
@@ -94,6 +98,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         nameAr: _name.text.trim(),
         descriptionAr: _description.text.trim(),
         addressText: _address.text.trim(),
+        lat: _restaurantLat!,
+        lng: _restaurantLng!,
         minOrderAmount: _minimum.text.trim(),
         deliveryFee: _fee.text.trim(),
         deliveryFeePaidBy: _feePayer,
@@ -519,6 +525,30 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                           )
                         else
                           const Text('لا توجد منطقة خدمة نشطة مضبوطة حالياً.'),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final point = await Navigator.of(context).push<LatLng>(
+                              MaterialPageRoute(
+                                builder: (_) => WaselLocationPicker(
+                                  initialLatitude: _restaurantLat,
+                                  initialLongitude: _restaurantLng,
+                                  title: 'تحديد موقع المطعم',
+                                ),
+                              ),
+                            );
+                            if (point != null) {
+                              setState(() {
+                                _restaurantLat = point.latitude;
+                                _restaurantLng = point.longitude;
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.location_on_outlined),
+                          label: Text(_restaurantLat == null
+                              ? 'حدد موقع المطعم على الخريطة'
+                              : 'تم تحديد موقع المطعم ✓'),
+                        ),
                         const SizedBox(height: 10),
                         TextField(
                             controller: _minimum,
