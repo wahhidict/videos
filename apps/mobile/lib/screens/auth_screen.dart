@@ -69,25 +69,37 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-
   String _friendlyError(WaselApiException error) {
     final message = error.message.toLowerCase();
     if (message.contains('users_phone_key') ||
-        (message.contains('phone') && (message.contains('unique') || message.contains('already') || message.contains('exist'))) ||
+        (message.contains('phone') &&
+            (message.contains('unique') ||
+                message.contains('already') ||
+                message.contains('exist'))) ||
         message.contains('رقم الهاتف مستخدم')) {
       return 'رقم الهاتف مسجّل مسبقاً. استخدم رقماً آخر أو سجّل الدخول إلى حسابك.';
     }
     if (message.contains('users_email_key') ||
-        (message.contains('email') && (message.contains('unique') || message.contains('already') || message.contains('exist')))) {
+        (message.contains('email') &&
+            (message.contains('unique') ||
+                message.contains('already') ||
+                message.contains('exist')))) {
       return 'البريد الإلكتروني مستخدم مسبقاً. جرّب بريداً آخر أو سجّل الدخول.';
     }
-    if (message.contains('password') && (message.contains('short') || message.contains('length') || message.contains('8'))) {
+    if (message.contains('password') &&
+        (message.contains('short') ||
+            message.contains('length') ||
+            message.contains('8'))) {
       return 'كلمة المرور قصيرة. يجب أن تتكوّن من 8 أحرف على الأقل.';
     }
-    if (error.statusCode == 401 || message.contains('invalid credentials') || message.contains('unauthorized')) {
+    if (error.statusCode == 401 ||
+        message.contains('invalid credentials') ||
+        message.contains('unauthorized')) {
       return 'بيانات تسجيل الدخول غير صحيحة. تأكد من البريد الإلكتروني وكلمة المرور.';
     }
-    if (error.statusCode == 409 || message.contains('duplicate key') || message.contains('already exists')) {
+    if (error.statusCode == 409 ||
+        message.contains('duplicate key') ||
+        message.contains('already exists')) {
       return 'هذه البيانات مسجّلة مسبقاً. راجع رقم الهاتف والبريد الإلكتروني.';
     }
     if (error.statusCode == 400 || error.statusCode == 422) {
