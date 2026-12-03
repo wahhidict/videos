@@ -58,8 +58,18 @@ class _WaselAppState extends State<WaselApp> {
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFFFF9F3), foregroundColor: Color(0xFF1F1C18), surfaceTintColor: Colors.transparent, elevation: 0),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF1592A), foregroundColor: Colors.white, minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))))),
+        appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFFFF9F3),
+            foregroundColor: Color(0xFF1F1C18),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0),
+        filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFF1592A),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14))))),
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: WaselApp.terracotta,

@@ -56,21 +56,28 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (_openOnly && r['is_temporarily_closed'] == true) return false;
       if (q.isEmpty) return true;
       final fields = [
-        r['name_ar'], r['description_ar'], r['address_text'],
+        r['name_ar'],
+        r['description_ar'],
+        r['address_text'],
       ];
       return fields.any((v) => (v?.toString().toLowerCase() ?? '').contains(q));
     }).toList();
   }
 
   Future<void> _loadRestaurants() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final rows = await widget.api.listRestaurants();
       if (mounted) setState(() => _restaurants = rows);
     } on WaselApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذر تحميل المطاعم. تحقق من اتصالك بالإنترنت.');
+      if (mounted)
+        setState(
+            () => _error = 'تعذر تحميل المطاعم. تحقق من اتصالك بالإنترنت.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -99,7 +106,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => RestaurantMenuScreen(api: widget.api, restaurant: restaurant),
+        builder: (_) =>
+            RestaurantMenuScreen(api: widget.api, restaurant: restaurant),
       ),
     );
     if (changed == true) _loadOrders();
@@ -107,131 +115,234 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   String _status(String value) {
     const labels = {
-      'PENDING': 'بانتظار المطعم', 'ACCEPTED': 'تم قبول الطلب',
-      'PREPARING': 'قيد التحضير', 'READY': 'جاهز للاستلام',
-      'DRIVER_ASSIGNED': 'بانتظار السائق', 'DRIVER_ACCEPTED': 'السائق قبل الطلب',
-      'PICKED_UP': 'تم الاستلام', 'ON_THE_WAY': 'في الطريق إليك',
-      'DELIVERED': 'تم التسليم', 'CANCELLED': 'ملغي', 'REJECTED': 'مرفوض',
+      'PENDING': 'بانتظار المطعم',
+      'ACCEPTED': 'تم قبول الطلب',
+      'PREPARING': 'قيد التحضير',
+      'READY': 'جاهز للاستلام',
+      'DRIVER_ASSIGNED': 'بانتظار السائق',
+      'DRIVER_ACCEPTED': 'السائق قبل الطلب',
+      'PICKED_UP': 'تم الاستلام',
+      'ON_THE_WAY': 'في الطريق إليك',
+      'DELIVERED': 'تم التسليم',
+      'CANCELLED': 'ملغي',
+      'REJECTED': 'مرفوض',
     };
     return labels[value] ?? 'قيد المتابعة';
   }
 
   Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-    child: Row(children: [
-      Container(
-        width: 52, height: 52, padding: const EdgeInsets.all(7),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: line)),
-        child: const WaselLogoMark(),
-      ),
-      const SizedBox(width: 11),
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('واصل | WASEL', style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w900)),
-        SizedBox(height: 4),
-        Row(children: [
-          Icon(Icons.location_on_rounded, color: pine, size: 14),
-          SizedBox(width: 3),
-          Text('التوصيل إلى النبك، سوريا', style: TextStyle(color: muted, fontSize: 11)),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: line)),
+            child: const WaselLogoMark(),
+          ),
+          const SizedBox(width: 11),
+          const Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text('واصل | WASEL',
+                    style: TextStyle(
+                        color: ink, fontSize: 17, fontWeight: FontWeight.w900)),
+                SizedBox(height: 4),
+                Row(children: [
+                  Icon(Icons.location_on_rounded, color: pine, size: 14),
+                  SizedBox(width: 3),
+                  Text('التوصيل إلى النبك، سوريا',
+                      style: TextStyle(color: muted, fontSize: 11)),
+                ]),
+              ])),
+          IconButton(
+              onPressed: _loadRestaurants,
+              tooltip: 'تحديث',
+              icon: const Icon(Icons.refresh_rounded, color: ink)),
         ]),
-      ])),
-      IconButton(onPressed: _loadRestaurants, tooltip: 'تحديث', icon: const Icon(Icons.refresh_rounded, color: ink)),
-    ]),
-  );
+      );
 
   Widget _hero() => Container(
-    margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-    padding: const EdgeInsets.all(19),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [orange, Color(0xFFE84824)]),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [BoxShadow(color: orange.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 9))],
-    ),
-    child: Row(children: [
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('أهلاً بك في واصل', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
-        SizedBox(height: 12),
-        Text('أطيب الأكلات\nلعند بابك', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.3, fontWeight: FontWeight.w900)),
-        SizedBox(height: 7),
-        Text('اختار مطعمك المفضل واطلب بسهولة', style: TextStyle(color: Colors.white, fontSize: 11)),
-      ])),
-      const SizedBox(width: 8),
-      Container(width: 82, height: 82, padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(26)),
-        child: const WaselLogoMark()),
-    ]),
-  );
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [orange, Color(0xFFE84824)]),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+                color: orange.withOpacity(.18),
+                blurRadius: 18,
+                offset: const Offset(0, 9))
+          ],
+        ),
+        child: Row(children: [
+          const Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text('أهلاً بك في واصل',
+                    style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700)),
+                SizedBox(height: 12),
+                Text('أطيب الأكلات\nلعند بابك',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        height: 1.3,
+                        fontWeight: FontWeight.w900)),
+                SizedBox(height: 7),
+                Text('اختار مطعمك المفضل واطلب بسهولة',
+                    style: TextStyle(color: Colors.white, fontSize: 11)),
+              ])),
+          const SizedBox(width: 8),
+          Container(
+              width: 82,
+              height: 82,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                  color: cream, borderRadius: BorderRadius.circular(26)),
+              child: const WaselLogoMark()),
+        ]),
+      );
 
   Widget _searchBox() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-    child: TextField(
-      controller: _search,
-      onChanged: (v) => setState(() => _query = v),
-      decoration: InputDecoration(
-        hintText: 'ابحث عن مطعم',
-        prefixIcon: const Icon(Icons.search_rounded, color: pine),
-        suffixIcon: _query.isEmpty ? null : IconButton(onPressed: () { _search.clear(); setState(() => _query = ''); }, icon: const Icon(Icons.close)),
-        filled: true, fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: line)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: line)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: orange)),
-      ),
-    ),
-  );
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: 'ابحث عن مطعم',
+            prefixIcon: const Icon(Icons.search_rounded, color: pine),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: const Icon(Icons.close)),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: line)),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: line)),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: orange)),
+          ),
+        ),
+      );
 
   Widget _restaurantCard(Map<String, dynamic> r) {
     final closed = r['is_temporarily_closed'] == true;
     final image = (r['cover_image_url'] ?? r['logo_url'])?.toString();
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: line)),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: () => _openRestaurant(r),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-              child: SizedBox(height: 148, child: image != null && image.isNotEmpty
-                ? Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _imageFallback())
-                : _imageFallback()),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(19)),
+              child: SizedBox(
+                  height: 148,
+                  child: image != null && image.isNotEmpty
+                      ? Image.network(image,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _imageFallback())
+                      : _imageFallback()),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(r['name_ar']?.toString() ?? 'مطعم', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w900))),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    decoration: BoxDecoration(color: closed ? const Color(0xFFFFF0E9) : const Color(0xFFEAF3EF), borderRadius: BorderRadius.circular(30)),
-                    child: Text(closed ? 'مغلق مؤقتاً' : 'يستقبل الطلبات',
-                      style: TextStyle(color: closed ? orange : pine, fontSize: 10, fontWeight: FontWeight.w700))),
-                ]),
-                if ((r['description_ar']?.toString() ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(r['description_ar'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 11, height: 1.6)),
-                ],
-                if ((r['address_text']?.toString() ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    const Icon(Icons.place_outlined, color: pine, size: 15),
-                    const SizedBox(width: 4),
-                    Expanded(child: Text(r['address_text'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: muted, fontSize: 10))),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                          child: Text(r['name_ar']?.toString() ?? 'مطعم',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: ink,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900))),
+                      Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 5),
+                          decoration: BoxDecoration(
+                              color: closed
+                                  ? const Color(0xFFFFF0E9)
+                                  : const Color(0xFFEAF3EF),
+                              borderRadius: BorderRadius.circular(30)),
+                          child: Text(closed ? 'مغلق مؤقتاً' : 'يستقبل الطلبات',
+                              style: TextStyle(
+                                  color: closed ? orange : pine,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700))),
+                    ]),
+                    if ((r['description_ar']?.toString() ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(r['description_ar'].toString(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: muted, fontSize: 11, height: 1.6)),
+                    ],
+                    if ((r['address_text']?.toString() ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        const Icon(Icons.place_outlined, color: pine, size: 15),
+                        const SizedBox(width: 4),
+                        Expanded(
+                            child: Text(r['address_text'].toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: muted, fontSize: 10))),
+                      ]),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      const Icon(Icons.delivery_dining_rounded,
+                          color: pine, size: 17),
+                      const SizedBox(width: 5),
+                      Expanded(
+                          child: Text(
+                              r['delivery_fee_paid_by'] == 'RESTAURANT'
+                                  ? 'أجرة التوصيل على المطعم'
+                                  : 'توصيل حسب المنطقة',
+                              style:
+                                  const TextStyle(color: muted, fontSize: 10))),
+                      const Text('عرض القائمة',
+                          style: TextStyle(
+                              color: orange,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 3),
+                      const Icon(Icons.arrow_back_rounded,
+                          color: orange, size: 15),
+                    ]),
                   ]),
-                ],
-                const SizedBox(height: 12),
-                Row(children: [
-                  const Icon(Icons.delivery_dining_rounded, color: pine, size: 17),
-                  const SizedBox(width: 5),
-                  Expanded(child: Text(r['delivery_fee_paid_by'] == 'RESTAURANT' ? 'أجرة التوصيل على المطعم' : 'توصيل حسب المنطقة',
-                    style: const TextStyle(color: muted, fontSize: 10))),
-                  const Text('عرض القائمة', style: TextStyle(color: orange, fontSize: 11, fontWeight: FontWeight.w800)),
-                  const SizedBox(width: 3),
-                  const Icon(Icons.arrow_back_rounded, color: orange, size: 15),
-                ]),
-              ]),
             ),
           ]),
         ),
@@ -240,130 +351,287 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _imageFallback() => Container(
-    color: const Color(0xFFFFEDE5),
-    alignment: Alignment.center,
-    child: const Icon(Icons.restaurant_rounded, size: 46, color: orange),
-  );
+        color: const Color(0xFFFFEDE5),
+        alignment: Alignment.center,
+        child: const Icon(Icons.restaurant_rounded, size: 46, color: orange),
+      );
 
   Widget _home() {
     final rows = _visibleRestaurants;
     return RefreshIndicator(
-      color: orange, onRefresh: _loadRestaurants,
-      child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 20), children: [
-        _header(),
-        const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 13), child: Text('شو مشتهي اليوم؟', style: TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.w900))),
-        _searchBox(), _hero(),
-        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: Row(children: [
-          const Expanded(child: Text('مطاعم النبك', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900))),
-          Text('${_restaurants.length} مطاعم', style: const TextStyle(color: muted, fontSize: 11)),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 14), child: Row(children: [
-          ChoiceChip(label: const Text('كل المطاعم'), selected: !_openOnly, onSelected: (_) => setState(() => _openOnly = false), selectedColor: const Color(0xFFFFE8DE)),
-          const SizedBox(width: 8),
-          ChoiceChip(label: const Text('مفتوح الآن'), selected: _openOnly, onSelected: (_) => setState(() => _openOnly = true), selectedColor: const Color(0xFFE5F1EB)),
-        ])),
-        if (_error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _notice(_error!)),
-        if (_loading && _restaurants.isEmpty)
-          const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: orange)))
-        else if (rows.isEmpty)
-          Padding(padding: const EdgeInsets.fromLTRB(20, 24, 20, 35), child: _empty(
-            _restaurants.isEmpty ? Icons.storefront_outlined : Icons.search_off_rounded,
-            _restaurants.isEmpty ? 'ما في مطاعم نشطة حالياً' : 'ما لقينا نتيجة للبحث',
-            _restaurants.isEmpty ? 'أول ما تنضم المطاعم وتبدأ استقبال الطلبات رح تظهر هون.' : 'جرّب اسم مطعم آخر أو اعرض كل المطاعم.',
-          ))
-        else
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Column(children: rows.map(_restaurantCard).toList())),
-      ]),
+      color: orange,
+      onRefresh: _loadRestaurants,
+      child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 20),
+          children: [
+            _header(),
+            const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 13),
+                child: Text('شو مشتهي اليوم؟',
+                    style: TextStyle(
+                        color: ink,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900))),
+            _searchBox(),
+            _hero(),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Row(children: [
+                  const Expanded(
+                      child: Text('مطاعم النبك',
+                          style: TextStyle(
+                              color: ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900))),
+                  Text('${_restaurants.length} مطاعم',
+                      style: const TextStyle(color: muted, fontSize: 11)),
+                ])),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: Row(children: [
+                  ChoiceChip(
+                      label: const Text('كل المطاعم'),
+                      selected: !_openOnly,
+                      onSelected: (_) => setState(() => _openOnly = false),
+                      selectedColor: const Color(0xFFFFE8DE)),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                      label: const Text('مفتوح الآن'),
+                      selected: _openOnly,
+                      onSelected: (_) => setState(() => _openOnly = true),
+                      selectedColor: const Color(0xFFE5F1EB)),
+                ])),
+            if (_error != null)
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _notice(_error!)),
+            if (_loading && _restaurants.isEmpty)
+              const Padding(
+                  padding: EdgeInsets.all(40),
+                  child:
+                      Center(child: CircularProgressIndicator(color: orange)))
+            else if (rows.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 35),
+                  child: _empty(
+                    _restaurants.isEmpty
+                        ? Icons.storefront_outlined
+                        : Icons.search_off_rounded,
+                    _restaurants.isEmpty
+                        ? 'ما في مطاعم نشطة حالياً'
+                        : 'ما لقينا نتيجة للبحث',
+                    _restaurants.isEmpty
+                        ? 'أول ما تنضم المطاعم وتبدأ استقبال الطلبات رح تظهر هون.'
+                        : 'جرّب اسم مطعم آخر أو اعرض كل المطاعم.',
+                  ))
+            else
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(children: rows.map(_restaurantCard).toList())),
+          ]),
     );
   }
 
   Widget _ordersPage() => RefreshIndicator(
-    color: orange, onRefresh: _loadOrders,
-    child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 24, 20, 30), children: [
-      const Text('طلباتي', style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 5),
-      const Text('تابع حالة طلباتك السابقة والحالية', style: TextStyle(color: muted, fontSize: 12)),
-      const SizedBox(height: 20),
-      if (_ordersLoading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: orange)))
-      else if (_orders.isEmpty) _empty(Icons.receipt_long_outlined, 'لسه ما عندك طلبات', 'لما تطلب من أحد المطاعم، رح تلاقي تفاصيل طلبك هون.')
-      else ..._orders.map((order) {
-        final status = order['status']?.toString() ?? '';
-        final color = status == 'DELIVERED' ? pine : (status == 'CANCELLED' || status == 'REJECTED' ? orange : const Color(0xFFB47A20));
-        return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(order['order_number']?.toString() ?? 'طلب', style: const TextStyle(color: ink, fontWeight: FontWeight.w900))),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(30)),
-                child: Text(_status(status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800))),
+        color: orange,
+        onRefresh: _loadOrders,
+        child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
+            children: [
+              const Text('طلباتي',
+                  style: TextStyle(
+                      color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              const Text('تابع حالة طلباتك السابقة والحالية',
+                  style: TextStyle(color: muted, fontSize: 12)),
+              const SizedBox(height: 20),
+              if (_ordersLoading)
+                const Padding(
+                    padding: EdgeInsets.all(40),
+                    child:
+                        Center(child: CircularProgressIndicator(color: orange)))
+              else if (_orders.isEmpty)
+                _empty(Icons.receipt_long_outlined, 'لسه ما عندك طلبات',
+                    'لما تطلب من أحد المطاعم، رح تلاقي تفاصيل طلبك هون.')
+              else
+                ..._orders.map((order) {
+                  final status = order['status']?.toString() ?? '';
+                  final color = status == 'DELIVERED'
+                      ? pine
+                      : (status == 'CANCELLED' || status == 'REJECTED'
+                          ? orange
+                          : const Color(0xFFB47A20));
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: line)),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Expanded(
+                                child: Text(
+                                    order['order_number']?.toString() ?? 'طلب',
+                                    style: const TextStyle(
+                                        color: ink,
+                                        fontWeight: FontWeight.w900))),
+                            Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                    color: color.withOpacity(.10),
+                                    borderRadius: BorderRadius.circular(30)),
+                                child: Text(_status(status),
+                                    style: TextStyle(
+                                        color: color,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800))),
+                          ]),
+                          const SizedBox(height: 13),
+                          Row(children: [
+                            const Icon(Icons.payments_outlined,
+                                size: 17, color: pine),
+                            const SizedBox(width: 6),
+                            const Text('المبلغ المطلوب',
+                                style: TextStyle(color: muted, fontSize: 11)),
+                            const Spacer(),
+                            Text(order['total_customer_due']?.toString() ?? '—',
+                                style: const TextStyle(
+                                    color: ink,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14)),
+                          ]),
+                        ]),
+                  );
+                }),
             ]),
-            const SizedBox(height: 13),
-            Row(children: [
-              const Icon(Icons.payments_outlined, size: 17, color: pine), const SizedBox(width: 6),
-              const Text('المبلغ المطلوب', style: TextStyle(color: muted, fontSize: 11)), const Spacer(),
-              Text(order['total_customer_due']?.toString() ?? '—', style: const TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 14)),
-            ]),
-          ]),
-        );
-      }),
-    ]),
-  );
+      );
 
-  Widget _accountPage() => ListView(padding: const EdgeInsets.fromLTRB(20, 25, 20, 30), children: [
-    const Text('حسابي', style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 18),
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
-      child: Row(children: [
-        Container(width: 52, height: 52, decoration: BoxDecoration(color: const Color(0xFFFFE9DF), borderRadius: BorderRadius.circular(17)),
-          child: const Icon(Icons.person_outline_rounded, color: orange, size: 28)),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('حساب الزبون', style: TextStyle(color: ink, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          Text(widget.session.email, style: const TextStyle(color: muted, fontSize: 11)),
-        ])),
-      ]),
-    ),
-    const SizedBox(height: 18),
-    ListTile(leading: const Icon(Icons.receipt_long_outlined, color: pine), title: const Text('طلباتي'), trailing: const Icon(Icons.chevron_left), onTap: () => _selectTab(1)),
-    const Divider(height: 1),
-    ListTile(leading: const Icon(Icons.storefront_outlined, color: pine), title: const Text('تصفح المطاعم'), trailing: const Icon(Icons.chevron_left), onTap: () => _selectTab(0)),
-    const SizedBox(height: 18),
-    OutlinedButton.icon(onPressed: widget.onLogout, icon: const Icon(Icons.logout_rounded), label: const Text('تسجيل الخروج'),
-      style: OutlinedButton.styleFrom(foregroundColor: orange, side: const BorderSide(color: Color(0xFFF2C8B8)), padding: const EdgeInsets.symmetric(vertical: 14))),
-  ]);
+  Widget _accountPage() =>
+      ListView(padding: const EdgeInsets.fromLTRB(20, 25, 20, 30), children: [
+        const Text('حسابي',
+            style: TextStyle(
+                color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: line)),
+          child: Row(children: [
+            Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                    color: const Color(0xFFFFE9DF),
+                    borderRadius: BorderRadius.circular(17)),
+                child: const Icon(Icons.person_outline_rounded,
+                    color: orange, size: 28)),
+            const SizedBox(width: 13),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  const Text('حساب الزبون',
+                      style:
+                          TextStyle(color: ink, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text(widget.session.email,
+                      style: const TextStyle(color: muted, fontSize: 11)),
+                ])),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        ListTile(
+            leading: const Icon(Icons.receipt_long_outlined, color: pine),
+            title: const Text('طلباتي'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => _selectTab(1)),
+        const Divider(height: 1),
+        ListTile(
+            leading: const Icon(Icons.storefront_outlined, color: pine),
+            title: const Text('تصفح المطاعم'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => _selectTab(0)),
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('تسجيل الخروج'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: orange,
+                side: const BorderSide(color: Color(0xFFF2C8B8)),
+                padding: const EdgeInsets.symmetric(vertical: 14))),
+      ]);
 
   Widget _empty(IconData icon, String title, String detail) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
-    child: Column(children: [
-      Container(width: 62, height: 62, decoration: BoxDecoration(color: const Color(0xFFFFEEE7), borderRadius: BorderRadius.circular(20)), child: Icon(icon, color: orange, size: 30)),
-      const SizedBox(height: 13),
-      Text(title, style: const TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 7),
-      Text(detail, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 11, height: 1.7)),
-    ]),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: line)),
+        child: Column(children: [
+          Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                  color: const Color(0xFFFFEEE7),
+                  borderRadius: BorderRadius.circular(20)),
+              child: Icon(icon, color: orange, size: 30)),
+          const SizedBox(height: 13),
+          Text(title,
+              style: const TextStyle(
+                  color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 7),
+          Text(detail,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, fontSize: 11, height: 1.7)),
+        ]),
+      );
 
   Widget _notice(String message) => Container(
-    margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(color: orange.withOpacity(.08), borderRadius: BorderRadius.circular(14)),
-    child: Text(message, style: const TextStyle(color: orange, fontSize: 11)),
-  );
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+            color: orange.withOpacity(.08),
+            borderRadius: BorderRadius.circular(14)),
+        child:
+            Text(message, style: const TextStyle(color: orange, fontSize: 11)),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final body = _tab == 0 ? _home() : (_tab == 1 ? _ordersPage() : _accountPage());
+    final body =
+        _tab == 0 ? _home() : (_tab == 1 ? _ordersPage() : _accountPage());
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(child: body),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab, onDestinationSelected: _selectTab, backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFFFE8DE), elevation: 8, height: 68,
+        selectedIndex: _tab,
+        onDestinationSelected: _selectTab,
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFFFE8DE),
+        elevation: 8,
+        height: 68,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'طلباتي'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'حسابي'),
+          NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'الرئيسية'),
+          NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long_rounded),
+              label: 'طلباتي'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'حسابي'),
         ],
       ),
     );

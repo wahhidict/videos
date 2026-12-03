@@ -37,7 +37,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       widget.session.roles.contains('ADMIN') ||
       widget.session.roles.contains('SUPER_ADMIN');
   bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
-  bool get _isCustomerOnly => _isCustomer && !_isDriver && !_isRestaurant && !_isAdmin;
+  bool get _isCustomerOnly =>
+      _isCustomer && !_isDriver && !_isRestaurant && !_isAdmin;
 
   String get _roleLabel {
     if (_isAdmin) return 'الإدارة';
@@ -585,7 +586,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isCustomerOnly) {
-      return CustomerHomeScreen(api: widget.api, session: widget.session, onLogout: widget.onLogout);
+      return CustomerHomeScreen(
+          api: widget.api, session: widget.session, onLogout: widget.onLogout);
     }
     return Scaffold(
       appBar: AppBar(

@@ -7,9 +7,10 @@ class WaselLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: size, height: size,
-    child: CustomPaint(painter: _WaselMarkPainter()),
-  );
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _WaselMarkPainter()),
+      );
 }
 
 class _WaselMarkPainter extends CustomPainter {
@@ -19,8 +20,12 @@ class _WaselMarkPainter extends CustomPainter {
     final sy = size.height / 100;
     canvas.save();
     canvas.scale(sx, sy);
-    final orange = Paint()..color = const Color(0xFFF1592A)..style = PaintingStyle.fill;
-    final white = Paint()..color = Colors.white..style = PaintingStyle.fill;
+    final orange = Paint()
+      ..color = const Color(0xFFF1592A)
+      ..style = PaintingStyle.fill;
+    final white = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
 
     final pin = Path()
       ..moveTo(55, 2)
@@ -31,7 +36,10 @@ class _WaselMarkPainter extends CustomPainter {
       ..close();
     canvas.drawPath(pin, orange);
 
-    final streak = Paint()..color = const Color(0xFFF1592A)..strokeWidth = 6..strokeCap = StrokeCap.round;
+    final streak = Paint()
+      ..color = const Color(0xFFF1592A)
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
     canvas.drawLine(const Offset(2, 22), const Offset(18, 22), streak);
     canvas.drawLine(const Offset(0, 38), const Offset(13, 38), streak);
     canvas.drawLine(const Offset(5, 54), const Offset(18, 54), streak);
