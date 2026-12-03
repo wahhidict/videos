@@ -23,6 +23,10 @@ class WaselLocationPicker extends StatefulWidget {
 
 class _WaselLocationPickerState extends State<WaselLocationPicker> {
   static const LatLng damascus = LatLng(33.5138, 36.2765);
+  static const String _tileUrl = String.fromEnvironment(
+    'MAP_TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
   final MapController _mapController = MapController();
   LatLng? _center;
   bool _locating = false;
@@ -31,9 +35,17 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
   @override
   void initState() {
     super.initState();
-    _center = widget.initialLatitude != null && widget.initialLongitude != null
-        ? LatLng(widget.initialLatitude!, widget.initialLongitude!)
-        : damascus;
+    final lat = widget.initialLatitude;
+    final lng = widget.initialLongitude;
+    final hasValidInitialPoint = lat != null &&
+        lng != null &&
+        lat.isFinite &&
+        lng.isFinite &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180;
+    _center = hasValidInitialPoint ? LatLng(lat, lng) : damascus;
   }
 
   Future<void> _useCurrentLocation() async {
@@ -43,13 +55,16 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
     });
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
       if (!enabled) {
         setState(() => _message = 'فعّل خدمة الموقع GPS ثم حاول مجدداً.');
         return;
       }
       var permission = await Geolocator.checkPermission();
+      if (!mounted) return;
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
+        if (!mounted) return;
       }
       if (permission == LocationPermission.denied) {
         setState(() => _message =
@@ -62,10 +77,12 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         return;
       }
       final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
       final point = LatLng(position.latitude, position.longitude);
       _mapController.move(point, 16);
       setState(() => _center = point);
     } catch (_) {
+      if (!mounted) return;
       setState(
           () => _message = 'تعذر تحديد موقعك الحالي. حرّك الخريطة يدوياً.');
     } finally {
@@ -88,13 +105,20 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                 initialCenter: _center ?? damascus,
                 initialZoom: widget.initialLatitude == null ? 11.5 : 15,
                 onPositionChanged: (camera, hasGesture) {
-                  if (hasGesture) setState(() => _center = camera.center);
+                  if (hasGesture && mounted) {
+                    setState(() => _center = camera.center);
+                  }
                 },
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.wasel.delivery',
+                  urlTemplate: _tileUrl,
+                  userAgentPackageName: 'com.wasel.platform.wasel_mobile',
+                ),
+                const RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution('© OpenStreetMap contributors'),
+                  ],
                 ),
               ],
             ),
