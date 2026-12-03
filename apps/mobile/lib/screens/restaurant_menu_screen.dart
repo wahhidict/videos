@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
+import '../widgets/wasel_location_picker.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   const RestaurantMenuScreen(
@@ -599,32 +601,30 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                               ? 'رقم الهاتف مطلوب'
                               : null,
                     ),
-                    TextFormField(
-                      controller: _lat,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true, signed: true),
-                      decoration:
-                          const InputDecoration(labelText: 'خط العرض Latitude'),
-                      validator: (value) {
-                        final number = double.tryParse(value ?? '');
-                        return number == null || number < -90 || number > 90
-                            ? 'أدخل خط عرض صحيحاً'
-                            : null;
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final point = await Navigator.of(dialogContext).push<LatLng>(
+                          MaterialPageRoute(
+                            builder: (_) => WaselLocationPicker(
+                              initialLatitude: double.tryParse(_lat.text),
+                              initialLongitude: double.tryParse(_lng.text),
+                              title: 'موقع استلام الطلب',
+                            ),
+                          ),
+                        );
+                        if (point != null) {
+                          _lat.text = point.latitude.toStringAsFixed(7);
+                          _lng.text = point.longitude.toStringAsFixed(7);
+                        }
                       },
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('اختر موقع التسليم على الخريطة'),
                     ),
-                    TextFormField(
-                      controller: _lng,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true, signed: true),
-                      decoration: const InputDecoration(
-                          labelText: 'خط الطول Longitude'),
-                      validator: (value) {
-                        final number = double.tryParse(value ?? '');
-                        return number == null || number < -180 || number > 180
-                            ? 'أدخل خط طول صحيحاً'
-                            : null;
-                      },
-                    ),
+                    if (_lat.text.isNotEmpty && _lng.text.isNotEmpty)
+                      Text('تم تحديد الموقع: ${_lat.text}, ${_lng.text}'),
+                    if (_lat.text.isEmpty || _lng.text.isEmpty)
+                      const Text('يجب تحديد موقع التسليم على الخريطة قبل إرسال الطلب.',
+                          style: TextStyle(color: Colors.red)),
                     TextFormField(
                       controller: _notes,
                       decoration: const InputDecoration(
