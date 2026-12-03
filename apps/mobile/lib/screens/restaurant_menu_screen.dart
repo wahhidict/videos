@@ -347,7 +347,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
               const SizedBox(height: 14),
               Row(children: [
                 const Expanded(child: Text('المجموع', style: TextStyle(color: Color(0xFF827A72), fontSize: 12))),
-                Text(_foodTotal.toStringAsFixed(0) + ' ل.س', style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 18, fontWeight: FontWeight.w900)),
+                Text(_foodTotal + ' ل.س', style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 18, fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 13),
               FilledButton(onPressed: _itemCount == 0 ? null : () {
@@ -575,7 +575,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
             Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_itemCount.toString() + ' أصناف في السلة', style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
               const SizedBox(height: 3),
-              Text(_foodTotal.toStringAsFixed(0) + ' ل.س', style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 17, fontWeight: FontWeight.w900)),
+              Text(_foodTotal + ' ل.س', style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 17, fontWeight: FontWeight.w900)),
             ])),
             FilledButton.icon(
               onPressed: _submitting ? null : _showCart,

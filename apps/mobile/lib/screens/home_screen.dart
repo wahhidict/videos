@@ -608,13 +608,55 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                    child: Icon(Icons.account_circle_outlined)),
-                title: Text(widget.session.email),
-                subtitle: Text('نوع الحساب: $_roleLabel'),
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: _isDriver
+                      ? const [Color(0xFF145C4C), Color(0xFF0F493B)]
+                      : const [Color(0xFFF1592A), Color(0xFFE84824)],
+                ),
+                borderRadius: BorderRadius.circular(22),
               ),
+              child: Row(children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.16),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    _isDriver ? Icons.delivery_dining_rounded
+                        : _isRestaurant ? Icons.storefront_rounded
+                        : Icons.dashboard_rounded,
+                    color: Colors.white,
+                    size: 29,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isDriver ? 'لوحة السائق'
+                          : _isRestaurant ? 'إدارة مطعمك على واصل'
+                          : 'لوحة متابعة واصل',
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(widget.session.email,
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                    const SizedBox(height: 3),
+                    Text('نوع الحساب: $_roleLabel',
+                      style: const TextStyle(color: Colors.white, fontSize: 10)),
+                  ],
+                )),
+              ]),
             ),
             if (_isDriver && _walletData != null) ...[
               Card(

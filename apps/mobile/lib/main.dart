@@ -58,6 +58,20 @@ class _WaselAppState extends State<WaselApp> {
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFEEE5DC)),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFEEE5DC), thickness: 1),
+        listTileTheme: const ListTileThemeData(
+          iconColor: Color(0xFF145C4C),
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+        ),
         appBarTheme: const AppBarTheme(
             backgroundColor: Color(0xFFFFF9F3),
             foregroundColor: Color(0xFF1F1C18),
