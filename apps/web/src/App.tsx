@@ -3,7 +3,7 @@ import { AuthSession, waselApi } from './api/client';
 import { AdminDashboard } from './AdminDashboard';
 
 export function App() {
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(() => waselApi.getSession());
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'BOOTSTRAP'>('LOGIN');
   const [error, setError] = useState<string | null>(null);
   const [healthText, setHealthText] = useState<string>('جاري فحص اتصال الخادم...');
@@ -86,6 +86,24 @@ export function App() {
       setError(e.message);
     }
   }
+
+  useEffect(() => {
+    const activeSession = waselApi.getSession();
+    if (activeSession) {
+      void loadPortalData(activeSession);
+    }
+
+    const handleExpiredSession = () => {
+      setSession(null);
+      setOrders([]);
+      setDriverData(null);
+      setAdminKpis(null);
+    };
+    window.addEventListener('wasel:session-expired', handleExpiredSession);
+    return () => {
+      window.removeEventListener('wasel:session-expired', handleExpiredSession);
+    };
+  }, []);
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
