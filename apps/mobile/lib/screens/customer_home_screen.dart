@@ -415,15 +415,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _availableCities.map((city) => ChoiceChip(
-                  label: Text(city),
-                  selected: _selectedCity == city,
-                  onSelected: (_) => setState(() {
-                    _selectedCity = city;
-                    _openOnly = false;
-                  }),
-                  selectedColor: const Color(0xFFFFE8DE),
-                )).toList(),
+                children: _availableCities
+                    .map((city) => ChoiceChip(
+                          label: Text(city),
+                          selected: _selectedCity == city,
+                          onSelected: (_) => setState(() {
+                            _selectedCity = city;
+                            _openOnly = false;
+                          }),
+                          selectedColor: const Color(0xFFFFE8DE),
+                        ))
+                    .toList(),
               ),
             ),
             Padding(

@@ -543,9 +543,15 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                               MaterialPageRoute(
                                 builder: (_) => WaselLocationPicker(
                                   initialLatitude: _restaurantLat ??
-                                       double.tryParse(_selectedZone?['center_lat']?.toString() ?? ''),
+                                      double.tryParse(
+                                          _selectedZone?['center_lat']
+                                                  ?.toString() ??
+                                              ''),
                                   initialLongitude: _restaurantLng ??
-                                       double.tryParse(_selectedZone?['center_lng']?.toString() ?? ''),
+                                      double.tryParse(
+                                          _selectedZone?['center_lng']
+                                                  ?.toString() ??
+                                              ''),
                                   title: 'تحديد موقع المطعم',
                                 ),
                               ),
