@@ -21,11 +21,53 @@ const API_BASE = API_ENV?.VITE_API_BASE_URL || (API_ENV?.PROD
   : '/api/v1');
 
 class WaselApiClient {
-  private session: AuthSession | null = null;
+  private static readonly SESSION_STORAGE_KEY = 'wasel.auth.session.v1';
+  private session: AuthSession | null = this.readStoredSession();
   private refreshInFlight: Promise<AuthSession | null> | null = null;
+
+  private readStoredSession(): AuthSession | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const stored = window.localStorage.getItem(WaselApiClient.SESSION_STORAGE_KEY);
+      if (!stored) return null;
+      const parsed = JSON.parse(stored) as Partial<AuthSession>;
+      if (
+        typeof parsed.accessToken !== 'string' ||
+        typeof parsed.refreshToken !== 'string' ||
+        typeof parsed.userId !== 'string' ||
+        typeof parsed.email !== 'string' ||
+        !Array.isArray(parsed.roles)
+      ) {
+        window.localStorage.removeItem(WaselApiClient.SESSION_STORAGE_KEY);
+        return null;
+      }
+      return parsed as AuthSession;
+    } catch {
+      return null;
+    }
+  }
 
   setSession(session: AuthSession | null) {
     this.session = session;
+    if (typeof window === 'undefined') return;
+    try {
+      if (session) {
+        window.localStorage.setItem(
+          WaselApiClient.SESSION_STORAGE_KEY,
+          JSON.stringify(session),
+        );
+      } else {
+        window.localStorage.removeItem(WaselApiClient.SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Continue in memory if browser storage is disabled or full.
+    }
+  }
+
+  private notifySessionExpired() {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('wasel:session-expired'));
+    }
   }
 
   getSession(): AuthSession | null {
@@ -45,22 +87,24 @@ class WaselApiClient {
           body: JSON.stringify({ refreshToken: currentSession.refreshToken }),
         });
         if (!response.ok) {
-          if (this.session?.refreshToken === currentSession.refreshToken) {
-            this.session = null;
+          if (
+            (response.status === 401 || response.status === 403) &&
+            this.session?.refreshToken === currentSession.refreshToken
+          ) {
+            this.setSession(null);
+            this.notifySessionExpired();
           }
           return null;
         }
         const nextSession = (await response.json()) as AuthSession;
         // Do not overwrite a newer login/session established while refresh was in flight.
         if (this.session?.refreshToken === currentSession.refreshToken) {
-          this.session = nextSession;
+          this.setSession(nextSession);
           return nextSession;
         }
         return this.session;
       } catch {
-        if (this.session?.refreshToken === currentSession.refreshToken) {
-          this.session = null;
-        }
+        // Network failures are temporary; retain the saved refresh token for the next request.
         return null;
       } finally {
         this.refreshInFlight = null;
@@ -108,7 +152,7 @@ class WaselApiClient {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    this.session = data;
+    this.setSession(data);
     return data;
   }
 
@@ -123,7 +167,7 @@ class WaselApiClient {
       method: 'POST',
       body: JSON.stringify(input),
     });
-    this.session = data;
+    this.setSession(data);
     return data;
   }
 
@@ -138,7 +182,7 @@ class WaselApiClient {
       headers: { 'x-bootstrap-admin-secret': bootstrapSecret },
       body: JSON.stringify(input),
     });
-    this.session = data;
+    this.setSession(data);
     return data;
   }
 
