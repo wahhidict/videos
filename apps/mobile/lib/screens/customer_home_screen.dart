@@ -36,6 +36,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _ordersLoading = false;
   bool _openOnly = false;
   String _query = '';
+  String _selectedCity = 'دمشق';
   String? _error;
 
   @override
@@ -50,9 +51,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     super.dispose();
   }
 
+  List<String> get _availableCities {
+    final cities = <String>{'دمشق'};
+    for (final restaurant in _restaurants) {
+      final city = restaurant['city_name']?.toString().trim();
+      if (city != null && city.isNotEmpty) cities.add(city);
+    }
+    return cities.toList()
+      ..sort((a, b) {
+        if (a == 'دمشق') return -1;
+        if (b == 'دمشق') return 1;
+        return a.compareTo(b);
+      });
+  }
+
   List<Map<String, dynamic>> get _visibleRestaurants {
     final q = _query.trim().toLowerCase();
     return _restaurants.where((r) {
+      final city = r['city_name']?.toString().trim();
+      if ((city == null || city.isEmpty ? 'دمشق' : city) != _selectedCity) {
+        return false;
+      }
       if (_openOnly && r['is_temporarily_closed'] == true) return false;
       if (q.isEmpty) return true;
       final fields = [
@@ -144,19 +163,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: const WaselLogoMark(),
           ),
           const SizedBox(width: 11),
-          const Expanded(
+          Expanded(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Text('واصل | WASEL',
+                const Text('واصل | WASEL',
                     style: TextStyle(
                         color: ink, fontSize: 17, fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Row(children: [
-                  Icon(Icons.location_on_rounded, color: pine, size: 14),
-                  SizedBox(width: 3),
-                  Text('التوصيل إلى النبك، سوريا',
-                      style: TextStyle(color: muted, fontSize: 11)),
+                  const Icon(Icons.location_on_rounded, color: pine, size: 14),
+                  const SizedBox(width: 3),
+                  Text('التوصيل إلى $_selectedCity، سوريا',
+                      style: const TextStyle(color: muted, fontSize: 11)),
                 ]),
               ])),
           IconButton(
@@ -376,15 +395,31 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             _searchBox(),
             _hero(),
             Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _availableCities.map((city) => ChoiceChip(
+                  label: Text(city),
+                  selected: _selectedCity == city,
+                  onSelected: (_) => setState(() {
+                    _selectedCity = city;
+                    _openOnly = false;
+                  }),
+                  selectedColor: const Color(0xFFFFE8DE),
+                )).toList(),
+              ),
+            ),
+            Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: Row(children: [
-                  const Expanded(
-                      child: Text('مطاعم النبك',
-                          style: TextStyle(
+                  Expanded(
+                      child: Text('مطاعم $_selectedCity',
+                          style: const TextStyle(
                               color: ink,
                               fontSize: 18,
                               fontWeight: FontWeight.w900))),
-                  Text('${_restaurants.length} مطاعم',
+                  Text('${rows.length} مطاعم',
                       style: const TextStyle(color: muted, fontSize: 11)),
                 ])),
             Padding(
@@ -420,10 +455,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         : Icons.search_off_rounded,
                     _restaurants.isEmpty
                         ? 'ما في مطاعم نشطة حالياً'
-                        : 'ما لقينا نتيجة للبحث',
+                        : (_query.trim().isEmpty
+                            ? 'ما في مطاعم في $_selectedCity حالياً'
+                            : 'ما لقينا نتيجة للبحث'),
                     _restaurants.isEmpty
                         ? 'أول ما تنضم المطاعم وتبدأ استقبال الطلبات رح تظهر هون.'
-                        : 'جرّب اسم مطعم آخر أو اعرض كل المطاعم.',
+                        : (_query.trim().isEmpty
+                            ? 'اختر مدينة أخرى أو ارجع لاحقاً عند انضمام مطاعم جديدة.'
+                            : 'جرّب اسم مطعم آخر أو امسح البحث.'),
                   ))
             else
               Padding(
