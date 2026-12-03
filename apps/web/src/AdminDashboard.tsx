@@ -138,7 +138,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   const [settlementNotes, setSettlementNotes] = useState<Record<string, string>>({});
   const [orderDrivers, setOrderDrivers] = useState<Record<string, string>>({});
   const [zoneForm, setZoneForm] = useState({
-    cityName: 'النبك', nameAr: '', baseDeliveryFee: '', centerLat: '', centerLng: '', coveragePolygonGeoJson: '',
+    cityName: 'دمشق', nameAr: '', baseDeliveryFee: '', centerLat: '', centerLng: '', coveragePolygonGeoJson: '',
   });
 
   const currentPage = navigation.find((item) => item.key === view) || navigation[0];
