@@ -23,6 +23,26 @@ class MemorySessionStore implements WaselSessionStore {
   }
 }
 
+class FlakyReadSessionStore extends MemorySessionStore {
+  bool failNextRead = true;
+  bool deleteCalled = false;
+
+  @override
+  Future<String?> read(String key) async {
+    if (failNextRead) {
+      failNextRead = false;
+      throw const FileSystemException('temporary secure storage failure');
+    }
+    return super.read(key);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    deleteCalled = true;
+    await super.delete(key);
+  }
+}
+
 Map<String, dynamic> sessionJson({
   String access = 'access-1',
   String refresh = 'refresh-1',
@@ -37,6 +57,26 @@ Map<String, dynamic> sessionJson({
 
 void main() {
   const storageKey = 'wasel.auth.session.v1';
+
+  test('preserves stored credentials after a transient secure-storage read failure', () async {
+    final store = FlakyReadSessionStore()
+      ..values[storageKey] = jsonEncode(sessionJson());
+    final client = MockClient((request) async {
+      expect(request.url.path, endsWith('/auth/me'));
+      return http.Response('{}', 200);
+    });
+    final api = WaselApi(httpClient: client, sessionStore: store);
+
+    await api.restoreSession();
+    expect(api.session, isNull);
+    expect(store.deleteCalled, isFalse);
+    expect(store.values, contains(storageKey));
+
+    await api.restoreSession();
+    expect(api.session?.userId, 'user-1');
+    expect(store.deleteCalled, isFalse);
+    expect(store.values, contains(storageKey));
+  });
 
   test('restores a saved session after creating a new API instance', () async {
     final store = MemorySessionStore()
