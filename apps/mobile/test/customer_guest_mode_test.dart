@@ -70,6 +70,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
+    await tester.drag(
+      find.byType(ListView).first,
+      const Offset(0, -700),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('مطعم التجربة'), findsOneWidget);
     expect(find.text('4.8'), findsOneWidget);
     expect(protectedRequests, 0);
