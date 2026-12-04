@@ -66,13 +66,15 @@ export class OrdersService {
         throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
       }
       const hours = restaurant.working_hours_json;
-      if (restaurantHours.hasValidWorkingHours(hours)) {
+      if (hours && restaurantHours.hasValidWorkingHours(hours)) {
+        const opensAt = String(hours.open);
+        const closesAt = String(hours.close);
         const localTime = await client.query<{ local_time: string }>(
           `SELECT TO_CHAR(NOW() AT TIME ZONE 'Asia/Damascus', 'HH24:MI') AS local_time`,
         );
         const now = localTime.rows[0].local_time;
-        if (!restaurantHours.isWithinWorkingHours(now, hours.open, hours.close)) {
-          throw new BadRequestException(`المطعم مغلق حالياً. ساعات العمل من ${hours.open} إلى ${hours.close}.`);
+        if (!restaurantHours.isWithinWorkingHours(now, opensAt, closesAt)) {
+          throw new BadRequestException(`المطعم مغلق حالياً. ساعات العمل من ${opensAt} إلى ${closesAt}.`);
         }
       }
       if (restaurant.zone_id !== input.zoneId) {
