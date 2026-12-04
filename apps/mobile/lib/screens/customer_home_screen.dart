@@ -389,7 +389,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           'الحد الأدنى ${_amount(r['min_order_amount']).toStringAsFixed(0)} ل.س',
                           muted,
                         ),
-                        _infoPill(Icons.restaurant_menu_rounded, 'عرض القائمة', orange),
+                        _infoPill(Icons.restaurant_menu_rounded, 'عرض القائمة',
+                            orange),
                       ],
                     ),
                   ]),
@@ -400,8 +401,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  Widget _infoPill(IconData icon, String label, Color color) =>
-      Container(
+  Widget _infoPill(IconData icon, String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
           color: color.withOpacity(.08),
@@ -410,7 +410,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+          Text(label,
+              style: TextStyle(
+                  color: color, fontSize: 10, fontWeight: FontWeight.w700)),
         ]),
       );
 
@@ -420,8 +422,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         onSelected: (value) => setState(() => _sortMode = value),
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'recommended', child: Text('الترتيب الافتراضي')),
-          PopupMenuItem(value: 'delivery_fee', child: Text('الأقل بأجرة التوصيل')),
-          PopupMenuItem(value: 'minimum_order', child: Text('الأقل بالحد الأدنى')),
+          PopupMenuItem(
+              value: 'delivery_fee', child: Text('الأقل بأجرة التوصيل')),
+          PopupMenuItem(
+              value: 'minimum_order', child: Text('الأقل بالحد الأدنى')),
         ],
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
@@ -433,7 +437,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.swap_vert_rounded, size: 17, color: pine),
             SizedBox(width: 5),
-            Text('ترتيب', style: TextStyle(color: ink, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text('ترتيب',
+                style: TextStyle(
+                    color: ink, fontSize: 11, fontWeight: FontWeight.w700)),
           ]),
         ),
       );
