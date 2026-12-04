@@ -48,12 +48,13 @@ export class OrdersService {
         id: string;
         status: string;
         is_temporarily_closed: boolean;
+        working_hours_json: { open?: string; close?: string } | null;
         min_order_amount: string;
         delivery_fee: string;
         delivery_fee_paid_by: 'CUSTOMER' | 'RESTAURANT';
         zone_id: string;
       }>(
-        `SELECT id, status, is_temporarily_closed, min_order_amount, delivery_fee, delivery_fee_paid_by, zone_id
+        `SELECT id, status, is_temporarily_closed, working_hours_json, min_order_amount, delivery_fee, delivery_fee_paid_by, zone_id
            FROM restaurants
           WHERE id = $1 FOR SHARE`,
         [input.restaurantId],
@@ -62,6 +63,16 @@ export class OrdersService {
       if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
       if (restaurant.status !== 'ACTIVE' || restaurant.is_temporarily_closed) {
         throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
+      }
+      const hours = restaurant.working_hours_json;
+      if (hours?.open && hours?.close && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(hours.open) && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(hours.close)) {
+        const localTime = await client.query<{ local_time: string }>(
+          `SELECT TO_CHAR(NOW() AT TIME ZONE 'Asia/Damascus', 'HH24:MI') AS local_time`,
+        );
+        const now = localTime.rows[0].local_time;
+        if (now < hours.open || now >= hours.close) {
+          throw new BadRequestException(`المطعم مغلق حالياً. ساعات العمل من ${hours.open} إلى ${hours.close}.`);
+        }
       }
       if (restaurant.zone_id !== input.zoneId) {
         throw new BadRequestException('منطقة الطلب لا تطابق منطقة خدمة المطعم.');
