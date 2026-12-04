@@ -21,7 +21,7 @@ class WaselApp extends StatefulWidget {
 }
 
 class _WaselAppState extends State<WaselApp> {
-  final WaselApi _api = WaselApi();
+  late final WaselApi _api = WaselApi(onSessionExpired: _onSessionExpired);
   AuthSession? _session;
   bool _restoringSession = true;
 
@@ -38,6 +38,11 @@ class _WaselAppState extends State<WaselApp> {
       _session = _api.session;
       _restoringSession = false;
     });
+  }
+
+  void _onSessionExpired() {
+    if (!mounted || _session == null) return;
+    setState(() => _session = null);
   }
 
   void _onAuthenticated(AuthSession session) {
