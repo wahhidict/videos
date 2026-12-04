@@ -134,7 +134,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         color: const Color(0xFFFFE9DF),
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const WaselLogoMark(size: 60),
+                      child: const WaselLogoMark(size: 82),
                     ),
                     const SizedBox(height: 22),
                     Text(
