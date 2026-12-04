@@ -289,3 +289,20 @@ test('JWT guard treats missing server configuration as 500, not an invalid user 
     /if \(!secret\)\s*\{\s*throw new UnauthorizedException/,
   );
 });
+
+
+test('expired driver-offer cleanup is limited to the polling driver, not customer or restaurant polling', () => {
+  const orderSource = readFileSync(
+    new URL('../backend/src/modules/orders/orders.service.ts', import.meta.url),
+    'utf8',
+  );
+  const methodStart = orderSource.indexOf('async listOrdersForPrincipal(');
+  const methodEnd = orderSource.indexOf('async transitionStatus(', methodStart);
+  assert.notEqual(methodStart, -1);
+  assert.notEqual(methodEnd, -1);
+  const method = orderSource.slice(methodStart, methodEnd);
+  assert.match(method, /if \(principal\.roles\.includes\('DRIVER'\)\)/);
+  assert.match(method, /AND o\.driver_id = \$1/);
+  assert.match(method, /\[principal\.userId\]/);
+  assert.doesNotMatch(method, /WHERE o\.status = 'DRIVER_ASSIGNED'\s+AND d\.accepted_at/);
+});
