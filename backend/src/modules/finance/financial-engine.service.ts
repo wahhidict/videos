@@ -282,9 +282,32 @@ export class FinancialEngineService {
         restaurant_id: string | null;
         entry_type: string;
         amount: string;
-      }>('SELECT * FROM financial_ledger WHERE id = $1', [params.originalLedgerId]);
+        status: string;
+        reversal_of_ledger_id: string | null;
+      }>(
+        `SELECT id, order_id, driver_id, restaurant_id, entry_type, amount,
+                status, reversal_of_ledger_id
+           FROM financial_ledger
+          WHERE id = $1
+          FOR UPDATE`,
+        [params.originalLedgerId],
+      );
       const orig = origRes.rows[0];
       if (!orig) throw new BadRequestException('سجل الدفتر الأصلي غير موجود.');
+      if (orig.status === 'REVERSAL' || orig.reversal_of_ledger_id !== null) {
+        throw new BadRequestException('لا يمكن إنشاء قيد عكسي لقيد عكسي.');
+      }
+
+      const existingReversal = await client.query<{ id: string }>(
+        `SELECT id
+           FROM financial_ledger
+          WHERE reversal_of_ledger_id = $1
+          LIMIT 1`,
+        [orig.id],
+      );
+      if (existingReversal.rows[0]) {
+        throw new BadRequestException('تم عكس هذا القيد مسبقاً.');
+      }
 
       const negated = sharedEngine.fromMinorUnits(-sharedEngine.toMinorUnits(orig.amount));
       const revRes = await client.query<{ id: string }>(
