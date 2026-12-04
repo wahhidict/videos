@@ -361,6 +361,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       </section>
       {restaurantDetails && <section className="wa-panel wa-restaurant-preview">
         <div className="wa-panel-head"><div><h3>معاينة المطعم: {showValue(restaurantDetails.restaurant?.name_ar)}</h3><p>تفاصيل الحساب والقائمة وسجل الطلبات.</p></div><button className="wa-button" onClick={() => setRestaurantDetails(null)}>إغلاق المعاينة</button></div>
+        {restaurantDetails.restaurant?.cover_image_url && <img className="wa-restaurant-preview-cover" src={restaurantDetails.restaurant.cover_image_url} alt="" />}
         <div className="wa-facts">
           <span>المالك: <b>{showValue(restaurantDetails.restaurant?.owner_name)}</b></span>
           <span>الهاتف: <b>{showValue(restaurantDetails.restaurant?.owner_phone)}</b></span>
@@ -374,8 +375,11 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         <h4>الأقسام والأصناف</h4>
         {(restaurantDetails.categories || []).map((category: Row) => <div className="wa-preview-category" key={category.id}><b>{showValue(category.name_ar)}</b>
           {(restaurantDetails.products || []).filter((product: Row) => product.category_id === category.id).map((product: Row) => <div className="wa-preview-product" key={product.id}>
-            <span>{showValue(product.name_ar)} · {showValue(product.price)}</span>
-            <small>{product.is_available ? 'متاح' : 'غير متاح'} {product.images?.length ? '· ' + product.images.length + ' صورة' : '· بلا صورة'}</small>
+            <div className="wa-preview-product-main">
+              <b>{showValue(product.name_ar)} · {showValue(product.price)}</b>
+              <small>{product.is_available ? 'متاح' : 'غير متاح'}</small>
+              <div className="wa-preview-images">{(product.images || []).map((image: Row) => <img key={image.id} src={image.image_url} alt={product.name_ar} />)}</div>
+            </div>
           </div>)}
         </div>)}
       </section>}
