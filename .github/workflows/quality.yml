@@ -78,5 +78,11 @@ jobs:
       - name: Install workspaces
         run: npm install --no-audit --no-fund
 
+      - name: Build NestJS API for end-to-end tests
+        run: npm run build:api
+
       - name: Run migrations and PostGIS integration tests
         run: npm run test:db
+
+      - name: Run customer, restaurant, driver and admin API scenarios
+        run: npm run test:api-e2e
