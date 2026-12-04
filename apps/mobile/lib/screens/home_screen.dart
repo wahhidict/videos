@@ -520,45 +520,88 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
   }
 
+  Widget _moneyRow(String label, dynamic amount) => Row(children: [
+    Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF827A72), fontSize: 10))),
+    Text(formatSyp(amount), style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 10, fontWeight: FontWeight.w800)),
+  ]);
+
   Widget _orderCard(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '—';
     final paidByRestaurant = order['delivery_fee_paid_by'] == 'RESTAURANT';
     final commissionPending = order['is_delivery_completed'] == true &&
         order['is_commission_deducted'] != true;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    order['order_number']?.toString() ?? 'طلب',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Chip(label: Text(_statusLabel(status))),
-              ],
-            ),
-            Text('قيمة الطعام: ' + formatSyp(order['food_amount_f'])),
-            Text('أجرة التوصيل: ' + formatSyp(order['delivery_fee_d'])),
-            Text('المبلغ المطلوب من الزبون: ' +
-                formatSyp(order['total_customer_due'])),
-            Text(paidByRestaurant
-                ? 'أجرة التوصيل على المطعم — مستحق للسائق'
-                : 'أجرة التوصيل على الزبون'),
-            if (commissionPending)
-              const Text(
-                'العمولة معلّقة حتى تضبط الإدارة النسبة؛ لم يسجل خصم.',
-                style: TextStyle(color: Colors.deepOrange),
-              ),
-            const SizedBox(height: 8),
-            _orderActions(order),
-          ],
-        ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: const Color(0xFFEEE5DC)),
+        boxShadow: [BoxShadow(color: const Color(0xFF1F1C18).withOpacity(.03),
+          blurRadius: 16, offset: const Offset(0, 5))],
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 38, height: 38,
+            decoration: BoxDecoration(color: const Color(0xFFEAF3EF),
+              borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF145C4C), size: 19)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('طلب ${order['order_number']?.toString() ?? 'واصل'}',
+              style: const TextStyle(color: Color(0xFF1F1C18), fontSize: 13, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            Text('تفاصيل العملية المالية والتوصيل',
+              style: const TextStyle(color: Color(0xFF827A72), fontSize: 9)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: status == 'DELIVERED' ? const Color(0xFFEAF3EF)
+                : status == 'CANCELLED' ? const Color(0xFFFFEEE7) : const Color(0xFFFFF5E4),
+              borderRadius: BorderRadius.circular(30)),
+            child: Text(_statusLabel(status), style: TextStyle(
+              color: status == 'DELIVERED' ? const Color(0xFF145C4C)
+                : status == 'CANCELLED' ? const Color(0xFFC9431F) : const Color(0xFF9B6B19),
+              fontSize: 9, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 15),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFF9F3),
+            borderRadius: BorderRadius.circular(14)),
+          child: Column(children: [
+            _moneyRow('قيمة الطعام', order['food_amount_f']),
+            const SizedBox(height: 8),
+            _moneyRow('أجرة التوصيل', order['delivery_fee_d']),
+            const Divider(height: 18),
+            Row(children: [
+              const Expanded(child: Text('المبلغ المطلوب من الزبون',
+                style: TextStyle(color: Color(0xFF1F1C18), fontSize: 11, fontWeight: FontWeight.w900))),
+              Text(formatSyp(order['total_customer_due']),
+                style: const TextStyle(color: Color(0xFF145C4C), fontSize: 15, fontWeight: FontWeight.w900)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 9),
+        Row(children: [
+          Icon(paidByRestaurant ? Icons.storefront_outlined : Icons.person_outline_rounded,
+            color: const Color(0xFF827A72), size: 14),
+          const SizedBox(width: 5),
+          Expanded(child: Text(paidByRestaurant
+            ? 'أجرة التوصيل على المطعم — مستحق للسائق'
+            : 'أجرة التوصيل على الزبون',
+            style: const TextStyle(color: Color(0xFF827A72), fontSize: 9))),
+        ]),
+        if (commissionPending) ...[
+          const SizedBox(height: 9),
+          const Text('العمولة معلّقة حتى تضبط الإدارة النسبة؛ لم يسجل خصم.',
+            style: TextStyle(color: Color(0xFFC9431F), fontSize: 10)),
+        ],
+        const SizedBox(height: 12),
+        _orderActions(order),
+      ]),
     );
   }
 
@@ -590,8 +633,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           api: widget.api, session: widget.session, onLogout: widget.onLogout);
     }
     return Scaffold(
+      backgroundColor: const Color(0xFFFFF9F3),
       appBar: AppBar(
-        title: const Text('واصل | WASEL'),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: const Color(0xFFFFF9F3),
+        title: const Text('واصل | WASEL',
+          style: TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900)),
         actions: [
           IconButton(
               onPressed: _load,
@@ -606,11 +654,11 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
           children: [
             Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.all(18),
+              margin: const EdgeInsets.only(bottom: 17),
+              padding: const EdgeInsets.all(21),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
@@ -619,7 +667,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                       ? const [Color(0xFF145C4C), Color(0xFF0F493B)]
                       : const [Color(0xFFF1592A), Color(0xFFE84824)],
                 ),
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [BoxShadow(color: (_isDriver ? const Color(0xFF145C4C) : const Color(0xFFC9431F)).withOpacity(.16),
+                  blurRadius: 20, offset: const Offset(0, 8))],
               ),
               child: Row(children: [
                 Container(
@@ -659,12 +709,15 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     Text(widget.session.email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 10)),
-                    const SizedBox(height: 3),
-                    Text('نوع الحساب: $_roleLabel',
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 10)),
+                        style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.white.withOpacity(.13),
+                        borderRadius: BorderRadius.circular(30)),
+                      child: Text('حساب $_roleLabel',
+                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                    ),
                   ],
                 )),
               ]),
