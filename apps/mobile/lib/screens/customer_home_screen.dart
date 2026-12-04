@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
+import '../utils/currency.dart';
 import '../widgets/wasel_logo.dart';
 import 'restaurant_menu_screen.dart';
 
@@ -379,14 +380,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Icons.delivery_dining_rounded,
                           r['delivery_fee_paid_by'] == 'RESTAURANT'
                               ? 'توصيل مجاني'
-                              : 'التوصيل ${_amount(r['delivery_fee']).toStringAsFixed(0)} ل.س',
+                              : 'التوصيل ${formatSyp(r['delivery_fee'])}',
                           r['delivery_fee_paid_by'] == 'RESTAURANT'
                               ? pine
                               : muted,
                         ),
                         _infoPill(
                           Icons.shopping_bag_outlined,
-                          'الحد الأدنى ${_amount(r['min_order_amount']).toStringAsFixed(0)} ل.س',
+                          'الحد الأدنى ${formatSyp(r['min_order_amount'])}',
                           muted,
                         ),
                         _infoPill(Icons.restaurant_menu_rounded, 'عرض القائمة',
@@ -709,7 +710,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             const Text('المبلغ المطلوب',
                                 style: TextStyle(color: muted, fontSize: 11)),
                             const Spacer(),
-                            Text(order['total_customer_due']?.toString() ?? '—',
+                            Text(formatSyp(order['total_customer_due']),
                                 style: const TextStyle(
                                     color: ink,
                                     fontWeight: FontWeight.w900,
