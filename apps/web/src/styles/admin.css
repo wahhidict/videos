@@ -27,3 +27,45 @@
 .wa-restaurants-map{height:340px;overflow:hidden;border:1px solid var(--wa-line);border-radius:14px;isolation:isolate}.wa-map-legend{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px 0 3px}.wa-map-legend-open{background:#20a36b}.wa-map-legend-closed{background:#dc4545}.wa-map-pin-shell{background:transparent;border:0}.wa-map-pin{display:block;width:16px;height:16px;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 7px #0005}.wa-map-pin.open{background:#20a36b}.wa-map-pin.closed{background:#dc4545}.wa-restaurant-preview h4{margin:18px 0 8px}.wa-preview-category{border:1px solid var(--wa-line);border-radius:11px;padding:10px;margin:8px 0}.wa-preview-product{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--wa-line)}.wa-preview-product small{color:var(--wa-muted)}.wa-modal-backdrop{position:fixed;inset:0;background:#17141188;z-index:1000;display:grid;place-items:center;padding:18px}.wa-modal{width:min(440px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0003}.wa-modal h3{margin:0 0 8px}.wa-modal p{color:var(--wa-muted);line-height:1.8}.wa-modal label{display:grid;gap:7px;margin:13px 0;font-weight:700;font-size:11px}.wa-modal .wa-input{width:100%;min-height:40px;padding:9px;border:1px solid var(--wa-line);border-radius:9px}
 
 .wa-restaurant-preview-cover{display:block;width:100%;max-height:210px;object-fit:cover;border-radius:13px;margin:12px 0}.wa-preview-product-main{display:grid;gap:6px;min-width:0}.wa-preview-images{display:flex;gap:7px;flex-wrap:wrap}.wa-preview-images img{width:58px;height:58px;object-fit:cover;border-radius:9px;border:1px solid var(--wa-line)}
+
+
+/* WASEL premium admin refinement */
+.wa-admin-app{background:radial-gradient(ellipse at 82% 0%,#f2eee6 0,transparent 34%),var(--wa-bg)}
+.wa-sidebar{box-shadow:8px 0 32px #1f1c1808}
+.wa-brand-mark{box-shadow:0 5px 14px #c9431f18}
+.wa-nav-item{transition:background .18s ease,color .18s ease,transform .18s ease}
+.wa-nav-item:hover{transform:translateX(-2px)}
+.wa-nav-item.active{box-shadow:inset -3px 0 0 var(--wa-terra)}
+.wa-topbar{backdrop-filter:blur(16px);background:#fffdf9e8}
+.wa-content{animation:wa-content-enter .28s ease both}
+@keyframes wa-content-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.wa-welcome{align-items:center;background:linear-gradient(112deg,#145c4c 0%,#0e473a 74%,#0a3b31 100%);border-radius:20px;padding:24px 25px;color:#fff;position:relative;overflow:hidden;box-shadow:0 12px 30px #145c4c1a}
+.wa-welcome:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff20;border-radius:50%;left:-70px;top:-135px;box-shadow:0 0 0 24px #ffffff08,0 0 0 48px #ffffff06;pointer-events:none}
+.wa-welcome .wa-eyebrow,.wa-welcome p{color:#ffffffb8}
+.wa-welcome h1{color:#fff;font-size:27px}
+.wa-welcome .wa-eyebrow span{background:var(--wa-saffron)}
+.wa-welcome .wa-button-primary{background:var(--wa-saffron);border-color:var(--wa-saffron);color:var(--wa-ink);position:relative;z-index:1}
+.wa-health-strip{box-shadow:0 4px 16px #1f1c1806}
+.wa-metric{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.wa-metric:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--wa-pine),var(--wa-saffron),var(--wa-terra));opacity:.8}
+.wa-metric:hover{transform:translateY(-3px);box-shadow:0 12px 25px #1f1c180c}
+.wa-metric-value{font-variant-numeric:tabular-nums}
+.wa-panel{box-shadow:0 5px 20px #1f1c1805}
+.wa-record,.wa-zone-card,.wa-quick-item,.wa-alert-item{transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.wa-record:hover,.wa-zone-card:hover{border-color:#d6e5dc;box-shadow:0 8px 20px #1f1c1808}
+.wa-quick-item:hover,.wa-alert-item:hover{border-color:#c8ddd1;transform:translateY(-1px)}
+.wa-button,.wa-icon-button{transition:transform .15s ease,box-shadow .15s ease}
+.wa-button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 12px #1f1c1810}
+.wa-table tbody tr:hover td{background:#fbfaf7}
+.wa-input:focus,.wa-select:focus{border-color:#8bb5a1;box-shadow:0 0 0 3px #145c4c12;outline:0}
+.wa-status{letter-spacing:.05px}
+@media(max-width:760px){
+ .wa-welcome{padding:19px;border-radius:17px;align-items:flex-start;flex-direction:column}
+ .wa-welcome h1{font-size:23px}
+ .wa-welcome .wa-button{align-self:stretch}
+ .wa-content{padding-top:15px}
+ .wa-metric{border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .wa-admin-app *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
