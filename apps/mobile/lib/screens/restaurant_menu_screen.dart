@@ -7,7 +7,10 @@ import '../widgets/wasel_location_picker.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   const RestaurantMenuScreen(
-      {super.key, required this.api, required this.restaurant, this.onAuthenticationRequired});
+      {super.key,
+      required this.api,
+      required this.restaurant,
+      this.onAuthenticationRequired});
   final WaselApi api;
   final Map<String, dynamic> restaurant;
   final VoidCallback? onAuthenticationRequired;

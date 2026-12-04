@@ -19,7 +19,8 @@ class _MemorySessionStore implements WaselSessionStore {
 }
 
 void main() {
-  testWidgets('customer home banner and restaurant cards fit common phone widths',
+  testWidgets(
+      'customer home banner and restaurant cards fit common phone widths',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -80,7 +81,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.text('تصفّح أفضل مطاعم دمشق واختر وجبتك المفضلة'), findsOneWidget);
+      expect(find.text('تصفّح أفضل مطاعم دمشق واختر وجبتك المفضلة'),
+          findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Responsive layout must not overflow on a narrow phone');
     }

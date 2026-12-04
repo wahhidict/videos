@@ -132,7 +132,8 @@ class _AuthScreenState extends State<AuthScreen> {
         suffixIcon: suffix,
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         hintStyle: const TextStyle(color: Color(0xFF827A72), fontSize: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -262,9 +263,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                 icon: Icons.badge_outlined,
                               ),
                               items: const [
-                                DropdownMenuItem(value: 'CUSTOMER', child: Text('زبون')),
-                                DropdownMenuItem(value: 'DRIVER', child: Text('سائق توصيل')),
-                                DropdownMenuItem(value: 'RESTAURANT_OWNER', child: Text('صاحب مطعم')),
+                                DropdownMenuItem(
+                                    value: 'CUSTOMER', child: Text('زبون')),
+                                DropdownMenuItem(
+                                    value: 'DRIVER', child: Text('سائق توصيل')),
+                                DropdownMenuItem(
+                                    value: 'RESTAURANT_OWNER',
+                                    child: Text('صاحب مطعم')),
                               ],
                               onChanged: (value) =>
                                   setState(() => _role = value ?? 'CUSTOMER'),
@@ -347,7 +352,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ),
                                   )
                                 : Text(
-                                    _isRegister ? 'إنشاء الحساب' : 'تسجيل الدخول',
+                                    _isRegister
+                                        ? 'إنشاء الحساب'
+                                        : 'تسجيل الدخول',
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
