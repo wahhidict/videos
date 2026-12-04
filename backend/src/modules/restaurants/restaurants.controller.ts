@@ -249,9 +249,15 @@ export class RestaurantsController {
               ST_AsGeoJSON(z.coverage_polygon::geometry) AS zone_coverage_geojson,
               r.name_ar, r.description_ar, r.address_text, r.logo_url, r.cover_image_url,
               r.status, r.is_temporarily_closed, r.working_hours_json,
-              CASE WHEN r.is_temporarily_closed THEN FALSE
-                   WHEN r.working_hours_json->>'open' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]
-              r.delivery_fee, r.delivery_fee_paid_by
+              CASE
+                WHEN r.is_temporarily_closed THEN FALSE
+                WHEN r.working_hours_json->>'open' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                 AND r.working_hours_json->>'close' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                THEN (NOW() AT TIME ZONE 'Asia/Damascus')::time >= (r.working_hours_json->>'open')::time
+                 AND (NOW() AT TIME ZONE 'Asia/Damascus')::time < (r.working_hours_json->>'close')::time
+                ELSE TRUE
+              END AS is_open_now,
+              r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by
          FROM restaurants r
          JOIN service_zones z ON z.id = r.zone_id
         WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
