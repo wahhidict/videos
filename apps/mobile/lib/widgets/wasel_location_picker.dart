@@ -15,11 +15,13 @@ class WaselLocationPicker extends StatefulWidget {
     required this.initialLatitude,
     required this.initialLongitude,
     this.title = 'تحديد الموقع على الخريطة',
+    this.coveragePolygonGeoJson,
   });
 
   final double? initialLatitude;
   final double? initialLongitude;
   final String title;
+  final String? coveragePolygonGeoJson;
 
   @override
   State<WaselLocationPicker> createState() => _WaselLocationPickerState();
@@ -39,6 +41,7 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _reverseTimer;
   bool _searching = false;
+  List<LatLng> _coveragePoints = [];
 
   @override
   void initState() {
@@ -54,6 +57,19 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         lng >= -180 &&
         lng <= 180;
     _center = hasValidInitialPoint ? LatLng(lat, lng) : damascus;
+    try {
+      final geometry = jsonDecode(widget.coveragePolygonGeoJson ?? '') as Map<String, dynamic>;
+      final coordinates = geometry['coordinates'] as List;
+      final ring = coordinates.first as List;
+      _coveragePoints = ring
+          .map((point) => LatLng(
+                (point[1] as num).toDouble(),
+                (point[0] as num).toDouble(),
+              ))
+          .toList();
+    } catch (_) {
+      _coveragePoints = [];
+    }
   }
 
   @override
@@ -284,6 +300,18 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                   urlTemplate: _tileUrl,
                   userAgentPackageName: 'com.wasel.platform.wasel_mobile',
                 ),
+                if (_coveragePoints.length >= 4)
+                  PolygonLayer(
+                    polygons: [
+                      Polygon(
+                        points: _coveragePoints,
+                        color: const Color(0x33C9431F),
+                        borderColor: const Color(0xFFC9431F),
+                        borderStrokeWidth: 3,
+                        isFilled: true,
+                      ),
+                    ],
+                  ),
                 RichAttributionWidget(
                   attributions: [
                     TextSourceAttribution('© OpenStreetMap contributors'),
