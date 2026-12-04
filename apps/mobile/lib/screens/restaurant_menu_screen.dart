@@ -129,8 +129,6 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   int get _remainingToMinimum =>
       (_minimumOrderCents - _foodTotalCents).clamp(0, 1 << 62).toInt();
 
-  String get _foodTotal => _moneyLabel(_foodTotalCents);
-
   String get _totalDue => _moneyLabel(_totalDueCents);
 
   int get _itemCount =>
