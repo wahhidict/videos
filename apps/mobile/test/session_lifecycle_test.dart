@@ -58,7 +58,9 @@ Map<String, dynamic> sessionJson({
 void main() {
   const storageKey = 'wasel.auth.session.v1';
 
-  test('preserves stored credentials after a transient secure-storage read failure', () async {
+  test(
+      'preserves stored credentials after a transient secure-storage read failure',
+      () async {
     final store = FlakyReadSessionStore()
       ..values[storageKey] = jsonEncode(sessionJson());
     final client = MockClient((request) async {
