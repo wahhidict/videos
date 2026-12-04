@@ -146,6 +146,18 @@ class _AuthScreenState extends State<AuthScreen> {
                               borderRadius: BorderRadius.circular(20)),
                             child: const WaselLogoMark(size: 56),
                           ),
+                          const SizedBox(width: 12),
+                          const Expanded(child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('واصل | WASEL', style: TextStyle(color: Colors.white,
+                                fontSize: 15, fontWeight: FontWeight.w900)),
+                              SizedBox(height: 4),
+                              Text('توصيل بطعم مختلف', style: TextStyle(color: Colors.white70,
+                                fontSize: 10)),
+                            ],
+                          )),
                           const Spacer(),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
