@@ -226,7 +226,7 @@ export class OrdersService {
     });
   }
 
-  private async withStatusHistory<T extends { id: string }>(orders: T[]) {
+  private async withStatusHistory(orders: Array<Record<string, any>>) {
     if (orders.length === 0) return orders;
     const historyRes = await this.db.query(
       `SELECT order_id, from_status, to_status, note, created_at
