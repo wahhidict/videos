@@ -251,7 +251,10 @@ class WaselApi {
         break;
     }
 
-    if (requiresAuth && response.statusCode == 401 && retryWithRefresh && session != null) {
+    if (requiresAuth &&
+        response.statusCode == 401 &&
+        retryWithRefresh &&
+        session != null) {
       final refreshed = await _refreshSession();
       if (refreshed != null) {
         return _request(

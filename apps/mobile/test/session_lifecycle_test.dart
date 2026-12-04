@@ -181,8 +181,8 @@ void main() {
     expect(await api.listRestaurants(), isEmpty);
   });
 
-
-  test('public discovery never sends auth or refreshes a session after a 401', () async {
+  test('public discovery never sends auth or refreshes a session after a 401',
+      () async {
     final store = MemorySessionStore()
       ..values[storageKey] = jsonEncode(sessionJson());
     var refreshCalls = 0;
@@ -194,7 +194,8 @@ void main() {
       }
       if (request.url.path.endsWith('/restaurants')) {
         expect(request.headers.containsKey('authorization'), isFalse);
-        return http.Response('{"message":"temporary public endpoint error"}', 401);
+        return http.Response(
+            '{"message":"temporary public endpoint error"}', 401);
       }
       if (request.url.path.endsWith('/restaurants/service-zones')) {
         zoneCalls++;
