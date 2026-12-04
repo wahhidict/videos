@@ -224,7 +224,8 @@ class WaselApi {
       'Content-Type': 'application/json',
       ...?extraHeaders,
     };
-    if (currentSession != null &&
+    if (requiresAuth &&
+        currentSession != null &&
         currentSession.accessToken.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer ${currentSession.accessToken}';
     }
@@ -250,7 +251,7 @@ class WaselApi {
         break;
     }
 
-    if (response.statusCode == 401 && retryWithRefresh && session != null) {
+    if (requiresAuth && response.statusCode == 401 && retryWithRefresh && session != null) {
       final refreshed = await _refreshSession();
       if (refreshed != null) {
         return _request(
