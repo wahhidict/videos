@@ -605,6 +605,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                                 await Navigator.of(context).push<LatLng>(
                               MaterialPageRoute(
                                 builder: (_) => WaselLocationPicker(
+                                  coveragePolygonGeoJson: _selectedZone?['coverage_geojson']?.toString(),
                                   initialLatitude: _restaurantLat ??
                                       double.tryParse(
                                           _selectedZone?['center_lat']
