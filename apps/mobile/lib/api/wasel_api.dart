@@ -55,7 +55,7 @@ class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  WaselApi({String? baseUrl})
+  WaselApi({String? baseUrl, this.onSessionExpired})
       : baseUrl = (baseUrl ??
                 const String.fromEnvironment(
                   'API_BASE_URL',
@@ -64,6 +64,7 @@ class WaselApi {
             .replaceAll(RegExp(r'/+$'), '');
 
   final String baseUrl;
+  final VoidCallback? onSessionExpired;
   AuthSession? session;
   Future<AuthSession?>? _refreshInFlight;
 
@@ -76,6 +77,11 @@ class WaselApi {
         throw const FormatException('Stored session is invalid.');
       }
       session = AuthSession.fromJson(decoded);
+      try {
+        await _request('/auth/me');
+      } catch (_) {
+        // A temporary network/server failure must not discard a valid local session.
+      }
     } catch (_) {
       session = null;
       await _clearStoredSession();
@@ -118,26 +124,36 @@ class WaselApi {
   }
 
   Future<AuthSession?> _performRefresh(AuthSession current) async {
-    final refreshed = await http.post(
+    late http.Response refreshed;
+    try {
+      refreshed = await http.post(
       Uri.parse('$baseUrl/auth/refresh'),
       headers: const {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
       },
       body: jsonEncode({'refreshToken': current.refreshToken}),
-    );
+    ).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw const WaselApiException('تعذر الاتصال بالخادم لتجديد الجلسة. تحقق من الإنترنت وحاول مجدداً.', statusCode: 503);
+    }
 
     if (refreshed.statusCode == 200) {
-      session = AuthSession.fromJson(
-        jsonDecode(refreshed.body) as Map<String, dynamic>,
-      );
-      await _persistSession();
-      return session;
+      try {
+        session = AuthSession.fromJson(
+          jsonDecode(refreshed.body) as Map<String, dynamic>,
+        );
+        await _persistSession();
+        return session;
+      } catch (_) {
+        throw const WaselApiException('استجابة تجديد الجلسة غير مكتملة. حاول مجدداً.', statusCode: 502);
+      }
     }
 
     if (refreshed.statusCode == 401 || refreshed.statusCode == 403) {
       session = null;
       await _clearStoredSession();
+      onSessionExpired?.call();
     }
     return null;
   }
@@ -163,13 +179,13 @@ class WaselApi {
     final encodedBody = body == null ? null : jsonEncode(body);
     switch (method) {
       case 'POST':
-        response = await http.post(uri, headers: headers, body: encodedBody);
+        response = await http.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
         break;
       case 'PATCH':
-        response = await http.patch(uri, headers: headers, body: encodedBody);
+        response = await http.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
         break;
       default:
-        response = await http.get(uri, headers: headers);
+        response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
         break;
     }
 
