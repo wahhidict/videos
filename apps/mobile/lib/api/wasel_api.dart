@@ -483,7 +483,7 @@ class WaselApi {
   }) async {
     final currentSession = session;
     if (currentSession == null) {
-      throw const WaselApiException('سجّل الدخول قبل إتمام الطلب.', statusCode: 401);
+      throw const WaselApiException('انتهت جلسة الدخول. سجّل الدخول مجدداً قبل متابعة العملية.', statusCode: 401);
     }
 
     final body = {
