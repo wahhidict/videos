@@ -8,6 +8,7 @@ import {
   calculateDeliveryFinancials,
 } from '../shared/financial-engine.mjs';
 import { hasValidWorkingHours, isWithinWorkingHours } from '../shared/restaurant-hours.mjs';
+import { isRetryableTransactionError, withRetryableTransaction } from '../shared/transaction-retry.mjs';
 
 test('Case A: Customer pays F + D, zero commission on F, C deducted from prepaid P only', () => {
   const res = calculateDeliveryFinancials({
@@ -317,4 +318,38 @@ test('login limiter resets expired lockouts and prunes stale in-memory buckets',
   assert.match(authSource, /now - entry\.lastFailureAtMs > 15 \* 60 \* 1000/);
   assert.match(authSource, /if \(this\.loginLimiter\.size > 5000\)/);
   assert.match(authSource, /this\.loginLimiter\.delete\(address\)/);
+});
+
+
+test('Serializable transaction helper retries PostgreSQL serialization failures and returns the committed result', async () => {
+  let attempts = 0;
+  const result = await withRetryableTransaction(async () => {
+    attempts += 1;
+    if (attempts === 1) throw Object.assign(new Error('serialization failure'), { code: '40001' });
+    return 'committed';
+  }, { maxAttempts: 3, baseDelayMs: 0, random: () => 0, sleep: async () => {} });
+
+  assert.equal(result, 'committed');
+  assert.equal(attempts, 2);
+});
+
+test('Serializable transaction helper retries deadlocks but never retries unrelated database errors', async () => {
+  assert.equal(isRetryableTransactionError({ code: '40P01' }), true);
+  assert.equal(isRetryableTransactionError({ code: '23505' }), false);
+
+  let attempts = 0;
+  await assert.rejects(() => withRetryableTransaction(async () => {
+    attempts += 1;
+    throw Object.assign(new Error('unique violation'), { code: '23505' });
+  }, { maxAttempts: 4, baseDelayMs: 0, sleep: async () => {} }), /unique violation/);
+  assert.equal(attempts, 1);
+});
+
+test('Serializable transaction helper stops after the configured bounded attempt count', async () => {
+  let attempts = 0;
+  await assert.rejects(() => withRetryableTransaction(async () => {
+    attempts += 1;
+    throw Object.assign(new Error('deadlock'), { code: '40P01' });
+  }, { maxAttempts: 2, baseDelayMs: 0, sleep: async () => {} }), /deadlock/);
+  assert.equal(attempts, 2);
 });
