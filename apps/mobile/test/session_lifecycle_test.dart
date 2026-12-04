@@ -202,6 +202,29 @@ void main() {
     expect(store.values, contains(storageKey));
   });
 
+  test('preserves the saved session when refresh is denied with 403', () async {
+    final store = MemorySessionStore()
+      ..values[storageKey] = jsonEncode(sessionJson());
+    var expiredCallbackCalled = false;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/me')) {
+        return http.Response('{"message":"unauthorized"}', 401);
+      }
+      return http.Response('{"message":"request blocked"}', 403);
+    });
+
+    final api = WaselApi(
+      httpClient: client,
+      sessionStore: store,
+      onSessionExpired: () => expiredCallbackCalled = true,
+    );
+    await api.restoreSession();
+
+    expect(api.session?.userId, 'user-1');
+    expect(store.values, contains(storageKey));
+    expect(expiredCallbackCalled, isFalse);
+  });
+
   test('clears the app session only when the refresh token is rejected',
       () async {
     final store = MemorySessionStore()
