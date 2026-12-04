@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// The official WASEL mark supplied by the project owner.
 class WaselLogoMark extends StatelessWidget {
-  const WaselLogoMark({super.key, this.size = 48});
+  const WaselLogoMark({super.key, this.size = 64});
   final double size;
 
   @override
