@@ -401,6 +401,16 @@ export class AdminController {
       const restaurant = current.rows[0];
       if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
       if (restaurant.deleted_at) throw new BadRequestException('المطعم محذوف مسبقاً.');
+      const activeOrders = await client.query(
+        `SELECT COUNT(*)::int AS count
+           FROM orders
+          WHERE restaurant_id = $1
+            AND status NOT IN ('DELIVERED', 'CANCELLED', 'REJECTED')`,
+        [restaurantId],
+      );
+      if (Number(activeOrders.rows[0]?.count ?? 0) > 0) {
+        throw new BadRequestException('لا يمكن حذف المطعم قبل إنهاء طلباته قيد التنفيذ.');
+      }
       await client.query(
         `UPDATE restaurants SET deleted_at = NOW(), deleted_by_user_id = $1,
                 status = 'SUSPENDED', is_temporarily_closed = TRUE
