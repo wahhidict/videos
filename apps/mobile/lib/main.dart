@@ -48,7 +48,8 @@ class _WaselAppState extends State<WaselApp> {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+          builder: (_) =>
+              AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
         ),
         (route) => false,
       );
@@ -80,7 +81,8 @@ class _WaselAppState extends State<WaselApp> {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+          builder: (_) =>
+              AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
         ),
         (route) => false,
       );

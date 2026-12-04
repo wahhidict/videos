@@ -210,7 +210,8 @@ class WaselApi {
       'Content-Type': 'application/json',
       ...?extraHeaders,
     };
-    if (currentSession != null && currentSession.accessToken.trim().isNotEmpty) {
+    if (currentSession != null &&
+        currentSession.accessToken.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer ${currentSession.accessToken}';
     }
 
@@ -311,7 +312,8 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listRestaurants() async {
-    final data = await _request('/restaurants', requiresAuth: false) as List<dynamic>;
+    final data =
+        await _request('/restaurants', requiresAuth: false) as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
@@ -321,7 +323,9 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listServiceZones() async {
-    final data = await _request('/restaurants/service-zones', requiresAuth: false) as List<dynamic>;
+    final data =
+        await _request('/restaurants/service-zones', requiresAuth: false)
+            as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
@@ -435,8 +439,8 @@ class WaselApi {
   }
 
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/menu', requiresAuth: false)
-        as Map<String, dynamic>;
+    return await _request('/restaurants/$restaurantId/menu',
+        requiresAuth: false) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> createOrder({
