@@ -64,7 +64,7 @@ class WaselApi {
             .replaceAll(RegExp(r'/+$'), '');
 
   final String baseUrl;
-  final VoidCallback? onSessionExpired;
+  final void Function()? onSessionExpired;
   AuthSession? session;
   Future<AuthSession?>? _refreshInFlight;
 
