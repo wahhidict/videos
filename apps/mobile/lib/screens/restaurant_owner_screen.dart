@@ -831,8 +831,64 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                           Icons.check_circle_outline_rounded),
                     ]),
                     const SizedBox(height: 22),
-                    _sectionTitle(
-                        'إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
+                    _sectionTitle('حالة المطعم وساعات العمل',
+                        'حدّد وقت الفتح والإغلاق أو أوقف استقبال الطلبات مؤقتاً'),
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFEEE5DC)),
+                      ),
+                      child: Column(children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('إغلاق المطعم مؤقتاً',
+                              style: TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: const Text('لن يستقبل المطعم طلبات جديدة أثناء الإغلاق'),
+                          activeThumbColor: const Color(0xFFF1592A),
+                          value: _temporarilyClosed,
+                          onChanged: (value) => setState(() => _temporarilyClosed = value),
+                        ),
+                        const Divider(),
+                        Row(children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _opensAt,
+                              keyboardType: TextInputType.datetime,
+                              decoration: const InputDecoration(
+                                labelText: 'وقت الفتح',
+                                hintText: '09:00',
+                                prefixIcon: Icon(Icons.wb_sunny_outlined),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _closesAt,
+                              keyboardType: TextInputType.datetime,
+                              decoration: const InputDecoration(
+                                labelText: 'وقت الإغلاق',
+                                hintText: '23:00',
+                                prefixIcon: Icon(Icons.nights_stay_outlined),
+                              ),
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _saving ? null : _saveAvailability,
+                            icon: const Icon(Icons.save_outlined),
+                            label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ الحالة وساعات العمل'),
+                          ),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 22),
+                    _sectionTitle('إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
                     Row(children: [
                       Expanded(
                           child: FilledButton.icon(
