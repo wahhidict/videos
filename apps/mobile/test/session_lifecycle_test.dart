@@ -55,6 +55,90 @@ void main() {
     expect(store.values, contains(storageKey));
   });
 
+  test('creates an order with the restored session bearer token', () async {
+    final store = MemorySessionStore()
+      ..values[storageKey] = jsonEncode(sessionJson());
+    var orderRequestSeen = false;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/me')) {
+        expect(request.headers['authorization'], 'Bearer access-1');
+        return http.Response('{}', 200);
+      }
+      if (request.url.path.endsWith('/orders')) {
+        orderRequestSeen = true;
+        expect(request.method, 'POST');
+        expect(request.headers['authorization'], 'Bearer access-1');
+        return http.Response('{"orderNumber":"W-1001"}', 201);
+      }
+      return http.Response('not found', 404);
+    });
+
+    final api = WaselApi(httpClient: client, sessionStore: store);
+    await api.restoreSession();
+    final order = await api.createOrder(
+      restaurantId: 'restaurant-1',
+      zoneId: 'zone-1',
+      addressText: 'شارع الاختبار',
+      lat: 33.5,
+      lng: 36.3,
+      phone: '0990000000',
+      items: const [
+        {'productId': 'product-1', 'quantity': 1, 'selectedOptionIds': []},
+      ],
+    );
+
+    expect(orderRequestSeen, isTrue);
+    expect(order['orderNumber'], 'W-1001');
+  });
+
+  test('does not send a protected order request when the session is missing',
+      () async {
+    var requestCount = 0;
+    final client = MockClient((request) async {
+      requestCount++;
+      return http.Response('{}', 201);
+    });
+    final api = WaselApi(
+      httpClient: client,
+      sessionStore: MemorySessionStore(),
+    );
+
+    await expectLater(
+      api.createOrder(
+        restaurantId: 'restaurant-1',
+        zoneId: 'zone-1',
+        addressText: 'شارع الاختبار',
+        lat: 33.5,
+        lng: 36.3,
+        phone: '0990000000',
+        items: const [],
+      ),
+      throwsA(
+        isA<WaselApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('انتهت جلسة الدخول'),
+        ),
+      ),
+    );
+    expect(requestCount, 0);
+  });
+
+  test('keeps public restaurant discovery available without a session',
+      () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, endsWith('/restaurants'));
+      expect(request.headers.containsKey('authorization'), isFalse);
+      return http.Response('[]', 200);
+    });
+    final api = WaselApi(
+      httpClient: client,
+      sessionStore: MemorySessionStore(),
+    );
+
+    expect(await api.listRestaurants(), isEmpty);
+  });
+
   test('refreshes an expired access token and persists token rotation',
       () async {
     final store = MemorySessionStore()
