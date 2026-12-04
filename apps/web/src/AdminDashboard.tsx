@@ -345,7 +345,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
           <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '340px', width: '100%' }}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {mapped.map((restaurant) => {
-              const isOpen = restaurant.status === 'ACTIVE' && !restaurant.is_temporarily_closed;
+              const isOpen = restaurant.is_open_now === true && !restaurant.deleted_at;
               const pin = divIcon({
                 className: 'wa-map-pin-shell',
                 html: '<span class="wa-map-pin ' + (isOpen ? 'open' : 'closed') + '"></span>',
@@ -384,7 +384,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         {rows.length === 0 ? <EmptyState title="لا توجد مطاعم لعرضها" description="ستظهر طلبات الانضمام والمطاعم المسجلة هنا." /> :
           <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
             <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.deleted_at ? 'DELETED' : restaurant.status} /></div>
-            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.status === 'ACTIVE' ? 'مفتوح/نشط' : 'غير نشط'}</b></span></div>
+            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.is_open_now ? 'مفتوح الآن' : restaurant.status === 'ACTIVE' ? 'خارج ساعات العمل' : 'غير نشط'}</b></span></div>
             <div className="wa-review-actions">
               <button className="wa-button wa-button-primary" onClick={() => void openRestaurantDetails(restaurant.id)}>معاينة كل بيانات المطعم</button>
               {!restaurant.deleted_at && <button className="wa-button wa-button-danger" onClick={() => { setDeleteRestaurantId(restaurant.id); setDeleteReason(''); setDeletePassword(''); }}>حذف المطعم</button>}
