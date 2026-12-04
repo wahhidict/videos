@@ -7,6 +7,7 @@ Application updates must not sign users out unexpectedly or erase customer, rest
 - The mobile session is stored in Android secure storage under the stable key `wasel.auth.session.v1`.
 - Do not rename or remove this key during routine releases. If a storage format change is necessary, implement a backward-compatible migration.
 - Keep the Android application ID and release signing key stable across updates. Do not instruct users to uninstall the app to install an update.
+- GitHub Actions currently produces a debug APK for testing only. Debug signing keys generated on hosted runners are not a stable production update identity. Before distributing updates to real users, configure one persistent release/upload keystore through protected GitHub Actions secrets, sign every release with that same key, and never commit the keystore or passwords to the repository.
 - On startup, restore the local session and validate it through `GET /auth/me`.
 - On HTTP 401, attempt one refresh-token rotation and retry the original request once.
 - Concurrent refresh attempts share one in-flight refresh operation.
@@ -37,4 +38,5 @@ Application updates must not sign users out unexpectedly or erase customer, rest
 5. Simulate offline startup and refresh; confirm stored session and server data are not deleted.
 6. Confirm user profile, restaurant menu, customer addresses, order history, driver wallet, and financial records remain unchanged after upgrade.
 7. Confirm mobile and admin amounts are displayed in Syrian pounds.
-8. Run Flutter format/analyze/tests, Android APK build, web build, API build, and domain tests before release.
+8. Configure and verify the persistent release signing key before publishing any customer-facing Android update; the debug APK is test-only.
+9. Run Flutter format/analyze/tests, Android APK build, web build, API build, and domain tests before release.
