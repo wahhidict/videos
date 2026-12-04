@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, Param, Patch, Post, Req } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -63,8 +63,15 @@ export class OrdersController {
 
   @Roles('CUSTOMER')
   @Post()
-  create(@Req() req: { user: AuthenticatedPrincipal }, @Body() body: CreateOrderDto) {
-    return this.ordersService.createOrder(req.user.userId, body);
+  create(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Body() body: CreateOrderDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    if (!idempotencyKey || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      throw new BadRequestException('مفتاح منع تكرار الطلب مطلوب ويجب أن يكون UUID v4 صالحاً.');
+    }
+    return this.ordersService.createOrder(req.user.userId, body, idempotencyKey.toLowerCase());
   }
 
   @Roles('CUSTOMER', 'RESTAURANT_OWNER', 'RESTAURANT_STAFF', 'DRIVER', 'ADMIN', 'SUPER_ADMIN')

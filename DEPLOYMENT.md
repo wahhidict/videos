@@ -13,19 +13,22 @@
    ```bash
    docker compose -f infrastructure/docker-compose.yml up -d --build
    ```
-   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، بما فيها `001_initial_wasel_schema.sql` ثم `002_driver_offer_acceptance.sql` ثم `003_system_order_history_actor.sql` ثم `004_optional_low_balance_threshold.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
+   يقوم Postgres عند إنشاء volume جديد بتطبيق ملفات SQL الموجودة في `database/migrations` بالترتيب الأبجدي، من `001_initial_wasel_schema.sql` حتى `007_order_idempotency.sql`. لا تُعاد هذه الخطوة تلقائياً عند استخدام volume قديم.
 3. تحقق من الصحة:
    ```bash
    curl http://localhost:3000/api/v1/health
    ```
 
-4. إذا كانت قاعدة البيانات موجودة من نسخة أقدم، خذ نسخة احتياطية ثم طبّق migrations الناقصة بالترتيب. إذا كانت القاعدة عند المخطط 001 فقط:
+4. إذا كانت قاعدة البيانات موجودة من نسخة أقدم، خذ نسخة احتياطية قابلة للاستعادة وتحقق من آخر migration مطبقة قبل تنفيذ أي ملف. إذا كانت القاعدة عند المخطط 001 فقط، طبّق الملفات 002 إلى 007 بالترتيب:
    ```bash
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_driver_offer_acceptance.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_system_order_history_actor.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/004_optional_low_balance_threshold.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/005_restaurant_soft_delete.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/006_financial_ledger_reversal_guard.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/007_order_idempotency.sql
    ```
-   إذا كانت 002 و003 مطبقتين مسبقاً، طبّق 004 فقط. لا تعِد تطبيق migrations على قاعدة جديدة أنشأ Docker جميع ملفاتها تلقائياً.
+   إذا كانت القاعدة عند migration 006، طبّق 007 فقط. لا تعِد تطبيق أي migration سبق تنفيذها، ولا تشغّل الملفات عشوائياً أو على قاعدة الإنتاج دون نسخة احتياطية ومراجعة حالة المخطط. لا تعِد تطبيق migrations على قاعدة جديدة أنشأ Docker جميع ملفاتها تلقائياً.
 
 ## 3. تهيئة أول مدير عام (Super Admin Bootstrap)
 النظام الإنتاجي يبدأ بـ 0 مستخدمين. لإنشاء أول حساب `SUPER_ADMIN`:
@@ -78,3 +81,13 @@ export DATABASE_URL="postgres://wasel:PASSWORD@localhost:5432/wasel_prod"
 ## إعداد تحذير رصيد السائق
 
 يبدأ `low_balance_warning_threshold` بقيمة `NULL`؛ لا توجد عتبة رقمية افتراضية لأن العملة لم تُعتمد بعد. من لوحة الإدارة يمكن ترك الحقل فارغاً لتعطيل التحذير، أو تعيين مبلغ بعد اعتماد العملة. التحذير لا يحظر السائق تلقائياً ولا يمنع اتصاله أو استلامه للطلبات.
+
+
+## 7. إعادة المحاولة الآمنة ومنع تكرار الطلبات
+
+- يتطلب `POST /api/v1/orders` ترويسة `Idempotency-Key` بقيمة UUID v4؛ الطلبات التي لا ترسلها تُرفض برسالة تحقق واضحة.
+- Flutter يخزن المفتاح وبصمة جسم الطلب في `flutter_secure_storage` حتى ينجح الطلب، ثم يمسح السجل المحلي. لا تحذف السجل عند timeout أو فشل الشبكة.
+- الخادم يخزن البصمة والاستجابة في `order_idempotency_keys` ضمن نفس معاملة إنشاء الطلب. المفتاح نفسه مع جسم مطابق يعيد نفس الاستجابة، ومع جسم مختلف يعيد `409 Conflict`.
+- `DatabaseService.withSerializableTx` يعيد تنفيذ callback كاملة حتى 3 مرات افتراضياً عند أخطاء PostgreSQL `40001` أو `40P01` فقط. يمكن ضبط `DB_TX_MAX_ATTEMPTS` بين 1 و5.
+- يجب ألا تحتوي callback على أي أثر خارجي غير قابل للتكرار (مثل إرسال SMS/Push أو استدعاء مزود دفع). نفّذ الآثار الخارجية بعد نجاح commit أو عبر outbox موثوق.
+- بعد نشر هذا الإصدار، يجب تطبيق migration 007 قبل نشر Backend الذي يشترط ترويسة Idempotency-Key.

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -39,12 +40,63 @@ export class OrdersService {
     private readonly financialEngine: FinancialEngineService,
   ) {}
 
-  async createOrder(customerId: string, input: CreateOrderInput) {
+  async createOrder(customerId: string, input: CreateOrderInput, idempotencyKey: string) {
     if (!input.items || input.items.length === 0) {
       throw new BadRequestException('سلة الطلب فارغة.');
     }
 
+    const requestFingerprint = crypto.createHash('sha256').update(JSON.stringify({
+      restaurantId: input.restaurantId,
+      zoneId: input.zoneId,
+      addressText: input.addressText.trim(),
+      lat: input.lat,
+      lng: input.lng,
+      phone: input.phone.trim(),
+      deliveryNotes: input.deliveryNotes?.trim() || null,
+      items: input.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        selectedOptionIds: [...(item.selectedOptionIds ?? [])].sort(),
+        itemNotes: item.itemNotes?.trim() || '',
+      })),
+    })).digest('hex');
+
     return this.db.withSerializableTx(async (client) => {
+      const reservation = await client.query<{ idempotency_key: string }>(
+        `INSERT INTO order_idempotency_keys (customer_id, idempotency_key, request_hash)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (customer_id, idempotency_key) DO NOTHING
+         RETURNING idempotency_key`,
+        [customerId, idempotencyKey, requestFingerprint],
+      );
+
+      if (reservation.rows.length === 0) {
+        const existingRes = await client.query<{
+          request_hash: string;
+          order_id: string | null;
+          response_json: Record<string, unknown> | null;
+        }>(
+          `SELECT request_hash, order_id, response_json
+             FROM order_idempotency_keys
+            WHERE customer_id = $1 AND idempotency_key = $2
+            FOR UPDATE`,
+          [customerId, idempotencyKey],
+        );
+        const existing = existingRes.rows[0];
+        if (!existing) {
+          throw new ConflictException('تعذر التحقق من طلبك السابق. أعد المحاولة بالمفتاح نفسه.');
+        }
+        if (existing.request_hash !== requestFingerprint) {
+          throw new ConflictException({
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            message: 'استُخدم مفتاح الطلب نفسه مع بيانات مختلفة. أنشئ محاولة طلب جديدة.',
+          });
+        }
+        if (existing.order_id && existing.response_json) {
+          return existing.response_json;
+        }
+        throw new ConflictException('طلبك قيد المعالجة. أعد المحاولة بالمفتاح نفسه بعد لحظات.');
+      }
       const restRes = await client.query<{
         id: string;
         status: string;
@@ -225,7 +277,19 @@ export class OrdersService {
         [orderId, customerId],
       );
 
-      return { id: orderId, orderNumber, status: 'PENDING', foodAmountF: foodF, deliveryFeeD: deliveryD, totalCustomerDue: totalDue };
+      const response = {
+        id: orderId,
+        orderNumber,
+        status: 'PENDING',
+        foodAmountF: foodF,
+        deliveryFeeD: deliveryD,
+        totalCustomerDue: totalDue,
+      };
+      await client.query(
+        'UPDATE order_idempotency_keys SET order_id = $1, response_json = $2::jsonb WHERE customer_id = $3 AND idempotency_key = $4',
+        [orderId, JSON.stringify(response), customerId, idempotencyKey],
+      );
+      return response;
     });
   }
 

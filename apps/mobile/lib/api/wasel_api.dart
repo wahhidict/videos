@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -461,6 +462,15 @@ class WaselApi {
         requiresAuth: false) as Map<String, dynamic>;
   }
 
+  String _newIdempotencyUuidV4() {
+    final random = math.Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
   Future<Map<String, dynamic>> createOrder({
     required String restaurantId,
     required String zoneId,
@@ -471,20 +481,62 @@ class WaselApi {
     String? deliveryNotes,
     required List<Map<String, dynamic>> items,
   }) async {
-    return await _request(
+    final currentSession = session;
+    if (currentSession == null) {
+      throw const WaselApiException('سجّل الدخول قبل إتمام الطلب.', statusCode: 401);
+    }
+
+    final body = {
+      'restaurantId': restaurantId,
+      'zoneId': zoneId,
+      'addressText': addressText,
+      'lat': lat,
+      'lng': lng,
+      'phone': phone,
+      'deliveryNotes': deliveryNotes,
+      'items': items,
+    };
+    final storageKey = 'wasel.pending-order.${currentSession.userId}';
+    final payloadFingerprint = jsonEncode(body);
+    String? idempotencyKey;
+    final pendingRaw = await _sessionStore.read(storageKey);
+    if (pendingRaw != null) {
+      try {
+        final pending = jsonDecode(pendingRaw);
+        if (pending is Map<String, dynamic> &&
+            pending['payload'] == payloadFingerprint &&
+            pending['key'] is String) {
+          idempotencyKey = pending['key'] as String;
+        }
+      } catch (_) {
+        // Replace malformed local state with a fresh request key below.
+      }
+    }
+    idempotencyKey ??= _newIdempotencyUuidV4();
+    await _sessionStore.write(storageKey, jsonEncode({
+      'key': idempotencyKey,
+      'payload': payloadFingerprint,
+    }));
+
+    final response = await _request(
       '/orders',
       method: 'POST',
-      body: {
-        'restaurantId': restaurantId,
-        'zoneId': zoneId,
-        'addressText': addressText,
-        'lat': lat,
-        'lng': lng,
-        'phone': phone,
-        'deliveryNotes': deliveryNotes,
-        'items': items,
-      },
+      body: body,
+      extraHeaders: {'Idempotency-Key': idempotencyKey},
     ) as Map<String, dynamic>;
+
+    final latestPendingRaw = await _sessionStore.read(storageKey);
+    if (latestPendingRaw != null) {
+      try {
+        final latestPending = jsonDecode(latestPendingRaw);
+        if (latestPending is Map<String, dynamic> && latestPending['key'] == idempotencyKey) {
+          await _sessionStore.delete(storageKey);
+        }
+      } catch (_) {
+        await _sessionStore.delete(storageKey);
+      }
+    }
+    return response;
   }
 
   Future<Map<String, dynamic>> transitionOrder(
