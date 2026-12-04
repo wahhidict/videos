@@ -224,13 +224,13 @@ test('Ledger reversal is serialized, locks the original row, rejects reversal ch
   const method = financeSource.slice(methodStart);
 
   assert.match(method, /withSerializableTx/);
-  assert.match(method, /FROM financial_ledger\\s+WHERE id = \\$1\\s+FOR UPDATE/i);
-  assert.match(method, /orig\\.status === 'REVERSAL'/);
-  assert.match(method, /orig\\.reversal_of_ledger_id !== null/);
-  assert.match(method, /WHERE reversal_of_ledger_id = \\$1/);
+  assert.match(method, /FROM financial_ledger\s+WHERE id = \$1\s+FOR UPDATE/i);
+  assert.match(method, /orig\.status === 'REVERSAL'/);
+  assert.match(method, /orig\.reversal_of_ledger_id !== null/);
+  assert.match(method, /WHERE reversal_of_ledger_id = \$1/);
   assert.match(method, /تم عكس هذا القيد مسبقاً/);
-  assert.doesNotMatch(method, /UPDATE\\s+driver_wallets/i);
-  assert.doesNotMatch(method, /UPDATE\\s+wallet_transactions/i);
+  assert.doesNotMatch(method, /UPDATE\s+driver_wallets/i);
+  assert.doesNotMatch(method, /UPDATE\s+wallet_transactions/i);
 });
 
 test('Migration 006 fails closed on legacy reversal anomalies and adds a unique reversal guard', () => {
@@ -239,11 +239,11 @@ test('Migration 006 fails closed on legacy reversal anomalies and adds a unique 
     'utf8',
   );
 
-  assert.match(migration, /GROUP BY reversal_of_ledger_id\\s+HAVING COUNT\\(\\*\\) > 1/i);
+  assert.match(migration, /GROUP BY reversal_of_ledger_id\s+HAVING COUNT\(\*\) > 1/i);
   assert.match(migration, /RAISE EXCEPTION/i);
-  assert.match(migration, /original\\.status = 'REVERSAL'/);
+  assert.match(migration, /original\.status = 'REVERSAL'/);
   assert.match(
     migration,
-    /CREATE UNIQUE INDEX uq_financial_ledger_one_reversal_per_original\\s+ON financial_ledger \\(reversal_of_ledger_id\\)\\s+WHERE reversal_of_ledger_id IS NOT NULL/i,
+    /CREATE UNIQUE INDEX uq_financial_ledger_one_reversal_per_original\s+ON financial_ledger \(reversal_of_ledger_id\)\s+WHERE reversal_of_ledger_id IS NOT NULL/i,
   );
 });
