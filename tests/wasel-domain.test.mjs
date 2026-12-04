@@ -306,3 +306,15 @@ test('expired driver-offer cleanup is limited to the polling driver, not custome
   assert.match(method, /\[principal\.userId\]/);
   assert.doesNotMatch(method, /WHERE o\.status = 'DRIVER_ASSIGNED'\s+AND d\.accepted_at/);
 });
+
+
+test('login limiter resets expired lockouts and prunes stale in-memory buckets', () => {
+  const authSource = readFileSync(
+    new URL('../backend/src/modules/auth/auth.service.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(authSource, /entry\.lockedUntilMs > 0 && entry\.lockedUntilMs <= now/);
+  assert.match(authSource, /now - entry\.lastFailureAtMs > 15 \* 60 \* 1000/);
+  assert.match(authSource, /if \(this\.loginLimiter\.size > 5000\)/);
+  assert.match(authSource, /this\.loginLimiter\.delete\(address\)/);
+});
