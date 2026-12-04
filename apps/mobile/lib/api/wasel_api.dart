@@ -303,6 +303,7 @@ class WaselApi {
         'role': role,
       },
       retryWithRefresh: false,
+      requiresAuth: false,
     ) as Map<String, dynamic>;
     session = AuthSession.fromJson(data);
     await _persistSession();
