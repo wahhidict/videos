@@ -72,7 +72,16 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 
   int _moneyCents(dynamic value) {
     final raw = value?.toString().trim() ?? '';
-    final match = RegExp(r'^(\\d+)(?:\\.(\\d{1,2}))?
+    final parts = raw.split('.');
+    if (parts.isEmpty || parts.length > 2) return 0;
+    final whole = int.tryParse(parts[0]);
+    if (whole == null || whole < 0) return 0;
+    final fractionText = parts.length == 2 ? parts[1] : '';
+    if (fractionText.length > 2 ||
+        (parts.length == 2 && fractionText.isEmpty)) return 0;
+    final fraction = int.tryParse(fractionText.padRight(2, '0')) ?? 0;
+    return whole * 100 + fraction;
+  }
 
   String _moneyLabel(int cents) {
     final whole = cents ~/ 100;
