@@ -319,8 +319,14 @@ export class AdminController {
               r.zone_id, z.name_ar AS zone_name_ar,
               r.logo_url, r.cover_image_url, r.is_temporarily_closed,
               r.working_hours_json, r.deleted_at,
-              CASE WHEN r.is_temporarily_closed OR r.deleted_at IS NOT NULL OR r.status <> 'ACTIVE' THEN FALSE
-                   WHEN r.working_hours_json->>'open' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+              CASE
+                WHEN r.is_temporarily_closed OR r.deleted_at IS NOT NULL OR r.status <> 'ACTIVE' THEN FALSE
+                WHEN r.working_hours_json->>'open' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                 AND r.working_hours_json->>'close' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                THEN (NOW() AT TIME ZONE 'Asia/Damascus')::time >= (r.working_hours_json->>'open')::time
+                 AND (NOW() AT TIME ZONE 'Asia/Damascus')::time < (r.working_hours_json->>'close')::time
+                ELSE TRUE
+              END AS is_open_now,
               ST_Y(r.location::geometry) AS location_lat,
               ST_X(r.location::geometry) AS location_lng,
               u.id AS owner_user_id, u.full_name AS owner_name,
