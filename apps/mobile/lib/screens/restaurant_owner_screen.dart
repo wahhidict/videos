@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
+import '../utils/currency.dart';
 import '../widgets/wasel_location_picker.dart';
 
 class RestaurantOwnerScreen extends StatefulWidget {
@@ -486,8 +487,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                   fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text(
-              (product['price']?.toString() ?? '—') +
-                  ' ل.س  •  ' +
+              formatSyp(product['price']) +
+                  '  •  ' +
                   options.toString() +
                   ' إضافات',
               style: const TextStyle(color: Color(0xFF827A72), fontSize: 10)),
