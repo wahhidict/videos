@@ -101,7 +101,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   }
 
   Future<void> _saveAvailability() async {
-    final timePattern = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]
+    final timePattern = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]');
     if (!timePattern.hasMatch(_opensAt.text.trim()) ||
         !timePattern.hasMatch(_closesAt.text.trim())) {
       setState(() => _error = 'اكتب الوقت بصيغة 09:00 مثلاً.');
