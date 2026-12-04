@@ -36,6 +36,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _loading = true;
   bool _ordersLoading = false;
   bool _openOnly = false;
+  String _sortMode = 'recommended';
   String _query = '';
   String _selectedCity = 'دمشق';
   String? _error;
@@ -70,9 +71,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       });
   }
 
+  double _amount(dynamic value) =>
+      double.tryParse(value?.toString() ?? '') ?? 0;
+
   List<Map<String, dynamic>> get _visibleRestaurants {
     final q = _query.trim().toLowerCase();
-    return _restaurants.where((r) {
+    final rows = _restaurants.where((r) {
       final city = r['city_name']?.toString().trim();
       if ((city == null || city.isEmpty ? 'دمشق' : city) != _selectedCity) {
         return false;
@@ -86,6 +90,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ];
       return fields.any((v) => (v?.toString().toLowerCase() ?? '').contains(q));
     }).toList();
+
+    rows.sort((a, b) {
+      switch (_sortMode) {
+        case 'delivery_fee':
+          final aFee = a['delivery_fee_paid_by'] == 'RESTAURANT'
+              ? 0.0
+              : _amount(a['delivery_fee']);
+          final bFee = b['delivery_fee_paid_by'] == 'RESTAURANT'
+              ? 0.0
+              : _amount(b['delivery_fee']);
+          return aFee.compareTo(bFee);
+        case 'minimum_order':
+          return _amount(a['min_order_amount'])
+              .compareTo(_amount(b['min_order_amount']));
+        default:
+          return 0;
+      }
+    });
+    return rows;
   }
 
   Future<void> _loadRestaurants() async {
@@ -348,26 +371,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       ]),
                     ],
                     const SizedBox(height: 12),
-                    Row(children: [
-                      const Icon(Icons.delivery_dining_rounded,
-                          color: pine, size: 17),
-                      const SizedBox(width: 5),
-                      Expanded(
-                          child: Text(
-                              r['delivery_fee_paid_by'] == 'RESTAURANT'
-                                  ? 'أجرة التوصيل على المطعم'
-                                  : 'توصيل حسب المنطقة',
-                              style:
-                                  const TextStyle(color: muted, fontSize: 10))),
-                      const Text('عرض القائمة',
-                          style: TextStyle(
-                              color: orange,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800)),
-                      const SizedBox(width: 3),
-                      const Icon(Icons.arrow_back_rounded,
-                          color: orange, size: 15),
-                    ]),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 7,
+                      children: [
+                        _infoPill(
+                          Icons.delivery_dining_rounded,
+                          r['delivery_fee_paid_by'] == 'RESTAURANT'
+                              ? 'توصيل مجاني'
+                              : 'التوصيل ${_amount(r['delivery_fee']).toStringAsFixed(0)} ل.س',
+                          r['delivery_fee_paid_by'] == 'RESTAURANT'
+                              ? pine
+                              : muted,
+                        ),
+                        _infoPill(
+                          Icons.shopping_bag_outlined,
+                          'الحد الأدنى ${_amount(r['min_order_amount']).toStringAsFixed(0)} ل.س',
+                          muted,
+                        ),
+                        _infoPill(Icons.restaurant_menu_rounded, 'عرض القائمة', orange),
+                      ],
+                    ),
                   ]),
             ),
           ]),
@@ -375,6 +399,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ),
     );
   }
+
+  Widget _infoPill(IconData icon, String label, Color color) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withOpacity(.08),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  Widget _sortMenu() => PopupMenuButton<String>(
+        tooltip: 'ترتيب المطاعم',
+        initialValue: _sortMode,
+        onSelected: (value) => setState(() => _sortMode = value),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'recommended', child: Text('الترتيب الافتراضي')),
+          PopupMenuItem(value: 'delivery_fee', child: Text('الأقل بأجرة التوصيل')),
+          PopupMenuItem(value: 'minimum_order', child: Text('الأقل بالحد الأدنى')),
+        ],
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: line),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.swap_vert_rounded, size: 17, color: pine),
+            SizedBox(width: 5),
+            Text('ترتيب', style: TextStyle(color: ink, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      );
 
   Widget _imageFallback() => Container(
         color: const Color(0xFFFFEDE5),
@@ -445,6 +507,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       selected: _openOnly,
                       onSelected: (_) => setState(() => _openOnly = true),
                       selectedColor: const Color(0xFFE5F1EB)),
+                  const Spacer(),
+                  _sortMenu(),
                 ])),
             if (_error != null)
               Padding(
