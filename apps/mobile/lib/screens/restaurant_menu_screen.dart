@@ -607,6 +607,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                             await Navigator.of(dialogContext).push<LatLng>(
                           MaterialPageRoute(
                             builder: (_) => WaselLocationPicker(
+                              coveragePolygonGeoJson: widget.restaurant['zone_coverage_geojson']?.toString(),
                               initialLatitude: double.tryParse(_lat.text) ??
                                   double.tryParse(widget
                                           .restaurant['zone_center_lat']
