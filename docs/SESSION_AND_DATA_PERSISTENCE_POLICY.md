@@ -7,6 +7,7 @@ Application updates must not sign users out unexpectedly or erase customer, rest
 - The mobile session is stored in Android secure storage under the stable key `wasel.auth.session.v1`.
 - Do not rename or remove this key during routine releases. If a storage format change is necessary, implement a backward-compatible migration.
 - Keep the Android application ID and release signing key stable across updates. Do not instruct users to uninstall the app to install an update.
+- Increase the Android build number (`+N` in `pubspec.yaml`) for every published release while keeping the application ID unchanged.
 - GitHub Actions currently produces a debug APK for testing only. Debug signing keys generated on hosted runners are not a stable production update identity. Before distributing updates to real users, configure one persistent release/upload keystore through protected GitHub Actions secrets, sign every release with that same key, and never commit the keystore or passwords to the repository.
 - On startup, restore the local session and validate it through `GET /auth/me`.
 - On HTTP 401, attempt one refresh-token rotation and retry the original request once.
