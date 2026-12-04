@@ -205,8 +205,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 Row(children: [
                   const Icon(Icons.location_on_rounded, color: pine, size: 14),
                   const SizedBox(width: 3),
-                  Text('التوصيل إلى $_selectedCity، سوريا',
-                      style: const TextStyle(color: muted, fontSize: 11)),
+                  Expanded(
+                    child: Text('التوصيل إلى $_selectedCity، سوريا',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: muted, fontSize: 11)),
+                  ),
                 ]),
               ])),
           IconButton(
@@ -260,7 +264,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   children: [
                     Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                             color: Colors.white.withOpacity(.14),
                             borderRadius: BorderRadius.circular(30),
@@ -270,14 +274,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: Colors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700))),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     const Text('مزاجك اليوم؟\nخلّيها علينا',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 26,
-                            height: 1.18,
+                            fontSize: 24,
+                            height: 1.16,
                             fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                         featured == null
                             ? 'اكتشف المطاعم واطلب وجبتك المفضلة'
@@ -286,14 +290,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             color: Colors.white70, fontSize: 11)),
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 6),
                     if (featured != null)
                       InkWell(
                           onTap: () => _openRestaurant(featured),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 13, vertical: 8),
+                                  horizontal: 11, vertical: 5),
                               decoration: BoxDecoration(
                                   color: const Color(0xFFF2A93B),
                                   borderRadius: BorderRadius.circular(12)),
@@ -303,11 +307,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     Text('استكشف المطعم',
                                         style: TextStyle(
                                             color: ink,
-                                            fontSize: 11,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.w900)),
-                                    SizedBox(width: 6),
+                                    SizedBox(width: 5),
                                     Icon(Icons.arrow_back_rounded,
-                                        color: ink, size: 15),
+                                        color: ink, size: 13),
                                   ]))),
                   ])),
         ]),
@@ -690,21 +694,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   ])),
               Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                  child: Row(children: [
-                    ChoiceChip(
-                        label: const Text('الكل'),
-                        selected: !_openOnly,
-                        onSelected: (_) => setState(() => _openOnly = false),
-                        selectedColor: const Color(0xFFFFE8DE)),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                        label: const Text('مفتوح الآن'),
-                        selected: _openOnly,
-                        onSelected: (_) => setState(() => _openOnly = true),
-                        selectedColor: const Color(0xFFE5F1EB)),
-                    const Spacer(),
-                    _sortMenu(),
-                  ])),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                          label: const Text('الكل'),
+                          selected: !_openOnly,
+                          onSelected: (_) => setState(() => _openOnly = false),
+                          selectedColor: const Color(0xFFFFE8DE)),
+                      ChoiceChip(
+                          label: const Text('مفتوح الآن'),
+                          selected: _openOnly,
+                          onSelected: (_) => setState(() => _openOnly = true),
+                          selectedColor: const Color(0xFFE5F1EB)),
+                      _sortMenu(),
+                    ],
+                  )),
               if (_error != null)
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
