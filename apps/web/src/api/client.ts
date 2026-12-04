@@ -274,6 +274,17 @@ class WaselApiClient {
     return this.request<any[]>('/admin/restaurants');
   }
 
+  getAdminRestaurantDetails(restaurantId: string) {
+    return this.request<any>('/admin/restaurants/' + restaurantId + '/details');
+  }
+
+  deleteAdminRestaurant(restaurantId: string, password: string, reason: string) {
+    return this.request('/admin/restaurants/' + restaurantId + '/delete', {
+      method: 'POST',
+      body: JSON.stringify({ password, reason }),
+    });
+  }
+
   updateAdminRestaurantLocation(restaurantId: string, lat: number, lng: number, reason: string) {
     return this.request('/admin/restaurants/' + restaurantId + '/location', {
       method: 'PATCH',
