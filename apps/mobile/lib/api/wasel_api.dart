@@ -288,6 +288,22 @@ class WaselApi {
     ) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> updateRestaurantAvailability({
+    required String restaurantId,
+    required bool isTemporarilyClosed,
+    required String opensAt,
+    required String closesAt,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/availability',
+      method: 'PATCH',
+      body: {
+        'isTemporarilyClosed': isTemporarilyClosed,
+        'workingHoursJson': {'open': opensAt, 'close': closesAt},
+      },
+    ) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> getRestaurantManageMenu(
       String restaurantId) async {
     return await _request('/restaurants/$restaurantId/manage-menu')
