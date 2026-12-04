@@ -18,6 +18,7 @@ import { EnvDrivenOtpAdapter } from '../integrations/adapters';
 interface RateBucket {
   failures: number;
   lockedUntilMs: number;
+  lastFailureAtMs: number;
 }
 
 @Injectable()
@@ -31,20 +32,50 @@ export class AuthService {
   ) {}
 
   private checkRateLimit(key: string): void {
+    const now = Date.now();
     const entry = this.loginLimiter.get(key);
-    if (entry && entry.lockedUntilMs > Date.now()) {
+    if (!entry) return;
+
+    if (entry.lockedUntilMs > now) {
       throw new HttpException(
         'تم تجاوز عدد محاولات الدخول المسموحة. حاول لاحقاً.',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+
+    // Expired lockouts start a fresh window instead of immediately relocking
+    // the account on its next failed attempt.
+    if (
+      (entry.lockedUntilMs > 0 && entry.lockedUntilMs <= now) ||
+      now - entry.lastFailureAtMs > 15 * 60 * 1000
+    ) {
+      this.loginLimiter.delete(key);
+    }
   }
 
   private recordFailure(key: string): void {
-    const existing = this.loginLimiter.get(key) || { failures: 0, lockedUntilMs: 0 };
-    const nextFailures = existing.failures + 1;
-    const lockedUntilMs = nextFailures >= 5 ? Date.now() + 5 * 60 * 1000 : 0;
-    this.loginLimiter.set(key, { failures: nextFailures, lockedUntilMs });
+    const now = Date.now();
+    const existing = this.loginLimiter.get(key);
+    const activeWindow =
+      existing && now - existing.lastFailureAtMs <= 15 * 60 * 1000
+        ? existing
+        : { failures: 0, lockedUntilMs: 0, lastFailureAtMs: now };
+    const nextFailures = activeWindow.failures + 1;
+    const lockedUntilMs = nextFailures >= 5 ? now + 5 * 60 * 1000 : 0;
+    this.loginLimiter.set(key, {
+      failures: nextFailures,
+      lockedUntilMs,
+      lastFailureAtMs: now,
+    });
+
+    // Bound the in-memory limiter when many unique addresses are attempted.
+    if (this.loginLimiter.size > 5000) {
+      for (const [address, bucket] of this.loginLimiter.entries()) {
+        if (now - bucket.lastFailureAtMs > 15 * 60 * 1000) {
+          this.loginLimiter.delete(address);
+        }
+      }
+    }
   }
 
   private clearFailure(key: string): void {
