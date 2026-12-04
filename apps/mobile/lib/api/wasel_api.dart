@@ -97,22 +97,33 @@ class WaselApi {
   Future<AuthSession?>? _refreshInFlight;
 
   Future<void> restoreSession() async {
+    String? stored;
     try {
-      final stored = await _sessionStore.read(_sessionStorageKey);
-      if (stored == null || stored.isEmpty) return;
+      stored = await _sessionStore.read(_sessionStorageKey);
+    } catch (_) {
+      // A transient secure-storage/platform-channel error must never erase the
+      // user's persisted credentials. A later restore attempt can retry the read.
+      return;
+    }
+    if (stored == null || stored.isEmpty) return;
+
+    try {
       final decoded = jsonDecode(stored);
       if (decoded is! Map<String, dynamic>) {
         throw const FormatException('Stored session is invalid.');
       }
       session = AuthSession.fromJson(decoded);
-      try {
-        await _request('/auth/me');
-      } catch (_) {
-        // A temporary network/server failure must not discard a valid local session.
-      }
     } catch (_) {
+      // Clear only data that was successfully read but is structurally invalid.
       session = null;
       await _clearStoredSession();
+      return;
+    }
+
+    try {
+      await _request('/auth/me');
+    } catch (_) {
+      // A temporary network/server failure must not discard a valid local session.
     }
   }
 
