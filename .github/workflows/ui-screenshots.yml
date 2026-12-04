@@ -1,0 +1,91 @@
+name: WASEL Android UI Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-delivery
+    paths:
+      - "apps/mobile/**"
+      - ".maestro/**"
+      - ".github/workflows/ui-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasel-ui-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Capture real Android emulator screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout WASEL
+        uses: actions/checkout@v4
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-key: flutter-stable
+
+      - name: Generate Android project
+        working-directory: apps/mobile
+        run: flutter create --platforms=android --org com.wasel.platform --project-name wasel_mobile .
+
+      - name: Configure Android app label and network policy
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text(encoding="utf-8")
+          if 'android.permission.INTERNET' not in text:
+              text = text.replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\\n    <application', 1)
+          text = text.replace('android:label="wasel_mobile"', 'android:label="واصل | WASEL"')
+          path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Build debug APK
+        working-directory: apps/mobile
+        run: |
+          flutter pub get
+          flutter build apk --debug --dart-define=API_BASE_URL=https://videos.ethiodeploy.app/api/v1
+
+      - name: Install Maestro
+        shell: bash
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run app on Android emulator and capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            mkdir -p artifacts/screenshots
+            adb install apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            maestro test --format junit --output artifacts/maestro-results.xml .maestro/wasel-review.yaml
+            find "$HOME/.maestro/tests" -type f -iname '*.png' -exec cp {} artifacts/screenshots/ ; 2>/dev/null || true
+            test -n "$(find artifacts/screenshots -type f -iname '*.png' -print -quit)" || {
+              echo "Maestro completed without exporting screenshot PNG files."
+              find "$HOME/.maestro" -maxdepth 6 -type f -print || true
+              exit 1
+            }
+
+      - name: Upload visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-ui-screenshots
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
