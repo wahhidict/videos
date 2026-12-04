@@ -4,6 +4,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val uploadStoreFile = System.getenv("WASEL_UPLOAD_STORE_FILE")
+val uploadStorePassword = System.getenv("WASEL_UPLOAD_STORE_PASSWORD")
+val uploadKeyAlias = System.getenv("WASEL_UPLOAD_KEY_ALIAS")
+val uploadKeyPassword = System.getenv("WASEL_UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    uploadStoreFile,
+    uploadStorePassword,
+    uploadKeyAlias,
+    uploadKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.wasel.platform.wasel_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -12,6 +23,17 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(uploadStoreFile!!)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
     }
 
     defaultConfig {
@@ -31,9 +53,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Production updates must always use the same protected upload keystore.
+            // Configure WASEL_UPLOAD_* environment variables in the release workflow.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
