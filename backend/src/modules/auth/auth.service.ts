@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Injectable,
   InternalServerErrorException,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -21,6 +22,7 @@ interface RateBucket {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly loginLimiter = new Map<string, RateBucket>();
 
   constructor(
@@ -201,19 +203,34 @@ export class AuthService {
     try {
       payload = jwt.verify(refreshToken, refreshSecret) as { sub: string; jti: string };
     } catch {
+      this.logger.warn('refresh_rejected reason=jwt_invalid_or_expired');
       throw new UnauthorizedException('رمز التحديث غير صالح أو منتهٍ.');
     }
 
     const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
     return this.db.withSerializableTx(async (client) => {
-      const sessRes = await client.query<{ id: string; user_id: string; revoked_at: Date | null }>(
-        'SELECT id, user_id, revoked_at FROM refresh_sessions WHERE token_hash = $1 AND expires_at > NOW() FOR UPDATE',
+      const sessRes = await client.query<{
+        id: string;
+        user_id: string;
+        revoked_at: Date | null;
+        expires_at: Date;
+      }>(
+        'SELECT id, user_id, revoked_at, expires_at FROM refresh_sessions WHERE token_hash = $1 FOR UPDATE',
         [tokenHash],
       );
       const sess = sessRes.rows[0];
-      if (!sess || sess.revoked_at) {
-        throw new UnauthorizedException('جلسة التحديث ملغاة.');
+      if (!sess) {
+        this.logger.warn('refresh_rejected reason=session_not_found');
+        throw new UnauthorizedException('جلسة التحديث غير موجودة.');
+      }
+      if (sess.expires_at.getTime() <= Date.now()) {
+        this.logger.warn('refresh_rejected reason=session_expired');
+        throw new UnauthorizedException('انتهت صلاحية جلسة التحديث.');
+      }
+      if (sess.revoked_at) {
+        this.logger.warn('refresh_rejected reason=session_already_rotated_or_revoked');
+        throw new UnauthorizedException('جلسة التحديث ملغاة أو استُخدمت سابقاً.');
       }
 
       await client.query('UPDATE refresh_sessions SET revoked_at = NOW() WHERE id = $1', [sess.id]);
@@ -228,7 +245,10 @@ export class AuthService {
         [sess.user_id],
       );
       const user = userRes.rows[0];
-      if (!user) throw new UnauthorizedException('المستخدم غير نشط.');
+      if (!user) {
+        this.logger.warn('refresh_rejected reason=user_missing_or_inactive');
+        throw new UnauthorizedException('المستخدم غير نشط.');
+      }
 
       return this.issueTokensTx(client, sess.user_id, user.email, user.roles);
     });
