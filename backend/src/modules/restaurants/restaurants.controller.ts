@@ -248,7 +248,296 @@ export class RestaurantsController {
               ST_X(z.center_point::geometry) AS zone_center_lng,
               ST_AsGeoJSON(z.coverage_polygon::geometry) AS zone_coverage_geojson,
               r.name_ar, r.description_ar, r.address_text, r.logo_url, r.cover_image_url,
-              r.status, r.is_temporarily_closed, r.working_hours_json, r.min_order_amount,
+              r.status, r.is_temporarily_closed, r.working_hours_json,
+              CASE WHEN r.is_temporarily_closed THEN FALSE
+                   WHEN r.working_hours_json->>'open' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+              r.delivery_fee, r.delivery_fee_paid_by
+         FROM restaurants r
+         JOIN service_zones z ON z.id = r.zone_id
+        WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
+        ORDER BY z.city_name, r.created_at DESC`,
+    );
+    return res.rows;
+  }
+
+  @Public()
+  @Get(':id/menu')
+  async getMenu(@Param('id') restaurantId: string) {
+    const restRes = await this.db.query(
+      'SELECT id, name_ar, status, is_temporarily_closed, working_hours_json FROM restaurants WHERE id = $1 AND status = $2 AND deleted_at IS NULL',
+      [restaurantId, 'ACTIVE'],
+    );
+    if (!restRes.rows[0]) throw new NotFoundException('المطعم غير موجود أو غير متاح للعرض العام.');
+
+    const categories = await this.db.query(
+      'SELECT * FROM categories WHERE restaurant_id = $1 ORDER BY sort_order ASC',
+      [restaurantId],
+    );
+    const products = await this.db.query(
+      'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at ASC',
+      [restaurantId],
+    );
+    const options = await this.db.query(
+      `SELECT po.*
+         FROM product_options po
+         JOIN products p ON p.id = po.product_id
+        WHERE p.restaurant_id = $1 AND p.is_deleted = FALSE
+        ORDER BY po.option_name_ar ASC`,
+      [restaurantId],
+    );
+    const optionsByProduct = new Map<string, any[]>();
+    for (const option of options.rows) {
+      const currentOptions = optionsByProduct.get(option.product_id) ?? [];
+      currentOptions.push(option);
+      optionsByProduct.set(option.product_id, currentOptions);
+    }
+    return {
+      restaurant: restRes.rows[0],
+      categories: categories.rows,
+      products: products.rows.map((product) => ({
+        ...product,
+        options: optionsByProduct.get(product.id) ?? [],
+      })),
+    };
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/products/:productId/options')
+  async addProductOption(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Param('productId') productId: string,
+    @Body() body: CreateProductOptionDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const product = await this.db.query(
+      'SELECT id FROM products WHERE id = $1 AND restaurant_id = $2 AND is_deleted = FALSE',
+      [productId, restaurantId],
+    );
+    if (!product.rows[0]) {
+      throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
+    }
+    const option = await this.db.query(
+      `INSERT INTO product_options (product_id, option_name_ar, extra_price)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [productId, body.optionNameAr.trim(), body.extraPrice],
+    );
+    return option.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/products')
+  async addProduct(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: CreateProductDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const res = await this.db.query(
+      `INSERT INTO products (restaurant_id, category_id, name_ar, description_ar, price)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [restaurantId, body.categoryId, body.nameAr.trim(), body.descriptionAr?.trim() || '', body.price.toFixed(2)],
+    );
+    return res.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Patch(':id/products/:productId/availability')
+  async toggleProductAvailability(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Param('productId') productId: string,
+    @Body() body: ToggleAvailabilityDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const res = await this.db.query(
+      `UPDATE products SET is_available = $1 WHERE id = $2 AND restaurant_id = $3 RETURNING *`,
+      [body.isAvailable, productId, restaurantId],
+    );
+    if (!res.rows[0]) throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
+    return res.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('PROMO_MANAGE')
+  @Post(':id/promotions')
+  async createPromotionDraft(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: CreatePromotionDraftDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    if (new Date(body.endsAt) <= new Date(body.startsAt)) {
+      throw new BadRequestException('تاريخ نهاية العرض يجب أن يكون بعد بدايته.');
+    }
+    const res = await this.db.query(
+      `INSERT INTO promotions (
+         restaurant_id, title_ar, details_ar, discount_label, starts_at, ends_at, status, created_by_user_id
+       ) VALUES ($1, $2, $3, $4, $5, $6, 'PENDING_APPROVAL', $7) RETURNING *`,
+      [
+        restaurantId,
+        body.titleAr.trim(),
+        body.detailsAr.trim(),
+        body.discountLabel.trim(),
+        body.startsAt,
+        body.endsAt,
+        req.user.userId,
+      ],
+    );
+    return res.rows[0];
+  }
+}
+
+                    AND r.working_hours_json->>'close' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+              r.delivery_fee, r.delivery_fee_paid_by
+         FROM restaurants r
+         JOIN service_zones z ON z.id = r.zone_id
+        WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
+        ORDER BY z.city_name, r.created_at DESC`,
+    );
+    return res.rows;
+  }
+
+  @Public()
+  @Get(':id/menu')
+  async getMenu(@Param('id') restaurantId: string) {
+    const restRes = await this.db.query(
+      'SELECT id, name_ar, status, is_temporarily_closed, working_hours_json FROM restaurants WHERE id = $1 AND status = $2 AND deleted_at IS NULL',
+      [restaurantId, 'ACTIVE'],
+    );
+    if (!restRes.rows[0]) throw new NotFoundException('المطعم غير موجود أو غير متاح للعرض العام.');
+
+    const categories = await this.db.query(
+      'SELECT * FROM categories WHERE restaurant_id = $1 ORDER BY sort_order ASC',
+      [restaurantId],
+    );
+    const products = await this.db.query(
+      'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at ASC',
+      [restaurantId],
+    );
+    const options = await this.db.query(
+      `SELECT po.*
+         FROM product_options po
+         JOIN products p ON p.id = po.product_id
+        WHERE p.restaurant_id = $1 AND p.is_deleted = FALSE
+        ORDER BY po.option_name_ar ASC`,
+      [restaurantId],
+    );
+    const optionsByProduct = new Map<string, any[]>();
+    for (const option of options.rows) {
+      const currentOptions = optionsByProduct.get(option.product_id) ?? [];
+      currentOptions.push(option);
+      optionsByProduct.set(option.product_id, currentOptions);
+    }
+    return {
+      restaurant: restRes.rows[0],
+      categories: categories.rows,
+      products: products.rows.map((product) => ({
+        ...product,
+        options: optionsByProduct.get(product.id) ?? [],
+      })),
+    };
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/products/:productId/options')
+  async addProductOption(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Param('productId') productId: string,
+    @Body() body: CreateProductOptionDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const product = await this.db.query(
+      'SELECT id FROM products WHERE id = $1 AND restaurant_id = $2 AND is_deleted = FALSE',
+      [productId, restaurantId],
+    );
+    if (!product.rows[0]) {
+      throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
+    }
+    const option = await this.db.query(
+      `INSERT INTO product_options (product_id, option_name_ar, extra_price)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [productId, body.optionNameAr.trim(), body.extraPrice],
+    );
+    return option.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Post(':id/products')
+  async addProduct(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: CreateProductDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const res = await this.db.query(
+      `INSERT INTO products (restaurant_id, category_id, name_ar, description_ar, price)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [restaurantId, body.categoryId, body.nameAr.trim(), body.descriptionAr?.trim() || '', body.price.toFixed(2)],
+    );
+    return res.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('MENU_MANAGE')
+  @Patch(':id/products/:productId/availability')
+  async toggleProductAvailability(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Param('productId') productId: string,
+    @Body() body: ToggleAvailabilityDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    const res = await this.db.query(
+      `UPDATE products SET is_available = $1 WHERE id = $2 AND restaurant_id = $3 RETURNING *`,
+      [body.isAvailable, productId, restaurantId],
+    );
+    if (!res.rows[0]) throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
+    return res.rows[0];
+  }
+
+  @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
+  @Permissions('PROMO_MANAGE')
+  @Post(':id/promotions')
+  async createPromotionDraft(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: CreatePromotionDraftDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    if (new Date(body.endsAt) <= new Date(body.startsAt)) {
+      throw new BadRequestException('تاريخ نهاية العرض يجب أن يكون بعد بدايته.');
+    }
+    const res = await this.db.query(
+      `INSERT INTO promotions (
+         restaurant_id, title_ar, details_ar, discount_label, starts_at, ends_at, status, created_by_user_id
+       ) VALUES ($1, $2, $3, $4, $5, $6, 'PENDING_APPROVAL', $7) RETURNING *`,
+      [
+        restaurantId,
+        body.titleAr.trim(),
+        body.detailsAr.trim(),
+        body.discountLabel.trim(),
+        body.startsAt,
+        body.endsAt,
+        req.user.userId,
+      ],
+    );
+    return res.rows[0];
+  }
+}
+
+                   THEN (NOW() AT TIME ZONE 'Asia/Damascus')::time >= (r.working_hours_json->>'open')::time
+                    AND (NOW() AT TIME ZONE 'Asia/Damascus')::time < (r.working_hours_json->>'close')::time
+                   ELSE NOT r.is_temporarily_closed END AS is_open_now,
+              r.min_order_amount,
               r.delivery_fee, r.delivery_fee_paid_by
          FROM restaurants r
          JOIN service_zones z ON z.id = r.zone_id
