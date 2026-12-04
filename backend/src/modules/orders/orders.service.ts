@@ -14,6 +14,7 @@ import { FinancialEngineService } from '../finance/financial-engine.service';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const sharedEngine = require('../../../../shared/financial-engine.mjs');
+const restaurantHours = require('../../../../shared/restaurant-hours.mjs');
 
 export interface CreateOrderInput {
   restaurantId: string;
@@ -65,12 +66,12 @@ export class OrdersService {
         throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
       }
       const hours = restaurant.working_hours_json;
-      if (hours?.open && hours?.close && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.open) && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.close)) {
+      if (restaurantHours.hasValidWorkingHours(hours)) {
         const localTime = await client.query<{ local_time: string }>(
           `SELECT TO_CHAR(NOW() AT TIME ZONE 'Asia/Damascus', 'HH24:MI') AS local_time`,
         );
         const now = localTime.rows[0].local_time;
-        if (now < hours.open || now >= hours.close) {
+        if (!restaurantHours.isWithinWorkingHours(now, hours.open, hours.close)) {
           throw new BadRequestException(`المطعم مغلق حالياً. ساعات العمل من ${hours.open} إلى ${hours.close}.`);
         }
       }
