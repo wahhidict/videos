@@ -4,6 +4,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
@@ -52,7 +53,7 @@ export class AuthService {
     const accessSecret = process.env.JWT_ACCESS_SECRET;
     const refreshSecret = process.env.JWT_REFRESH_SECRET;
     if (!accessSecret || !refreshSecret) {
-      throw new UnauthorizedException('لم يتم ضبط JWT_ACCESS_SECRET / JWT_REFRESH_SECRET في البيئة.');
+      throw new InternalServerErrorException('إعدادات المصادقة غير مكتملة على الخادم.');
     }
     return { accessSecret, refreshSecret };
   }
