@@ -194,15 +194,24 @@ class WaselApi {
     String method = 'GET',
     Map<String, dynamic>? body,
     bool retryWithRefresh = true,
+    bool requiresAuth = true,
     Map<String, String>? extraHeaders,
   }) async {
+    final currentSession = session;
+    if (requiresAuth &&
+        (currentSession == null || currentSession.accessToken.trim().isEmpty)) {
+      throw const WaselApiException(
+        'انتهت جلسة الدخول. سجّل الدخول مجدداً قبل متابعة العملية.',
+        statusCode: 401,
+      );
+    }
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       ...?extraHeaders,
     };
-    if (session != null) {
-      headers['Authorization'] = 'Bearer ${session!.accessToken}';
+    if (currentSession != null && currentSession.accessToken.trim().isNotEmpty) {
+      headers['Authorization'] = 'Bearer ${currentSession.accessToken}';
     }
 
     final uri = Uri.parse('$baseUrl$path');
@@ -234,6 +243,7 @@ class WaselApi {
           method: method,
           body: body,
           retryWithRefresh: false,
+          requiresAuth: requiresAuth,
           extraHeaders: extraHeaders,
         );
       }
@@ -268,6 +278,7 @@ class WaselApi {
       method: 'POST',
       body: {'email': email.trim(), 'password': password},
       retryWithRefresh: false,
+      requiresAuth: false,
     ) as Map<String, dynamic>;
     session = AuthSession.fromJson(data);
     await _persistSession();
@@ -299,7 +310,7 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listRestaurants() async {
-    final data = await _request('/restaurants') as List<dynamic>;
+    final data = await _request('/restaurants', requiresAuth: false) as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
@@ -309,7 +320,7 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listServiceZones() async {
-    final data = await _request('/restaurants/service-zones') as List<dynamic>;
+    final data = await _request('/restaurants/service-zones', requiresAuth: false) as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
@@ -423,7 +434,7 @@ class WaselApi {
   }
 
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/menu')
+    return await _request('/restaurants/$restaurantId/menu', requiresAuth: false)
         as Map<String, dynamic>;
   }
 
