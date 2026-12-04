@@ -181,7 +181,10 @@ class WaselApi {
       }
     }
 
-    if (refreshed.statusCode == 401 || refreshed.statusCode == 403) {
+    // Only an explicit 401 from the auth endpoint means the refresh token was rejected.
+    // A 403 can be produced by an edge proxy or deployment policy and must not erase
+    // a user's locally stored session.
+    if (refreshed.statusCode == 401) {
       session = null;
       await _clearStoredSession();
       onSessionExpired?.call();
