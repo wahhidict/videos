@@ -276,3 +276,16 @@ test('Order creation delegates its opening-hours gate to the tested overnight-ho
   assert.match(orderSource, /restaurantHours\.hasValidWorkingHours\(hours\)/);
   assert.match(orderSource, /restaurantHours\.isWithinWorkingHours\(now, hours\.open, hours\.close\)/);
 });
+
+
+test('JWT guard treats missing server configuration as 500, not an invalid user session', () => {
+  const guardSource = readFileSync(
+    new URL('../backend/src/common/guards/jwt-rbac.guard.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(guardSource, /if \(!secret\)\s*\{\s*throw new InternalServerErrorException/);
+  assert.doesNotMatch(
+    guardSource,
+    /if \(!secret\)\s*\{\s*throw new UnauthorizedException/,
+  );
+});
