@@ -9,7 +9,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min, IsInt } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min, IsInt, IsObject } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
 import {
   assertRestaurantIsolation,
@@ -21,6 +21,11 @@ import {
 
 class ToggleAvailabilityDto {
   @IsBoolean() isAvailable!: boolean;
+}
+
+class UpdateRestaurantAvailabilityDto {
+  @IsOptional() @IsBoolean() isTemporarilyClosed?: boolean;
+  @IsOptional() @IsObject() workingHoursJson?: Record<string, unknown>;
 }
 
 class CreatePromotionDraftDto {
@@ -154,6 +159,31 @@ export class RestaurantsController {
     return res.rows;
   }
 
+  @Roles('RESTAURANT_OWNER')
+  @Patch(':id/availability')
+  async updateAvailability(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Param('id') restaurantId: string,
+    @Body() body: UpdateRestaurantAvailabilityDto,
+  ) {
+    assertRestaurantIsolation(req.user, restaurantId);
+    if (body.isTemporarilyClosed === undefined && body.workingHoursJson === undefined) {
+      throw new BadRequestException('لم يتم إرسال أي تعديل على حالة المطعم أو ساعات العمل.');
+    }
+    const result = await this.db.query(
+      `UPDATE restaurants
+          SET is_temporarily_closed = COALESCE($1, is_temporarily_closed),
+              working_hours_json = COALESCE($2::jsonb, working_hours_json)
+        WHERE id = $3 AND deleted_at IS NULL
+        RETURNING id, is_temporarily_closed, working_hours_json`,
+      [body.isTemporarilyClosed ?? null,
+       body.workingHoursJson === undefined ? null : JSON.stringify(body.workingHoursJson),
+       restaurantId],
+    );
+    if (!result.rows[0]) throw new NotFoundException('المطعم غير موجود أو غير متاح.');
+    return result.rows[0];
+  }
+
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
   @Get(':id/manage-menu')
   async getManageMenu(
@@ -222,7 +252,7 @@ export class RestaurantsController {
               r.delivery_fee, r.delivery_fee_paid_by
          FROM restaurants r
          JOIN service_zones z ON z.id = r.zone_id
-        WHERE r.status = 'ACTIVE'
+        WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
         ORDER BY z.city_name, r.created_at DESC`,
     );
     return res.rows;
@@ -232,7 +262,7 @@ export class RestaurantsController {
   @Get(':id/menu')
   async getMenu(@Param('id') restaurantId: string) {
     const restRes = await this.db.query(
-      'SELECT id, name_ar, status FROM restaurants WHERE id = $1 AND status = $2',
+      'SELECT id, name_ar, status, is_temporarily_closed, working_hours_json FROM restaurants WHERE id = $1 AND status = $2 AND deleted_at IS NULL',
       [restaurantId, 'ACTIVE'],
     );
     if (!restRes.rows[0]) throw new NotFoundException('المطعم غير موجود أو غير متاح للعرض العام.');
