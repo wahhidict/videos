@@ -150,7 +150,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   }
 
   Widget _restaurantCover() {
-    final image = (widget.restaurant['cover_image_url'] ?? widget.restaurant['logo_url'])?.toString();
+    final image =
+        (widget.restaurant['cover_image_url'] ?? widget.restaurant['logo_url'])
+            ?.toString();
     return Stack(children: [
       ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
@@ -158,19 +160,30 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           width: double.infinity,
           height: 238,
           child: image != null && image.isNotEmpty
-              ? Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _coverFallback())
+              ? Image.network(image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _coverFallback())
               : _coverFallback(),
         ),
       ),
-      Positioned.fill(child: DecoratedBox(
+      Positioned.fill(
+          child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Colors.black.withOpacity(.18), Colors.transparent, const Color(0xFF171411).withOpacity(.88)]),
+          borderRadius:
+              const BorderRadius.vertical(bottom: Radius.circular(30)),
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withOpacity(.18),
+                Colors.transparent,
+                const Color(0xFF171411).withOpacity(.88)
+              ]),
         ),
       )),
       Positioned(
-        top: 14, right: 16,
+        top: 14,
+        right: 16,
         child: Material(
           color: Colors.black.withOpacity(.28),
           shape: const CircleBorder(),
@@ -181,27 +194,49 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           ),
         ),
       ),
-      Positioned(right: 20, left: 20, bottom: 20,
+      Positioned(
+        right: 20,
+        left: 20,
+        bottom: 20,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(.17), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white30)),
-            child: Text(widget.restaurant['is_open_now'] == true ? 'يستقبل الطلبات' : 'تحقق من ساعات العمل',
-              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.17),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.white30)),
+            child: Text(
+                widget.restaurant['is_open_now'] == true
+                    ? 'يستقبل الطلبات'
+                    : 'تحقق من ساعات العمل',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 10),
           Text(widget.restaurant['name_ar']?.toString() ?? 'المطعم',
-            style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
-          if ((widget.restaurant['description_ar']?.toString() ?? '').isNotEmpty) ...[
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900)),
+          if ((widget.restaurant['description_ar']?.toString() ?? '')
+              .isNotEmpty) ...[
             const SizedBox(height: 5),
-            Text(widget.restaurant['description_ar'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(widget.restaurant['description_ar'].toString(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 11)),
           ],
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 7, children: [
-            _coverPill(Icons.delivery_dining_rounded,
-              _restaurantPaysDelivery ? 'التوصيل مجاني' : 'التوصيل ${_moneyLabel(_deliveryFeeCents)} ل.س'),
-            _coverPill(Icons.shopping_bag_outlined, 'الحد الأدنى ${_moneyLabel(_minimumOrderCents)} ل.س'),
+            _coverPill(
+                Icons.delivery_dining_rounded,
+                _restaurantPaysDelivery
+                    ? 'التوصيل مجاني'
+                    : 'التوصيل ${_moneyLabel(_deliveryFeeCents)} ل.س'),
+            _coverPill(Icons.shopping_bag_outlined,
+                'الحد الأدنى ${_moneyLabel(_minimumOrderCents)} ل.س'),
           ]),
         ]),
       ),
@@ -209,13 +244,21 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   }
 
   Widget _coverPill(IconData icon, String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white24)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, color: Colors.white, size: 13), const SizedBox(width: 5),
-      Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-    ]),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.16),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: Colors.white24)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: Colors.white, size: 13),
+          const SizedBox(width: 5),
+          Text(label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800)),
+        ]),
+      );
 
   Widget _coverFallback() => Container(
         color: const Color(0xFFFFE9DF),
@@ -400,7 +443,12 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: const Color(0xFFEEE5DC)),
-          boxShadow: [BoxShadow(color: const Color(0xFF1F1C18).withOpacity(.025), blurRadius: 14, offset: const Offset(0, 4))]),
+          boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF1F1C18).withOpacity(.025),
+                blurRadius: 14,
+                offset: const Offset(0, 4))
+          ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _productImage(product),
