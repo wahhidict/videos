@@ -274,7 +274,7 @@ test('Order creation delegates its opening-hours gate to the tested overnight-ho
     'utf8',
   );
   assert.match(orderSource, /restaurantHours\.hasValidWorkingHours\(hours\)/);
-  assert.match(orderSource, /restaurantHours\.isWithinWorkingHours\(now, hours\.open, hours\.close\)/);
+  assert.match(orderSource, /restaurantHours\.isWithinWorkingHours\(now, opensAt, closesAt\)/);
 });
 
 
