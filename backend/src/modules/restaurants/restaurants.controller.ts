@@ -45,7 +45,7 @@ class CreateProductDto {
 
 class CreateProductOptionDto {
   @IsString() @IsNotEmpty() optionNameAr!: string;
-  @IsString() @Matches(/^\\d+(\\.\\d{1,2})?$/) extraPrice!: string;
+  @IsString() @Matches(/^\d+(\.\d{1,2})?$/) extraPrice!: string;
 }
 
 class CreateRestaurantApplicationDto {
