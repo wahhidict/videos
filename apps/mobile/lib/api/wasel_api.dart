@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -497,7 +499,7 @@ class WaselApi {
       'items': items,
     };
     final storageKey = 'wasel.pending-order.${currentSession.userId}';
-    final payloadFingerprint = jsonEncode(body);
+    final payloadFingerprint = sha256.convert(utf8.encode(jsonEncode(body))).toString();
     String? idempotencyKey;
     final pendingRaw = await _sessionStore.read(storageKey);
     if (pendingRaw != null) {

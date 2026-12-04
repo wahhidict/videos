@@ -322,22 +322,24 @@ try {
     lat: 33.5, lng: 36.5, phone: '+390000000101',
     items: [{ productId: restaurantOne.productId, quantity: 1 }],
   };
-  const orderOneResult = await request('/orders', {
-    method: 'POST',
-    token: customerToken,
-    extraHeaders: { 'Idempotency-Key': orderOneKey },
-    body: orderOneBody,
-  });
+  const [orderOneResult, concurrentDuplicateOrder] = await Promise.all([
+    request('/orders', {
+      method: 'POST',
+      token: customerToken,
+      extraHeaders: { 'Idempotency-Key': orderOneKey },
+      body: orderOneBody,
+    }),
+    request('/orders', {
+      method: 'POST',
+      token: customerToken,
+      extraHeaders: { 'Idempotency-Key': orderOneKey },
+      body: orderOneBody,
+    }),
+  ]);
   assert.equal(orderOneResult.status, 201, JSON.stringify(orderOneResult.data));
+  assert.equal(concurrentDuplicateOrder.status, 201, JSON.stringify(concurrentDuplicateOrder.data));
   const orderOneId = orderOneResult.data.id;
-  const duplicateOrderCreate = await request('/orders', {
-    method: 'POST',
-    token: customerToken,
-    extraHeaders: { 'Idempotency-Key': orderOneKey },
-    body: orderOneBody,
-  });
-  assert.equal(duplicateOrderCreate.status, 201);
-  assert.equal(duplicateOrderCreate.data.id, orderOneId);
+  assert.equal(concurrentDuplicateOrder.data.id, orderOneId);
   const reusedKeyWithDifferentBody = await request('/orders', {
     method: 'POST',
     token: customerToken,
