@@ -74,7 +74,6 @@ jobs:
             mkdir -p artifacts/screenshots
             adb install apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
             maestro test --format junit --output artifacts/maestro-results.xml .maestro/wasel-review.yaml
-            find "$HOME/.maestro/tests" -type f -iname '*.png' -exec cp {} artifacts/screenshots/ \; 2>/dev/null || true
             test -n "$(find artifacts/screenshots -type f -iname '*.png' -print -quit)" || {
               echo "Maestro completed without exporting screenshot PNG files."
               find "$HOME/.maestro" -maxdepth 6 -type f -print || true
