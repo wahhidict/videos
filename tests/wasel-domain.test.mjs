@@ -212,3 +212,38 @@ test('Product option price DTO accepts valid non-negative SYP decimal values and
     assert.equal(validator.test(value), false, `expected ${value} to be rejected`);
   }
 });
+
+
+test('Ledger reversal is serialized, locks the original row, rejects reversal chains, and checks prior reversals', () => {
+  const financeSource = readFileSync(
+    new URL('../backend/src/modules/finance/financial-engine.service.ts', import.meta.url),
+    'utf8',
+  );
+  const methodStart = financeSource.indexOf('async postLedgerReversal(');
+  assert.notEqual(methodStart, -1, 'postLedgerReversal method must exist');
+  const method = financeSource.slice(methodStart);
+
+  assert.match(method, /withSerializableTx/);
+  assert.match(method, /FROM financial_ledger\\s+WHERE id = \\$1\\s+FOR UPDATE/i);
+  assert.match(method, /orig\\.status === 'REVERSAL'/);
+  assert.match(method, /orig\\.reversal_of_ledger_id !== null/);
+  assert.match(method, /WHERE reversal_of_ledger_id = \\$1/);
+  assert.match(method, /تم عكس هذا القيد مسبقاً/);
+  assert.doesNotMatch(method, /UPDATE\\s+driver_wallets/i);
+  assert.doesNotMatch(method, /UPDATE\\s+wallet_transactions/i);
+});
+
+test('Migration 006 fails closed on legacy reversal anomalies and adds a unique reversal guard', () => {
+  const migration = readFileSync(
+    new URL('../database/migrations/006_financial_ledger_reversal_guard.sql', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(migration, /GROUP BY reversal_of_ledger_id\\s+HAVING COUNT\\(\\*\\) > 1/i);
+  assert.match(migration, /RAISE EXCEPTION/i);
+  assert.match(migration, /original\\.status = 'REVERSAL'/);
+  assert.match(
+    migration,
+    /CREATE UNIQUE INDEX uq_financial_ledger_one_reversal_per_original\\s+ON financial_ledger \\(reversal_of_ledger_id\\)\\s+WHERE reversal_of_ledger_id IS NOT NULL/i,
+  );
+});
