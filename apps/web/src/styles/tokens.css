@@ -1,0 +1,120 @@
+:root {
+  --wasel-primary: #F1592A;
+  --wasel-primary-dark: #D94721;
+  --wasel-secondary: #145C4C;
+  --wasel-accent: #F2A93B;
+  --wasel-ink: #1F1C18;
+  --wasel-muted: #827A72;
+  --wasel-bg: #FFF9F3;
+  --wasel-surface: #FFFFFF;
+  --wasel-border: #EEE5DC;
+  --wasel-danger: #B3261E;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  background-color: var(--wasel-bg);
+  color: var(--wasel-ink);
+  direction: rtl;
+}
+
+.wasel-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.wasel-header {
+  background: var(--wasel-surface);
+  border-bottom: 1px solid var(--wasel-border);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wasel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--wasel-primary);
+}
+
+.wasel-container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.wasel-card {
+  background: var(--wasel-surface);
+  border: 1px solid var(--wasel-border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.wasel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.wasel-btn {
+  background: var(--wasel-primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wasel-btn-secondary {
+  background: var(--wasel-secondary);
+  color: #fff;
+}
+
+.wasel-btn-outline {
+  background: transparent;
+  color: var(--wasel-ink);
+  border: 1px solid var(--wasel-border);
+}
+
+.wasel-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--wasel-border);
+  border-radius: 10px;
+  font-family: inherit;
+  margin-bottom: 10px;
+}
+
+.wasel-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #F4ECE4;
+  color: var(--wasel-ink);
+}
+
+.wasel-alert-error {
+  background: #FCEEEE;
+  color: var(--wasel-danger);
+  border: 1px solid #F3C4C0;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}

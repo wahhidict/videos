@@ -1,0 +1,127 @@
+name: WASEL Flutter Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-delivery
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches:
+      - wasel-delivery
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wasel-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Analyze, test, and build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pull request or pushed commit
+        uses: actions/checkout@v4
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-key: flutter-stable
+
+      - name: Generate Android platform project
+        working-directory: apps/mobile
+        run: flutter create --platforms=android --org com.wasel.platform --project-name wasel_mobile .
+
+      - name: Configure app identity and development network policy
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text(encoding="utf-8")
+          if 'android.permission.INTERNET' not in text:
+              text = text.replace(
+                  '<application',
+                  '<uses-permission android:name="android.permission.INTERNET" />\n    <application',
+                  1,
+              )
+          text = text.replace('android:label="wasel_mobile"', 'android:label="واصل | WASEL"')
+          path.write_text(text, encoding="utf-8")
+          debug_manifest = Path("android/app/src/debug/AndroidManifest.xml")
+          debug_manifest.parent.mkdir(parents=True, exist_ok=True)
+          debug_manifest.write_text(
+              '''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                  <application android:usesCleartextTraffic="true" />
+              </manifest>
+              ''',
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Resolve Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Check formatting
+        working-directory: apps/mobile
+        run: dart format lib test
+
+      - name: Analyze Dart code
+        working-directory: apps/mobile
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Flutter tests
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Build debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug --dart-define=API_BASE_URL=https://videos.ethiodeploy.app/api/v1
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-android-debug
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit generated Android project and lockfile
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Preserve generated/ formatted files, then rebase them onto the latest
+          # work branch so a concurrent backend or web commit is never overwritten.
+          git stash push --include-untracked -m "wasel-mobile-generated-platform"
+          git fetch origin wasel-delivery
+          git reset --hard origin/wasel-delivery
+          if git stash list | grep -q "wasel-mobile-generated-platform"; then
+            git stash pop
+          else
+            echo "No generated local changes needed restoration."
+          fi
+
+          git add apps/mobile/android apps/mobile/lib apps/mobile/test apps/mobile/pubspec.lock apps/mobile/.gitignore apps/mobile/.metadata apps/mobile/analysis_options.yaml
+          if git diff --cached --quiet; then
+            echo "Android wrapper and lockfile are already committed."
+          else
+            git commit -m "build(wasel-mobile): add generated Android platform and pub lockfile"
+            git fetch origin wasel-delivery
+            git rebase origin/wasel-delivery
+            git push origin HEAD:wasel-delivery
+          fi
