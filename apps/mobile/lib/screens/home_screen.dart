@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
+import '../utils/currency.dart';
 import 'restaurant_menu_screen.dart';
 import 'customer_home_screen.dart';
 import 'restaurant_owner_screen.dart';
@@ -540,12 +541,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 Chip(label: Text(_statusLabel(status))),
               ],
             ),
-            Text('قيمة الطعام F: ' +
-                (order['food_amount_f']?.toString() ?? '—')),
-            Text('أجرة التوصيل D: ' +
-                (order['delivery_fee_d']?.toString() ?? '—')),
-            Text('المبلغ المطلوب من الزبون: ' +
-                (order['total_customer_due']?.toString() ?? '—')),
+            Text('قيمة الطعام: ' + formatSyp(order['food_amount_f'])),
+            Text('أجرة التوصيل: ' + formatSyp(order['delivery_fee_d'])),
+            Text('المبلغ المطلوب من الزبون: ' + formatSyp(order['total_customer_due'])),
             Text(paidByRestaurant
                 ? 'أجرة التوصيل على المطعم — مستحق للسائق'
                 : 'أجرة التوصيل على الزبون'),
