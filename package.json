@@ -11,7 +11,8 @@
     "build:web": "npm run build --workspace wasel-web",
     "dev:api": "npm run start:dev --workspace wasel-backend",
     "build:api": "npm run build --workspace wasel-backend",
-    "test:domain": "node --test tests/wasel-domain.test.mjs"
+    "test:domain": "node --test tests/wasel-domain.test.mjs",
+    "test:db": "node --test tests/wasel-db.integration.test.mjs"
   },
   "engines": {
     "node": ">=22 <23",
