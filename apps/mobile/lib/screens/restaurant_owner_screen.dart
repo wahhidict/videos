@@ -845,10 +845,12 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                           contentPadding: EdgeInsets.zero,
                           title: const Text('إغلاق المطعم مؤقتاً',
                               style: TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: const Text('لن يستقبل المطعم طلبات جديدة أثناء الإغلاق'),
+                          subtitle: const Text(
+                              'لن يستقبل المطعم طلبات جديدة أثناء الإغلاق'),
                           activeThumbColor: const Color(0xFFF1592A),
                           value: _temporarilyClosed,
-                          onChanged: (value) => setState(() => _temporarilyClosed = value),
+                          onChanged: (value) =>
+                              setState(() => _temporarilyClosed = value),
                         ),
                         const Divider(),
                         Row(children: [
@@ -882,13 +884,16 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                           child: FilledButton.icon(
                             onPressed: _saving ? null : _saveAvailability,
                             icon: const Icon(Icons.save_outlined),
-                            label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ الحالة وساعات العمل'),
+                            label: Text(_saving
+                                ? 'جارٍ الحفظ...'
+                                : 'حفظ الحالة وساعات العمل'),
                           ),
                         ),
                       ]),
                     ),
                     const SizedBox(height: 22),
-                    _sectionTitle('إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
+                    _sectionTitle(
+                        'إدارة القائمة', 'نظّم أقسامك وأصنافك وحدّث توفرها'),
                     Row(children: [
                       Expanded(
                           child: FilledButton.icon(

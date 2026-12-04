@@ -266,7 +266,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       );
 
   Widget _restaurantCard(Map<String, dynamic> r) {
-    final closed = r['is_open_now'] != true || r['is_temporarily_closed'] == true;
+    final closed =
+        r['is_open_now'] != true || r['is_temporarily_closed'] == true;
     final image = (r['cover_image_url'] ?? r['logo_url'])?.toString();
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -314,7 +315,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   ? const Color(0xFFFFF0E9)
                                   : const Color(0xFFEAF3EF),
                               borderRadius: BorderRadius.circular(30)),
-                          child: Text(closed ? (r['is_temporarily_closed'] == true ? 'مغلق مؤقتاً' : 'خارج ساعات العمل') : 'يستقبل الطلبات',
+                          child: Text(
+                              closed
+                                  ? (r['is_temporarily_closed'] == true
+                                      ? 'مغلق مؤقتاً'
+                                      : 'خارج ساعات العمل')
+                                  : 'يستقبل الطلبات',
                               style: TextStyle(
                                   color: closed ? orange : pine,
                                   fontSize: 10,
