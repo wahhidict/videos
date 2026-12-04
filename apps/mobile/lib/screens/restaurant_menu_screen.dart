@@ -77,8 +77,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     final whole = int.tryParse(parts[0]);
     if (whole == null || whole < 0) return 0;
     final fractionText = parts.length == 2 ? parts[1] : '';
-    if (fractionText.length > 2 ||
-        (parts.length == 2 && fractionText.isEmpty)) return 0;
+    if (fractionText.length > 2 || (parts.length == 2 && fractionText.isEmpty))
+      return 0;
     final fraction = int.tryParse(fractionText.padRight(2, '0')) ?? 0;
     return whole * 100 + fraction;
   }
@@ -113,8 +113,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   int get _minimumOrderCents =>
       _moneyCents(widget.restaurant['min_order_amount']);
 
-  int get _deliveryFeeCents =>
-      _moneyCents(widget.restaurant['delivery_fee']);
+  int get _deliveryFeeCents => _moneyCents(widget.restaurant['delivery_fee']);
 
   bool get _restaurantPaysDelivery =>
       widget.restaurant['delivery_fee_paid_by'] == 'RESTAURANT';
@@ -204,7 +203,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     _restaurantPaysDelivery
                         ? 'التوصيل مجاني على المطعم'
                         : 'أجرة التوصيل: ' +
-                            _moneyLabel(_deliveryFeeCents) + ' ل.س',
+                            _moneyLabel(_deliveryFeeCents) +
+                            ' ل.س',
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
@@ -217,7 +217,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 const SizedBox(width: 5),
                 Text(
                     'الحد الأدنى للطلب: ' +
-                        _moneyLabel(_minimumOrderCents) + ' ل.س',
+                        _moneyLabel(_minimumOrderCents) +
+                        ' ل.س',
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
@@ -402,7 +403,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     final priceCents = _moneyCents(product['price']);
     final selectedExtrasCents = options
         .where((option) => selected.contains(option['id']?.toString()))
-        .fold<int>(0, (sum, option) => sum + _moneyCents(option['extra_price']));
+        .fold<int>(
+            0, (sum, option) => sum + _moneyCents(option['extra_price']));
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -433,16 +435,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                           color: Color(0xFF827A72), fontSize: 10, height: 1.5)),
                 ],
                 const SizedBox(height: 7),
-                Text(
-                    _moneyLabel(priceCents + selectedExtrasCents) + ' ل.س',
+                Text(_moneyLabel(priceCents + selectedExtrasCents) + ' ل.س',
                     style: const TextStyle(
                         color: Color(0xFF145C4C),
                         fontSize: 13,
                         fontWeight: FontWeight.w900)),
                 if (selectedExtrasCents > 0)
                   const Text('السعر يشمل الإضافات المختارة',
-                      style: TextStyle(
-                          color: Color(0xFF827A72), fontSize: 9)),
+                      style: TextStyle(color: Color(0xFF827A72), fontSize: 9)),
               ])),
           if (!available)
             Container(
@@ -603,8 +603,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                       fontWeight: FontWeight.w800)),
                               const SizedBox(height: 4),
                               Text(
-                                  _moneyLabel(
-                                          (baseCents + extrasCents) * quantity) +
+                                  _moneyLabel((baseCents + extrasCents) *
+                                          quantity) +
                                       ' ل.س',
                                   style: const TextStyle(
                                       color: Color(0xFF145C4C),
@@ -627,9 +627,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'أضف ' + _moneyLabel(_remainingToMinimum) +
+                        'أضف ' +
+                            _moneyLabel(_remainingToMinimum) +
                             ' ل.س لإكمال الحد الأدنى للطلب (' +
-                            _moneyLabel(_minimumOrderCents) + ' ل.س).',
+                            _moneyLabel(_minimumOrderCents) +
+                            ' ل.س).',
                         style: const TextStyle(
                           color: Color(0xFFC9431F),
                           fontSize: 11,
@@ -664,7 +666,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
         _summaryRow('قيمة الطعام', _moneyLabel(_foodTotalCents)),
         const SizedBox(height: 7),
         _summaryRow(
-          _restaurantPaysDelivery ? 'أجرة التوصيل (على المطعم)' : 'أجرة التوصيل',
+          _restaurantPaysDelivery
+              ? 'أجرة التوصيل (على المطعم)'
+              : 'أجرة التوصيل',
           _restaurantPaysDelivery ? 'مجاني لك' : _moneyLabel(_deliveryFeeCents),
         ),
         const Divider(height: 18, color: Color(0xFFEEE5DC)),
@@ -691,8 +695,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     if (_itemCount == 0) return;
     if (!_minimumOrderReached) {
       setState(() => _error = 'الحد الأدنى للطلب هو ' +
-          _moneyLabel(_minimumOrderCents) + ' ل.س. أضف ' +
-          _moneyLabel(_remainingToMinimum) + ' ل.س للمتابعة.');
+          _moneyLabel(_minimumOrderCents) +
+          ' ل.س. أضف ' +
+          _moneyLabel(_remainingToMinimum) +
+          ' ل.س للمتابعة.');
       return;
     }
     if (widget.restaurant['zone_id'] == null) {
@@ -788,7 +794,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                         alignment: Alignment.centerRight,
                         child: Text(
                           'المتبقي للحد الأدنى: ' +
-                              _moneyLabel(_remainingToMinimum) + ' ل.س',
+                              _moneyLabel(_remainingToMinimum) +
+                              ' ل.س',
                           style: const TextStyle(
                             color: Color(0xFFC9431F),
                             fontWeight: FontWeight.w800,
@@ -991,7 +998,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                 fontWeight: FontWeight.w900)),
                         if (!_minimumOrderReached)
                           Text(
-                            'باقي ' + _moneyLabel(_remainingToMinimum) +
+                            'باقي ' +
+                                _moneyLabel(_remainingToMinimum) +
                                 ' ل.س للحد الأدنى',
                             style: const TextStyle(
                               color: Color(0xFFC9431F),

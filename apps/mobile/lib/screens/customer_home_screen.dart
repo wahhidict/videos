@@ -554,7 +554,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Widget _orderTimeline(Map<String, dynamic> order) {
     final rawHistory = order['status_history'];
     final history = rawHistory is List
-        ? rawHistory.whereType<Map>().map((event) => Map<String, dynamic>.from(event)).toList()
+        ? rawHistory
+            .whereType<Map>()
+            .map((event) => Map<String, dynamic>.from(event))
+            .toList()
         : <Map<String, dynamic>>[];
     final currentStatus = order['status']?.toString() ?? '';
     if (history.isEmpty) {
@@ -584,9 +587,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         final timeLabel = date == null
             ? ''
             : '${date.toLocal().day.toString().padLeft(2, '0')}/'
-              '${date.toLocal().month.toString().padLeft(2, '0')} '
-              '${date.toLocal().hour.toString().padLeft(2, '0')}:'
-              '${date.toLocal().minute.toString().padLeft(2, '0')}';
+                '${date.toLocal().month.toString().padLeft(2, '0')} '
+                '${date.toLocal().hour.toString().padLeft(2, '0')}:'
+                '${date.toLocal().minute.toString().padLeft(2, '0')}';
         final terminal = status == 'DELIVERED' ||
             status == 'CANCELLED' ||
             status == 'REJECTED';
@@ -619,8 +622,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ),
                         if (timeLabel.isNotEmpty)
                           Text(timeLabel,
-                              style: const TextStyle(
-                                  color: muted, fontSize: 9)),
+                              style:
+                                  const TextStyle(color: muted, fontSize: 9)),
                       ],
                     ),
                     if (note != null && note.trim().isNotEmpty) ...[
