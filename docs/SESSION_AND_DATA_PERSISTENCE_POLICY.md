@@ -22,7 +22,8 @@ Application updates must not sign users out unexpectedly or erase customer, rest
 - A mobile app update must never reset, recreate, truncate, or delete user records.
 - Database changes must use new additive migrations. Existing migrations 001–005 are immutable.
 - Do not change commission, driver wallet, prepaid balance, settlement, or receivable calculations as part of session or display-currency work.
-- Local cache/cart/preferences may be stored on-device, but they are not the source of truth for orders, balances, or account records.
+- Server-backed profile data, restaurant menus, addresses, order history, driver wallet, and financial records are authoritative and must be fetched from PostgreSQL after sign-in.
+- Any unsent cart or temporary draft held only in memory is not guaranteed to survive process termination or an update. If product requirements demand cart persistence, implement it explicitly in app-private storage with a versioned, backward-compatible format; never treat it as the source of truth for orders or balances.
 - Uninstalling an app can remove local tokens and cache; server-owned records remain and are restored after the user signs in again.
 
 ## Currency
