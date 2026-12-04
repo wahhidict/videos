@@ -53,6 +53,7 @@ const pageDescriptions: Record<ViewKey, string> = {
 };
 
 const statusLabels: Record<string, string> = {
+  DELETED: 'محذوف',
   PENDING: 'قيد الانتظار',
   ACCEPTED: 'مقبول',
   REJECTED: 'مرفوض',
@@ -391,7 +392,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
             {!restaurant.deleted_at && <div className="wa-review-actions">
               <input className="wa-input" inputMode="decimal" aria-label="خط العرض" placeholder="خط العرض" value={restaurantLocations[restaurant.id]?.lat ?? String(restaurant.location_lat ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: event.target.value, lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: old[restaurant.id]?.reason ?? '' } }))} />
               <input className="wa-input" inputMode="decimal" aria-label="خط الطول" placeholder="خط الطول" value={restaurantLocations[restaurant.id]?.lng ?? String(restaurant.location_lng ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: event.target.value, reason: old[restaurant.id]?.reason ?? '' } }))} />
-              <input className="wa-input" placeholder="سبب تعديل الموقع — مطلوب" value={restaurantLocations[restaurant.id]?.reason ?? ''} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: event.target.reason ?? '' } }))} />
+              <input className="wa-input" placeholder="سبب تعديل الموقع — مطلوب" value={restaurantLocations[restaurant.id]?.reason ?? ''} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: old[restaurant.id]?.reason ?? '' } }))} />
               <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-location-' + restaurant.id} onClick={() => {
                 const point = restaurantLocations[restaurant.id] || { lat: String(restaurant.location_lat ?? ''), lng: String(restaurant.location_lng ?? ''), reason: '' };
                 const lat = Number(point.lat); const lng = Number(point.lng);
