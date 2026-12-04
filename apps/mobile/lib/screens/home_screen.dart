@@ -229,8 +229,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: 'المبلغ النقدي المقبوض من الزبون',
-                helperText: 'المبلغ المتوقع: ' + expectedCash,
+                labelText: 'المبلغ النقدي المقبوض من الزبون (ل.س)',
+                helperText: 'المبلغ المتوقع: ' + formatSyp(expectedCash),
               ),
               validator: (value) {
                 final amount = double.tryParse(value ?? '');
@@ -300,7 +300,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     controller: amount,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'مبلغ الشحن'),
+                    decoration: const InputDecoration(labelText: 'مبلغ الشحن (ل.س)'),
                     validator: (value) {
                       final number = double.tryParse(value ?? '');
                       return number == null || number <= 0
@@ -686,10 +686,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     ),
                     ListTile(
                       title: const Text('الرصيد المسبق للعمولات'),
-                      trailing: Text(_walletData!['wallet']
-                                  ?['prepaid_balance_p']
-                              ?.toString() ??
-                          '0.00'),
+                      trailing: Text(formatSyp(_walletData!['wallet']?['prepaid_balance_p'] ?? '0.00')),
                     ),
                     ListTile(
                       title: const Text('مستحقات التوصيل على المطاعم'),
@@ -722,7 +719,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                                 : 'بانتظار المراجعة';
                         return ListTile(
                           dense: true,
-                          title: Text(topup['amount']?.toString() ?? '—'),
+                          title: Text(formatSyp(topup['amount'])),
                           subtitle: Text(
                             (topup['method'] == 'CASH_AT_OFFICE'
                                     ? 'نقداً لدى المكتب'
