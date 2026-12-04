@@ -231,7 +231,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                   controller: price,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'السعر الإضافي'),
+                  decoration: const InputDecoration(labelText: 'السعر الإضافي (ل.س)'),
                   validator: (value) {
                     final amount = double.tryParse(value ?? '');
                     return amount == null || amount < 0
@@ -365,7 +365,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       controller: price,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'السعر')),
+                      decoration: const InputDecoration(labelText: 'السعر (ل.س)')),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: categoryId,
@@ -681,7 +681,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
                             decoration: const InputDecoration(
-                                labelText: 'الحد الأدنى للطلب',
+                                labelText: 'الحد الأدنى للطلب (ل.س)',
                                 prefixIcon: Icon(Icons.shopping_bag_outlined))),
                         const SizedBox(height: 10),
                         TextField(
@@ -689,7 +689,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
                             decoration: const InputDecoration(
-                                labelText: 'أجرة التوصيل',
+                                labelText: 'أجرة التوصيل (ل.س)',
                                 prefixIcon:
                                     Icon(Icons.delivery_dining_outlined))),
                         const SizedBox(height: 10),
