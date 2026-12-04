@@ -220,101 +220,113 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ]),
       );
 
-  Widget _hero(Map<String, dynamic>? featured) {
-    final image =
-        (featured?['cover_image_url'] ?? featured?['logo_url'])?.toString();
+  Widget _hero() {
     return Container(
-      height: 238,
+      height: 210,
       margin: const EdgeInsets.fromLTRB(20, 2, 20, 22),
       decoration: BoxDecoration(
-          color: pine,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: [
-            BoxShadow(
-                color: pine.withOpacity(.16),
-                blurRadius: 22,
-                offset: const Offset(0, 10))
-          ]),
+        color: pine,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: pine.withOpacity(.16),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
-        child: Stack(fit: StackFit.expand, children: [
-          if (image != null && image.isNotEmpty)
-            Image.network(image,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-          DecoratedBox(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
               decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
-                      colors: [
-                const Color(0xFF102F29).withOpacity(.94),
-                const Color(0xFF102F29).withOpacity(.72),
-                const Color(0xFF102F29).withOpacity(.18)
-              ]))),
-          Positioned(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF145C4C), Color(0xFF0F4439)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: -38,
+              bottom: -62,
+              child: Container(
+                width: 168,
+                height: 168,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(.08),
+                    width: 20,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 28,
+              top: 24,
+              child: Icon(
+                Icons.restaurant_menu_rounded,
+                size: 58,
+                color: Colors.white.withOpacity(.10),
+              ),
+            ),
+            Positioned(
               right: 20,
-              top: 16,
-              bottom: 16,
+              top: 18,
+              bottom: 18,
               left: 18,
               child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(.14),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: Colors.white24)),
-                        child: const Text('واصل • نوصّل لك الطيب',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700))),
-                    const SizedBox(height: 8),
-                    const Text('مزاجك اليوم؟\nخلّيها علينا',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            height: 1.16,
-                            fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 4),
-                    Text(
-                        featured == null
-                            ? 'اكتشف المطاعم واطلب وجبتك المفضلة'
-                            : 'اكتشف ${featured['name_ar'] ?? 'مطاعم مميزة'} واطلب بسهولة',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 11)),
-                    const SizedBox(height: 6),
-                    if (featured != null)
-                      InkWell(
-                          onTap: () => _openRestaurant(featured),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 11, vertical: 5),
-                              decoration: BoxDecoration(
-                                  color: const Color(0xFFF2A93B),
-                                  borderRadius: BorderRadius.circular(12)),
-                              child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text('استكشف المطعم',
-                                        style: TextStyle(
-                                            color: ink,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w900)),
-                                    SizedBox(width: 5),
-                                    Icon(Icons.arrow_back_rounded,
-                                        color: ink, size: 13),
-                                  ]))),
-                  ])),
-        ]),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.14),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Text(
+                      'واصل • نوصّل لك الطيب',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'مزاجك اليوم؟\nخلّيها علينا',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'تصفّح مطاعم $_selectedCity واختر وجبتك المفضلة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -605,7 +617,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _home() {
     final rows = _visibleRestaurants;
-    final featured = rows.isEmpty ? null : rows.first;
     return RefreshIndicator(
         color: orange,
         onRefresh: _loadRestaurants,
@@ -632,7 +643,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 fontWeight: FontWeight.w900)),
                       ])),
               _searchBox(),
-              _hero(featured),
+              _hero(),
               Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Row(children: [
