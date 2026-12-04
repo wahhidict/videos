@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { dirname, join } from 'node:path';
@@ -22,8 +23,8 @@ function logPass(label) {
   process.stdout.write(`PASS: ${label}\n`);
 }
 
-async function request(path, { method = 'GET', token, body } = {}) {
-  const headers = { Accept: 'application/json' };
+async function request(path, { method = 'GET', token, body, extraHeaders = {} } = {}) {
+  const headers = { Accept: 'application/json', ...extraHeaders };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${baseUrl}${path}`, {
@@ -278,9 +279,21 @@ try {
   assert.equal(missingAuth.status, 401);
   logPass('order creation without a bearer token is rejected');
 
+  const missingIdempotencyKey = await request('/orders', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      restaurantId: restaurantOne.id, zoneId, addressText: 'عنوان', lat: 33.5, lng: 36.5,
+      phone: '+390000000101', items: [{ productId: restaurantOne.productId, quantity: 1 }],
+    },
+  });
+  assert.equal(missingIdempotencyKey.status, 400);
+  logPass('authenticated order creation requires an idempotency key');
+
   const outsideZone = await request('/orders', {
     method: 'POST',
     token: customerToken,
+    extraHeaders: { 'Idempotency-Key': randomUUID() },
     body: {
       restaurantId: restaurantOne.id, zoneId, addressText: 'خارج التغطية',
       lat: 35, lng: 38, phone: '+390000000101',
@@ -293,6 +306,7 @@ try {
   const belowMinimum = await request('/orders', {
     method: 'POST',
     token: customerToken,
+    extraHeaders: { 'Idempotency-Key': randomUUID() },
     body: {
       restaurantId: restaurantOne.id, zoneId, addressText: 'داخل التغطية',
       lat: 33.5, lng: 36.5, phone: '+390000000101',
@@ -302,17 +316,41 @@ try {
   assert.equal(belowMinimum.status, 400);
   logPass('order below the restaurant minimum is rejected');
 
+  const orderOneKey = randomUUID();
+  const orderOneBody = {
+    restaurantId: restaurantOne.id, zoneId, addressText: 'عنوان الزبون الأول',
+    lat: 33.5, lng: 36.5, phone: '+390000000101',
+    items: [{ productId: restaurantOne.productId, quantity: 1 }],
+  };
   const orderOneResult = await request('/orders', {
     method: 'POST',
     token: customerToken,
-    body: {
-      restaurantId: restaurantOne.id, zoneId, addressText: 'عنوان الزبون الأول',
-      lat: 33.5, lng: 36.5, phone: '+390000000101',
-      items: [{ productId: restaurantOne.productId, quantity: 1 }],
-    },
+    extraHeaders: { 'Idempotency-Key': orderOneKey },
+    body: orderOneBody,
   });
   assert.equal(orderOneResult.status, 201, JSON.stringify(orderOneResult.data));
   const orderOneId = orderOneResult.data.id;
+  const duplicateOrderCreate = await request('/orders', {
+    method: 'POST',
+    token: customerToken,
+    extraHeaders: { 'Idempotency-Key': orderOneKey },
+    body: orderOneBody,
+  });
+  assert.equal(duplicateOrderCreate.status, 201);
+  assert.equal(duplicateOrderCreate.data.id, orderOneId);
+  const reusedKeyWithDifferentBody = await request('/orders', {
+    method: 'POST',
+    token: customerToken,
+    extraHeaders: { 'Idempotency-Key': orderOneKey },
+    body: { ...orderOneBody, addressText: 'عنوان مختلف' },
+  });
+  assert.equal(reusedKeyWithDifferentBody.status, 409);
+  const idempotencyRows = await db.query(
+    'SELECT COUNT(*)::int AS count FROM order_idempotency_keys WHERE customer_id = $1 AND idempotency_key = $2',
+    [customerId, orderOneKey],
+  );
+  assert.equal(idempotencyRows.rows[0].count, 1);
+  logPass('same idempotency key replays the original order; changed payload is rejected without duplicate order');
   assert.equal(orderOneResult.data.totalCustomerDue, '130.00');
   logPass('customer order is created with food plus customer-paid delivery fee');
 
@@ -371,6 +409,7 @@ try {
   const orderTwoResult = await request('/orders', {
     method: 'POST',
     token: customerToken,
+    extraHeaders: { 'Idempotency-Key': randomUUID() },
     body: {
       restaurantId: restaurantTwo.id, zoneId, addressText: 'عنوان الزبون الثاني',
       lat: 33.5, lng: 36.5, phone: '+390000000101',
@@ -409,6 +448,7 @@ try {
   const cancelOrder = await request('/orders', {
     method: 'POST',
     token: customerToken,
+    extraHeaders: { 'Idempotency-Key': randomUUID() },
     body: {
       restaurantId: restaurantOne.id, zoneId, addressText: 'طلب للإلغاء',
       lat: 33.5, lng: 36.5, phone: '+390000000101',

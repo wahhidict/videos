@@ -16,10 +16,12 @@ before(async () => {
   const files = (await readdir(migrationsDir))
     .filter((name) => /^\d+_.*\.sql$/.test(name))
     .sort();
-  assert.ok(files.length >= 6, 'expected the complete WASEL migration set');
+  assert.ok(files.length >= 7, 'expected the complete WASEL migration set');
   for (const file of files) {
     await db.query(await readFile(join(migrationsDir, file), 'utf8'));
   }
+  const idempotencyTable = await db.query("SELECT to_regclass('public.order_idempotency_keys') AS table_name");
+  assert.equal(idempotencyTable.rows[0].table_name, 'order_idempotency_keys');
 });
 
 after(async () => {
