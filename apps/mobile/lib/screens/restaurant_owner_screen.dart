@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
@@ -238,6 +241,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     final name = TextEditingController();
     final description = TextEditingController();
     final price = TextEditingController();
+    XFile? selectedImage;
     var categoryId = _categories.first['id'].toString();
     final ok = await showDialog<bool>(
       context: context,
@@ -250,6 +254,65 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8F3),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFEEDFD4)),
+                    ),
+                    child: Column(
+                      children: [
+                        if (selectedImage != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.file(
+                              File(selectedImage!.path),
+                              height: 130,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 18),
+                            child: Icon(Icons.fastfood_outlined,
+                                size: 42, color: Color(0xFFC9431F)),
+                          ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final image = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              imageQuality: 82,
+                              maxWidth: 1600,
+                            );
+                            if (image != null) {
+                              updateDialog(() => selectedImage = image);
+                            }
+                          },
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(selectedImage == null
+                              ? 'اختيار صورة للأكلة'
+                              : 'تغيير الصورة'),
+                        ),
+                        if (selectedImage != null)
+                          TextButton(
+                            onPressed: () =>
+                                updateDialog(() => selectedImage = null),
+                            child: const Text('إزالة الصورة'),
+                          ),
+                        const Text(
+                          'معاينة مؤقتة — سيتم تفعيل حفظ الصورة ورفعها عند ربط Cloudinary',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Color(0xFF827A72), fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                       controller: name,
                       decoration:
