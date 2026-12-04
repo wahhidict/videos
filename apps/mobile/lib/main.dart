@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'api/wasel_api.dart';
 import 'screens/auth_screen.dart';
+import 'screens/customer_home_screen.dart';
 import 'screens/home_screen.dart';
 
 void main() {
@@ -25,6 +27,7 @@ class _WaselAppState extends State<WaselApp> {
   late final WaselApi _api = WaselApi(onSessionExpired: _onSessionExpired);
   AuthSession? _session;
   bool _restoringSession = true;
+  bool _isGuestMode = false;
 
   @override
   void initState() {
@@ -43,13 +46,20 @@ class _WaselAppState extends State<WaselApp> {
 
   void _onSessionExpired() {
     if (!mounted || _session == null) return;
-    setState(() => _session = null);
+    setState(() {
+      _session = null;
+      _isGuestMode = false;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) =>
-              AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+              AuthScreen(
+            api: _api,
+            onAuthenticated: _onAuthenticated,
+            onBrowseAsGuest: _onBrowseAsGuest,
+          ),
         ),
         (route) => false,
       );
@@ -58,7 +68,10 @@ class _WaselAppState extends State<WaselApp> {
 
   void _onAuthenticated(AuthSession session) {
     if (!mounted) return;
-    setState(() => _session = session);
+    setState(() {
+      _session = session;
+      _isGuestMode = false;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
@@ -74,15 +87,43 @@ class _WaselAppState extends State<WaselApp> {
     });
   }
 
+  void _onBrowseAsGuest() {
+    if (!mounted) return;
+    setState(() => _isGuestMode = true);
+  }
+
+  void _showAuthFromGuest() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AuthScreen(
+          api: _api,
+          onAuthenticated: _onAuthenticated,
+          onBrowseAsGuest: () {
+            _navigatorKey.currentState?.pop();
+          },
+        ),
+      ),
+    );
+  }
+
   void _onLogout() {
     _api.signOut();
-    if (mounted) setState(() => _session = null);
+    if (mounted) {
+      setState(() {
+        _session = null;
+        _isGuestMode = false;
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) =>
-              AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+              AuthScreen(
+            api: _api,
+            onAuthenticated: _onAuthenticated,
+            onBrowseAsGuest: _onBrowseAsGuest,
+          ),
         ),
         (route) => false,
       );
@@ -127,7 +168,13 @@ class _WaselAppState extends State<WaselApp> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(Radius.circular(14))))),
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
+        textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(
+        ThemeData.light().textTheme,
+      ),
+      primaryTextTheme: GoogleFonts.ibmPlexSansArabicTextTheme(
+        ThemeData.light().primaryTextTheme,
+      ),
+      colorScheme: ColorScheme.fromSeed(
           seedColor: WaselApp.terracotta,
           primary: WaselApp.terracotta,
           secondary: WaselApp.pine,
@@ -155,13 +202,23 @@ class _WaselAppState extends State<WaselApp> {
           ? const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             )
-          : _session == null
-              ? AuthScreen(api: _api, onAuthenticated: _onAuthenticated)
-              : WaselHomeScreen(
+          : _session != null
+              ? WaselHomeScreen(
                   api: _api,
                   session: _session!,
                   onLogout: _onLogout,
-                ),
+                )
+              : _isGuestMode
+                  ? CustomerHomeScreen(
+                      api: _api,
+                      session: null,
+                      onRequireAuth: _showAuthFromGuest,
+                    )
+                  : AuthScreen(
+                      api: _api,
+                      onAuthenticated: _onAuthenticated,
+                      onBrowseAsGuest: _onBrowseAsGuest,
+                    ),
     );
   }
 }

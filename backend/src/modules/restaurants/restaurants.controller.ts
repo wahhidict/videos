@@ -257,9 +257,17 @@ export class RestaurantsController {
                  AND (NOW() AT TIME ZONE 'Asia/Damascus')::time < (r.working_hours_json->>'close')::time
                 ELSE TRUE
               END AS is_open_now,
-              r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by
+              r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by,
+              review_stats.rating_avg, COALESCE(review_stats.rating_count, 0)::int AS rating_count
          FROM restaurants r
          JOIN service_zones z ON z.id = r.zone_id
+         LEFT JOIN (
+           SELECT restaurant_id,
+                  ROUND(AVG(rating)::numeric, 1) AS rating_avg,
+                  COUNT(*) AS rating_count
+             FROM reviews
+            GROUP BY restaurant_id
+         ) review_stats ON review_stats.restaurant_id = r.id
         WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
         ORDER BY z.city_name, r.created_at DESC`,
     );

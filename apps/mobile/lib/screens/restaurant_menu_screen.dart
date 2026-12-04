@@ -7,9 +7,10 @@ import '../widgets/wasel_location_picker.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   const RestaurantMenuScreen(
-      {super.key, required this.api, required this.restaurant});
+      {super.key, required this.api, required this.restaurant, this.onAuthenticationRequired});
   final WaselApi api;
   final Map<String, dynamic> restaurant;
+  final VoidCallback? onAuthenticationRequired;
 
   @override
   State<RestaurantMenuScreen> createState() => _RestaurantMenuScreenState();
@@ -730,6 +731,14 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 
   Future<void> _checkout() async {
     if (_itemCount == 0) return;
+    if (widget.api.session == null) {
+      if (widget.onAuthenticationRequired != null) {
+        widget.onAuthenticationRequired!.call();
+      } else {
+        setState(() => _error = 'سجّل الدخول قبل إتمام الطلب.');
+      }
+      return;
+    }
     if (!_minimumOrderReached) {
       setState(() => _error = 'الحد الأدنى للطلب هو ' +
           _moneyLabel(_minimumOrderCents) +
