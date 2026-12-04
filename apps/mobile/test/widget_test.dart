@@ -18,6 +18,6 @@ void main() {
 
     expect(find.text('واصل | WASEL'), findsOneWidget);
     expect(find.text('تسجيل الدخول'), findsOneWidget);
-    expect(find.text('مدينة النبك • سوريا'), findsOneWidget);
+    expect(find.text('دمشق • سوريا'), findsOneWidget);
   });
 }
