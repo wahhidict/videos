@@ -7,6 +7,7 @@ import {
   assertValidTransition,
   calculateDeliveryFinancials,
 } from '../shared/financial-engine.mjs';
+import { hasValidWorkingHours, isWithinWorkingHours } from '../shared/restaurant-hours.mjs';
 
 test('Case A: Customer pays F + D, zero commission on F, C deducted from prepaid P only', () => {
   const res = calculateDeliveryFinancials({
@@ -246,4 +247,32 @@ test('Migration 006 fails closed on legacy reversal anomalies and adds a unique 
     migration,
     /CREATE UNIQUE INDEX uq_financial_ledger_one_reversal_per_original\s+ON financial_ledger \(reversal_of_ledger_id\)\s+WHERE reversal_of_ledger_id IS NOT NULL/i,
   );
+});
+
+
+test('Restaurant working hours support same-day and overnight schedules in Damascus local time', () => {
+  assert.equal(hasValidWorkingHours({ open: '09:00', close: '17:00' }), true);
+  assert.equal(isWithinWorkingHours('09:00', '09:00', '17:00'), true);
+  assert.equal(isWithinWorkingHours('16:59', '09:00', '17:00'), true);
+  assert.equal(isWithinWorkingHours('17:00', '09:00', '17:00'), false);
+  assert.equal(isWithinWorkingHours('08:59', '09:00', '17:00'), false);
+
+  assert.equal(isWithinWorkingHours('18:00', '18:00', '02:00'), true);
+  assert.equal(isWithinWorkingHours('23:59', '18:00', '02:00'), true);
+  assert.equal(isWithinWorkingHours('00:01', '18:00', '02:00'), true);
+  assert.equal(isWithinWorkingHours('01:59', '18:00', '02:00'), true);
+  assert.equal(isWithinWorkingHours('02:00', '18:00', '02:00'), false);
+  assert.equal(isWithinWorkingHours('17:59', '18:00', '02:00'), false);
+
+  assert.equal(isWithinWorkingHours('12:00', '12:00', '12:00'), false);
+  assert.equal(hasValidWorkingHours({ open: '25:00', close: '02:00' }), false);
+});
+
+test('Order creation delegates its opening-hours gate to the tested overnight-hours helper', () => {
+  const orderSource = readFileSync(
+    new URL('../backend/src/modules/orders/orders.service.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(orderSource, /restaurantHours\.hasValidWorkingHours\(hours\)/);
+  assert.match(orderSource, /restaurantHours\.isWithinWorkingHours\(now, hours\.open, hours\.close\)/);
 });
