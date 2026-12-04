@@ -256,57 +256,61 @@ export class OrdersService {
   }
 
   async listOrdersForPrincipal(principal: AuthenticatedPrincipal) {
-    // Requeue expired, unaccepted offers during order polling so orders do not
-    // remain stuck when neither the driver nor an administrator opens the offer.
-    await this.db.withSerializableTx(async (client) => {
-      const expired = await client.query<{
-        id: string;
-        driver_id: string;
-        status: string;
-      }>(
-        `SELECT o.id, o.driver_id, o.status
-           FROM orders o
-           JOIN deliveries d ON d.order_id = o.id
-          WHERE o.status = 'DRIVER_ASSIGNED'
-            AND d.accepted_at IS NULL
-            AND d.offer_expires_at <= NOW()
-          ORDER BY o.created_at ASC
-          FOR UPDATE OF o, d`,
-      );
+    // Expired-offer cleanup is scoped to the polling driver. Customer and restaurant
+    // polling must never trigger a global dispatch/cleanup transaction.
+    if (principal.roles.includes('DRIVER')) {
+      await this.db.withSerializableTx(async (client) => {
+        const expired = await client.query<{
+          id: string;
+          driver_id: string;
+          status: string;
+        }>(
+          `SELECT o.id, o.driver_id, o.status
+             FROM orders o
+             JOIN deliveries d ON d.order_id = o.id
+            WHERE o.status = 'DRIVER_ASSIGNED'
+              AND o.driver_id = $1
+              AND d.accepted_at IS NULL
+              AND d.offer_expires_at <= NOW()
+            ORDER BY o.created_at ASC
+            FOR UPDATE OF o, d`,
+          [principal.userId],
+        );
 
-      for (const order of expired.rows) {
-        if (!order.driver_id) continue;
+        for (const order of expired.rows) {
+          if (!order.driver_id) continue;
 
-        await client.query(
-          `UPDATE orders
-              SET driver_id = NULL, status = 'READY', updated_at = NOW()
-            WHERE id = $1`,
-          [order.id],
-        );
-        await client.query('DELETE FROM deliveries WHERE order_id = $1', [order.id]);
-        await client.query(
-          `UPDATE driver_profiles dp
-              SET is_available_for_dispatch = dp.is_online AND NOT EXISTS (
-                SELECT 1
-                  FROM orders active_order
-                 WHERE active_order.driver_id = dp.user_id
-                   AND active_order.status IN ('DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'PICKED_UP', 'ON_THE_WAY')
-              )
-            WHERE dp.user_id = $1`,
-          [order.driver_id],
-        );
-        await client.query(
-          `INSERT INTO order_status_history (
-             order_id, from_status, to_status, changed_by_user_id, note
-           ) VALUES ($1, $2, 'READY', NULL, $3)`,
-          [
-            order.id,
-            order.status,
-            'انتهت مهلة قبول عرض التوصيل تلقائياً، وأعيد الطلب إلى قائمة الإسناد.',
-          ],
-        );
-      }
-    });
+          await client.query(
+            `UPDATE orders
+                SET driver_id = NULL, status = 'READY', updated_at = NOW()
+              WHERE id = $1`,
+            [order.id],
+          );
+          await client.query('DELETE FROM deliveries WHERE order_id = $1', [order.id]);
+          await client.query(
+            `UPDATE driver_profiles dp
+                SET is_available_for_dispatch = dp.is_online AND NOT EXISTS (
+                  SELECT 1
+                    FROM orders active_order
+                   WHERE active_order.driver_id = dp.user_id
+                     AND active_order.status IN ('DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'PICKED_UP', 'ON_THE_WAY')
+                )
+              WHERE dp.user_id = $1`,
+            [order.driver_id],
+          );
+          await client.query(
+            `INSERT INTO order_status_history (
+               order_id, from_status, to_status, changed_by_user_id, note
+             ) VALUES ($1, $2, 'READY', NULL, $3)`,
+            [
+              order.id,
+              order.status,
+              'انتهت مهلة قبول عرض التوصيل تلقائياً، وأعيد الطلب إلى قائمة الإسناد.',
+            ],
+          );
+        }
+      });
+    }
 
     if (principal.roles.includes('ADMIN') || principal.roles.includes('SUPER_ADMIN')) {
       const res = await this.db.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 100');
