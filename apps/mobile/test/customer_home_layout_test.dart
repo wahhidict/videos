@@ -63,6 +63,7 @@ void main() {
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: CustomerHomeScreen(
+              key: ValueKey(size.width),
               api: api,
               session: const AuthSession(
                 accessToken: 'access',
@@ -76,7 +77,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('استكشف المطعم'), findsOneWidget);
       expect(tester.takeException(), isNull,
