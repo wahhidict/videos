@@ -78,6 +78,13 @@ function showValue(value: unknown): string {
   return String(value);
 }
 
+function showMoney(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const amount = Number(String(value).replaceAll(',', ''));
+  if (!Number.isFinite(amount)) return '—';
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(amount)} ل.س`;
+}
+
 function showDate(value: unknown): string {
   if (!value) return '—';
   const date = new Date(String(value));
@@ -268,7 +275,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         </div>
         <div className="wa-finance-strip">
           <div><span>قيمة الطعام (F)</span><b>{showValue(data.kpis?.food_gmv)}</b></div>
-          <div><span>أجور التوصيل (D)</span><b>{showValue(data.kpis?.total_delivery_fees)}</b></div>
+          <div><span>أجور التوصيل (D)</span><b>{showMoney(data.kpis?.total_delivery_fees)}</b></div>
           <div><span>عمولات المنصة (C)</span><b>{showValue(data.kpis?.platform_commission_revenue)}</b></div>
           <div><span>نسبة العمولة</span><b>{data.kpis?.commissionRatePercent == null ? 'غير محددة' : String(data.kpis.commissionRatePercent) + '%'}</b></div>
         </div>
@@ -277,7 +284,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
             <div className="wa-panel-head"><div><h3>أحدث الطلبات</h3><p>أحدث الطلبات المسجلة في المنصة</p></div><button className="wa-link" onClick={() => goTo('orders')}>عرض الكل ←</button></div>
             {recent.length === 0 ? <EmptyState title="لا توجد طلبات بعد" description="ستظهر الطلبات هنا عند بدء الزبائن باستخدام المنصة." /> : (
               <div className="wa-table-wrap"><table className="wa-table"><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>الطعام</th><th>التوصيل</th><th>التاريخ</th></tr></thead><tbody>
-                {recent.map((order) => <tr key={order.id}><td className="wa-strong">{showValue(order.order_number)}</td><td><Status value={order.status} /></td><td>{showValue(order.food_amount_f)}</td><td>{showValue(order.delivery_fee_d)}</td><td>{showDate(order.created_at)}</td></tr>)}
+                {recent.map((order) => <tr key={order.id}><td className="wa-strong">{showValue(order.order_number)}</td><td><Status value={order.status} /></td><td>{showMoney(order.food_amount_f)}</td><td>{showMoney(order.delivery_fee_d)}</td><td>{showDate(order.created_at)}</td></tr>)}
               </tbody></table></div>
             )}
           </section>
@@ -312,8 +319,8 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
               return <tr key={order.id}>
                 <td><b>{showValue(order.order_number)}</b><small className="wa-cell-note">{showDate(order.created_at)}</small></td>
                 <td><Status value={order.status} /></td>
-                <td>{showValue(order.food_amount_f)}</td>
-                <td>{showValue(order.delivery_fee_d)}<small className="wa-cell-note">{order.delivery_fee_paid_by === 'RESTAURANT' ? 'على المطعم' : 'على الزبون'}</small></td>
+                <td>{showMoney(order.food_amount_f)}</td>
+                <td>{showMoney(order.delivery_fee_d)}<small className="wa-cell-note">{order.delivery_fee_paid_by === 'RESTAURANT' ? 'على المطعم' : 'على الزبون'}</small></td>
                 <td>{assigned ? showValue(assigned.full_name) : 'غير مسند'}</td>
                 <td>{order.status === 'READY' ? (
                   <div className="wa-inline-action">
@@ -369,14 +376,14 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
           <span>العنوان: <b>{showValue(restaurantDetails.restaurant?.address_text)}</b></span>
           <span>المدينة/المنطقة: <b>{showValue(restaurantDetails.restaurant?.city_name)} · {showValue(restaurantDetails.restaurant?.zone_name_ar)}</b></span>
           <span>الطلبات: <b>{showValue(restaurantDetails.orders?.total_orders)} (نشطة: {showValue(restaurantDetails.orders?.active_orders)})</b></span>
-          <span>الحد الأدنى: <b>{showValue(restaurantDetails.restaurant?.min_order_amount)}</b></span>
-          <span>أجرة التوصيل: <b>{showValue(restaurantDetails.restaurant?.delivery_fee)}</b></span>
+          <span>الحد الأدنى: <b>{showMoney(restaurantDetails.restaurant?.min_order_amount)}</b></span>
+          <span>أجرة التوصيل: <b>{showMoney(restaurantDetails.restaurant?.delivery_fee)}</b></span>
         </div>
         <h4>الأقسام والأصناف</h4>
         {(restaurantDetails.categories || []).map((category: Row) => <div className="wa-preview-category" key={category.id}><b>{showValue(category.name_ar)}</b>
           {(restaurantDetails.products || []).filter((product: Row) => product.category_id === category.id).map((product: Row) => <div className="wa-preview-product" key={product.id}>
             <div className="wa-preview-product-main">
-              <b>{showValue(product.name_ar)} · {showValue(product.price)}</b>
+              <b>{showValue(product.name_ar)} · {showMoney(product.price)}</b>
               <small>{product.is_available ? 'متاح' : 'غير متاح'}</small>
               <div className="wa-preview-images">{(product.images || []).map((image: Row) => <img key={image.id} src={image.image_url} alt={product.name_ar} />)}</div>
             </div>
@@ -388,7 +395,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         {rows.length === 0 ? <EmptyState title="لا توجد مطاعم لعرضها" description="ستظهر طلبات الانضمام والمطاعم المسجلة هنا." /> :
           <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
             <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.deleted_at ? 'DELETED' : restaurant.status} /></div>
-            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.is_open_now ? 'مفتوح الآن' : restaurant.status === 'ACTIVE' ? 'خارج ساعات العمل' : 'غير نشط'}</b></span></div>
+            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showMoney(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.is_open_now ? 'مفتوح الآن' : restaurant.status === 'ACTIVE' ? 'خارج ساعات العمل' : 'غير نشط'}</b></span></div>
             <div className="wa-review-actions">
               <button className="wa-button wa-button-primary" onClick={() => void openRestaurantDetails(restaurant.id)}>معاينة كل بيانات المطعم</button>
               {!restaurant.deleted_at && <button className="wa-button wa-button-danger" onClick={() => { setDeleteRestaurantId(restaurant.id); setDeleteReason(''); setDeletePassword(''); }}>حذف المطعم</button>}
@@ -517,7 +524,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>المناطق المسجلة</h3><p>المناطق النشطة ذات الحدود الجغرافية هي التي تقبل الطلبات.</p></div><span className="wa-count">{data.zones.length} منطقة</span></div>
         {data.zones.length === 0 ? <EmptyState title="لم تُضف مناطق خدمة بعد" description="أنشئ أول منطقة قبل اعتماد المطاعم والسائقين." /> :
-          <div className="wa-zone-grid">{data.zones.map((zone) => <article className="wa-zone-card" key={zone.id}><div className="wa-record-top"><h4>{showValue(zone.name_ar)}</h4><Status value={zone.is_active ? 'ACTIVE' : 'SUSPENDED'} /></div><p>{showValue(zone.city_name)}</p><div className="wa-facts"><span>الأجرة الأساسية: <b>{showValue(zone.base_delivery_fee)}</b></span><span>{zone.has_coverage_polygon ? 'حدود جغرافية متوفرة' : 'لا توجد حدود جغرافية'}</span></div></article>)}</div>
+          <div className="wa-zone-grid">{data.zones.map((zone) => <article className="wa-zone-card" key={zone.id}><div className="wa-record-top"><h4>{showValue(zone.name_ar)}</h4><Status value={zone.is_active ? 'ACTIVE' : 'SUSPENDED'} /></div><p>{showValue(zone.city_name)}</p><div className="wa-facts"><span>الأجرة الأساسية: <b>{showMoney(zone.base_delivery_fee)}</b></span><span>{zone.has_coverage_polygon ? 'حدود جغرافية متوفرة' : 'لا توجد حدود جغرافية'}</span></div></article>)}</div>
         }
       </section>
     </>;
@@ -542,7 +549,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       {rows.length === 0 ? <EmptyState title="لا توجد طلبات شحن" description="ستظهر الطلبات الجديدة هنا عند تقديم السائقين لطلبات الشحن." /> :
         <div className="wa-record-list">{rows.map((topup) => <article className="wa-record" key={topup.id}>
           <div className="wa-record-top"><div><h4>{showValue(topup.driver_name)}</h4><p>{showValue(topup.driver_phone)} · {showValue(topup.driver_email)}</p></div><Status value={topup.status} /></div>
-          <div className="wa-facts"><span>المبلغ: <b>{showValue(topup.amount)}</b></span><span>الطريقة: <b>{topup.method === 'CASH_AT_OFFICE' ? 'نقداً لدى مسؤول المنصة' : 'تحويل مالي'}</b></span><span>مرجع الإثبات: <b>{showValue(topup.proof_reference)}</b></span><span>تاريخ الطلب: <b>{showDate(topup.created_at)}</b></span></div>
+          <div className="wa-facts"><span>المبلغ: <b>{showMoney(topup.amount)}</b></span><span>الطريقة: <b>{topup.method === 'CASH_AT_OFFICE' ? 'نقداً لدى مسؤول المنصة' : 'تحويل مالي'}</b></span><span>مرجع الإثبات: <b>{showValue(topup.proof_reference)}</b></span><span>تاريخ الطلب: <b>{showDate(topup.created_at)}</b></span></div>
           {topup.proof_file_url && <a className="wa-proof-link" href={topup.proof_file_url} target="_blank" rel="noreferrer">فتح ملف إثبات التحويل ↗</a>}
           {topup.status === 'PENDING' && <div className="wa-review-actions">
             <input className="wa-input" placeholder="سبب الاعتماد أو الرفض — مطلوب" value={topupReasons[topup.id] || ''} onChange={(event) => setTopupReasons((old) => ({ ...old, [topup.id]: event.target.value }))} />
@@ -568,7 +575,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       {data.receivables.length === 0 ? <EmptyState title="لا توجد مستحقات غير مسددة" description="ستظهر هنا مستحقات السائقين على المطاعم بعد إتمام الطلبات ذات الصلة." /> :
         <div className="wa-record-list">{data.receivables.map((item) => <article className="wa-record" key={item.id}>
           <div className="wa-record-top"><div><h4>{showValue(item.restaurant_name)}</h4><p>السائق: {showValue(item.driver_name)} · الطلب: {showValue(item.order_number)}</p></div><Status value="UNPAID" /></div>
-          <div className="wa-facts"><span>المبلغ المستحق للسائق: <b>{showValue(item.amount_d)}</b></span><span>رقم الهاتف: <b>{showValue(item.driver_phone)}</b></span><span>تاريخ الإنشاء: <b>{showDate(item.created_at)}</b></span></div>
+          <div className="wa-facts"><span>المبلغ المستحق للسائق: <b>{showMoney(item.amount_d)}</b></span><span>رقم الهاتف: <b>{showValue(item.driver_phone)}</b></span><span>تاريخ الإنشاء: <b>{showDate(item.created_at)}</b></span></div>
           <div className="wa-review-actions">
             <input className="wa-input" placeholder="رقم مرجع التحصيل" value={settlementRefs[item.id] || ''} onChange={(event) => setSettlementRefs((old) => ({ ...old, [item.id]: event.target.value }))} />
             <input className="wa-input" placeholder="ملاحظات التسوية" value={settlementNotes[item.id] || ''} onChange={(event) => setSettlementNotes((old) => ({ ...old, [item.id]: event.target.value }))} />
