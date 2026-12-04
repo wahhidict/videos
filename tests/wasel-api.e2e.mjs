@@ -72,14 +72,19 @@ async function createUser(email, role, phone) {
   return userId;
 }
 
-async function login(email) {
+async function loginSession(email) {
   const result = await request('/auth/login', {
     method: 'POST',
     body: { email, password },
   });
   assert.equal(result.status, 201, `login failed for ${email}: ${JSON.stringify(result.data)}`);
   assert.ok(result.data?.accessToken);
-  return result.data.accessToken;
+  assert.ok(result.data?.refreshToken);
+  return result.data;
+}
+
+async function login(email) {
+  return (await loginSession(email)).accessToken;
 }
 
 async function createRestaurant(ownerId, name, feePaidBy, productPrice) {
@@ -127,13 +132,28 @@ async function transition(orderId, token, targetStatus) {
   assert.equal(result.data.status, targetStatus);
 }
 
-async function dispatchAndComplete({ orderId, adminToken, driverToken, cashCollected }) {
+async function dispatchAndComplete({ orderId, adminToken, driverToken, wrongDriverToken, cashCollected }) {
   const assigned = await request(`/orders/${orderId}/assign-driver`, {
     method: 'POST',
     token: adminToken,
     body: { driverId },
   });
   assert.equal(assigned.status, 201, `driver assignment failed: ${JSON.stringify(assigned.data)}`);
+
+  const wrongDriverAccept = await request(`/orders/${orderId}/status`, {
+    method: 'PATCH',
+    token: wrongDriverToken,
+    body: { targetStatus: 'DRIVER_ACCEPTED' },
+  });
+  assert.equal(wrongDriverAccept.status, 403);
+
+  const prematureCompletion = await request(`/orders/${orderId}/complete-delivery`, {
+    method: 'POST',
+    token: driverToken,
+    body: { cashCollected },
+  });
+  assert.equal(prematureCompletion.status, 400);
+
   await transition(orderId, driverToken, 'DRIVER_ACCEPTED');
   await transition(orderId, driverToken, 'PICKED_UP');
   await transition(orderId, driverToken, 'ON_THE_WAY');
@@ -151,6 +171,7 @@ let zoneId;
 let driverId;
 let customerId;
 let secondCustomerId;
+let secondDriverId;
 let ownerOneId;
 let ownerTwoId;
 let adminId;
@@ -174,6 +195,7 @@ try {
 
   customerId = await createUser('customer-e2e@example.invalid', 'CUSTOMER', '+390000000101');
   secondCustomerId = await createUser('customer-two-e2e@example.invalid', 'CUSTOMER', '+390000000102');
+  secondDriverId = await createUser('driver-two-e2e@example.invalid', 'DRIVER', '+390000000107');
   ownerOneId = await createUser('owner-one-e2e@example.invalid', 'RESTAURANT_OWNER', '+390000000103');
   ownerTwoId = await createUser('owner-two-e2e@example.invalid', 'RESTAURANT_OWNER', '+390000000104');
   driverId = await createUser('driver-e2e@example.invalid', 'DRIVER', '+390000000105');
@@ -217,13 +239,29 @@ try {
   }
   assert.ok(healthy, `API failed to start. Output: ${apiOutput}`);
 
-  const customerToken = await login('customer-e2e@example.invalid');
+  const customerSession = await loginSession('customer-e2e@example.invalid');
+  let customerToken = customerSession.accessToken;
   const secondCustomerToken = await login('customer-two-e2e@example.invalid');
   const ownerOneToken = await login('owner-one-e2e@example.invalid');
   const ownerTwoToken = await login('owner-two-e2e@example.invalid');
   const driverToken = await login('driver-e2e@example.invalid');
+  const wrongDriverToken = await login('driver-two-e2e@example.invalid');
   const adminToken = await login('admin-e2e@example.invalid');
-  logPass('customer, restaurant owner, driver and super-admin can authenticate');
+  logPass('customer, restaurant owners, drivers and super-admin can authenticate');
+
+  const rotatedSession = await request('/auth/refresh', {
+    method: 'POST',
+    body: { refreshToken: customerSession.refreshToken },
+  });
+  assert.equal(rotatedSession.status, 201);
+  assert.notEqual(rotatedSession.data.refreshToken, customerSession.refreshToken);
+  const replayedRefresh = await request('/auth/refresh', {
+    method: 'POST',
+    body: { refreshToken: customerSession.refreshToken },
+  });
+  assert.equal(replayedRefresh.status, 401);
+  customerToken = rotatedSession.data.accessToken;
+  logPass('refresh token rotates and replay of the previous token is rejected');
 
   const me = await request('/auth/me', { token: customerToken });
   assert.equal(me.status, 200);
@@ -284,7 +322,10 @@ try {
     body: { targetStatus: 'ACCEPTED' },
   });
   assert.equal(crossRestaurant.status, 403);
-  logPass('a different restaurant owner cannot change another restaurant order');
+  const isolatedRestaurantOrders = await request('/orders', { token: ownerTwoToken });
+  assert.equal(isolatedRestaurantOrders.status, 200);
+  assert.equal(isolatedRestaurantOrders.data.some((order) => order.id === orderOneId), false);
+  logPass('a different restaurant owner cannot view or change another restaurant order');
 
   await transition(orderOneId, ownerOneToken, 'ACCEPTED');
   await transition(orderOneId, ownerOneToken, 'PREPARING');
@@ -295,6 +336,7 @@ try {
     orderId: orderOneId,
     adminToken,
     driverToken,
+    wrongDriverToken,
     cashCollected: '130.00',
   });
   assert.equal(firstCompletion.financialSummary.commissionAmountC, '1.50');
@@ -346,6 +388,7 @@ try {
     orderId: orderTwoId,
     adminToken,
     driverToken,
+    wrongDriverToken,
     cashCollected: '200.00',
   });
   assert.equal(secondCompletion.financialSummary.commissionAmountC, '1.50');
