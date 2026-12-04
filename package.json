@@ -12,7 +12,8 @@
     "dev:api": "npm run start:dev --workspace wasel-backend",
     "build:api": "npm run build --workspace wasel-backend",
     "test:domain": "node --test tests/wasel-domain.test.mjs",
-    "test:db": "node --test tests/wasel-db.integration.test.mjs"
+    "test:db": "node --test tests/wasel-db.integration.test.mjs",
+    "test:api-e2e": "node tests/wasel-api.e2e.mjs"
   },
   "engines": {
     "node": ">=22 <23",
