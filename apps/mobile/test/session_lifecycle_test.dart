@@ -55,7 +55,8 @@ void main() {
     expect(store.values, contains(storageKey));
   });
 
-  test('refreshes an expired access token and persists token rotation', () async {
+  test('refreshes an expired access token and persists token rotation',
+      () async {
     final store = MemorySessionStore()
       ..values[storageKey] = jsonEncode(sessionJson());
     var meCalls = 0;
@@ -67,10 +68,12 @@ void main() {
             : http.Response('{}', 200);
       }
       if (request.url.path.endsWith('/auth/refresh')) {
-        return http.Response(jsonEncode(sessionJson(
-          access: 'access-2',
-          refresh: 'refresh-2',
-        )), 200);
+        return http.Response(
+            jsonEncode(sessionJson(
+              access: 'access-2',
+              refresh: 'refresh-2',
+            )),
+            200);
       }
       return http.Response('not found', 404);
     });
@@ -88,7 +91,8 @@ void main() {
       () async {
     final store = MemorySessionStore()
       ..values[storageKey] = jsonEncode(sessionJson());
-    final client = MockClient((_) async => throw const SocketException('offline'));
+    final client =
+        MockClient((_) async => throw const SocketException('offline'));
 
     final api = WaselApi(httpClient: client, sessionStore: store);
     await api.restoreSession();

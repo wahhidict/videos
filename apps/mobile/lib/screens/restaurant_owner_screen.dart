@@ -231,7 +231,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                   controller: price,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'السعر الإضافي (ل.س)'),
+                  decoration:
+                      const InputDecoration(labelText: 'السعر الإضافي (ل.س)'),
                   validator: (value) {
                     final amount = double.tryParse(value ?? '');
                     return amount == null || amount < 0
@@ -365,7 +366,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       controller: price,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'السعر (ل.س)')),
+                      decoration:
+                          const InputDecoration(labelText: 'السعر (ل.س)')),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: categoryId,

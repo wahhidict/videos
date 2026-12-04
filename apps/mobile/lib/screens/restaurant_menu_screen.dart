@@ -87,9 +87,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   String _moneyLabel(int cents) {
     final whole = cents ~/ 100;
     final remainder = cents % 100;
-    return formatSyp(remainder == 0
-        ? whole
-        : double.parse('$whole.${remainder.toString().padLeft(2, '0')}'), withSymbol: false);
+    return formatSyp(
+        remainder == 0
+            ? whole
+            : double.parse('$whole.${remainder.toString().padLeft(2, '0')}'),
+        withSymbol: false);
   }
 
   int get _foodTotalCents {

@@ -151,16 +151,20 @@ class WaselApi {
   Future<AuthSession?> _performRefresh(AuthSession current) async {
     late http.Response refreshed;
     try {
-      refreshed = await _httpClient.post(
-      Uri.parse('$baseUrl/auth/refresh'),
-      headers: const {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({'refreshToken': current.refreshToken}),
-    ).timeout(const Duration(seconds: 15));
+      refreshed = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/auth/refresh'),
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'refreshToken': current.refreshToken}),
+          )
+          .timeout(const Duration(seconds: 15));
     } catch (_) {
-      throw const WaselApiException('تعذر الاتصال بالخادم لتجديد الجلسة. تحقق من الإنترنت وحاول مجدداً.', statusCode: 503);
+      throw const WaselApiException(
+          'تعذر الاتصال بالخادم لتجديد الجلسة. تحقق من الإنترنت وحاول مجدداً.',
+          statusCode: 503);
     }
 
     if (refreshed.statusCode == 200) {
@@ -171,7 +175,9 @@ class WaselApi {
         await _persistSession();
         return session;
       } catch (_) {
-        throw const WaselApiException('استجابة تجديد الجلسة غير مكتملة. حاول مجدداً.', statusCode: 502);
+        throw const WaselApiException(
+            'استجابة تجديد الجلسة غير مكتملة. حاول مجدداً.',
+            statusCode: 502);
       }
     }
 
@@ -204,13 +210,19 @@ class WaselApi {
     final encodedBody = body == null ? null : jsonEncode(body);
     switch (method) {
       case 'POST':
-        response = await _httpClient.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+        response = await _httpClient
+            .post(uri, headers: headers, body: encodedBody)
+            .timeout(const Duration(seconds: 20));
         break;
       case 'PATCH':
-        response = await _httpClient.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+        response = await _httpClient
+            .patch(uri, headers: headers, body: encodedBody)
+            .timeout(const Duration(seconds: 20));
         break;
       default:
-        response = await _httpClient.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+        response = await _httpClient
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 20));
         break;
     }
 

@@ -300,7 +300,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     controller: amount,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'مبلغ الشحن (ل.س)'),
+                    decoration:
+                        const InputDecoration(labelText: 'مبلغ الشحن (ل.س)'),
                     validator: (value) {
                       final number = double.tryParse(value ?? '');
                       return number == null || number <= 0
@@ -543,7 +544,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             ),
             Text('قيمة الطعام: ' + formatSyp(order['food_amount_f'])),
             Text('أجرة التوصيل: ' + formatSyp(order['delivery_fee_d'])),
-            Text('المبلغ المطلوب من الزبون: ' + formatSyp(order['total_customer_due'])),
+            Text('المبلغ المطلوب من الزبون: ' +
+                formatSyp(order['total_customer_due'])),
             Text(paidByRestaurant
                 ? 'أجرة التوصيل على المطعم — مستحق للسائق'
                 : 'أجرة التوصيل على الزبون'),
@@ -686,7 +688,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     ),
                     ListTile(
                       title: const Text('الرصيد المسبق للعمولات'),
-                      trailing: Text(formatSyp(_walletData!['wallet']?['prepaid_balance_p'] ?? '0.00')),
+                      trailing: Text(formatSyp(_walletData!['wallet']
+                              ?['prepaid_balance_p'] ??
+                          '0.00')),
                     ),
                     ListTile(
                       title: const Text('مستحقات التوصيل على المطاعم'),
