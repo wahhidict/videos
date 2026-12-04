@@ -51,12 +51,38 @@ class WaselApiException implements Exception {
   String toString() => message;
 }
 
+abstract class WaselSessionStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class _SecureWaselSessionStore implements WaselSessionStore {
+  const _SecureWaselSessionStore();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
-  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  WaselApi({String? baseUrl, this.onSessionExpired})
-      : baseUrl = (baseUrl ??
+  WaselApi({
+    String? baseUrl,
+    this.onSessionExpired,
+    http.Client? httpClient,
+    WaselSessionStore? sessionStore,
+  })  : _httpClient = httpClient ?? http.Client(),
+        _sessionStore = sessionStore ?? const _SecureWaselSessionStore(),
+        baseUrl = (baseUrl ??
                 const String.fromEnvironment(
                   'API_BASE_URL',
                   defaultValue: 'https://videos.ethiodeploy.app/api/v1',
@@ -65,12 +91,14 @@ class WaselApi {
 
   final String baseUrl;
   final void Function()? onSessionExpired;
+  final http.Client _httpClient;
+  final WaselSessionStore _sessionStore;
   AuthSession? session;
   Future<AuthSession?>? _refreshInFlight;
 
   Future<void> restoreSession() async {
     try {
-      final stored = await _secureStorage.read(key: _sessionStorageKey);
+      final stored = await _sessionStore.read(_sessionStorageKey);
       if (stored == null || stored.isEmpty) return;
       final decoded = jsonDecode(stored);
       if (decoded is! Map<String, dynamic>) {
@@ -91,15 +119,12 @@ class WaselApi {
   Future<void> _persistSession() async {
     final current = session;
     if (current == null) return;
-    await _secureStorage.write(
-      key: _sessionStorageKey,
-      value: jsonEncode(current.toJson()),
-    );
+    await _sessionStore.write(_sessionStorageKey, jsonEncode(current.toJson()));
   }
 
   Future<void> _clearStoredSession() async {
     try {
-      await _secureStorage.delete(key: _sessionStorageKey);
+      await _sessionStore.delete(_sessionStorageKey);
     } catch (_) {
       // Keep session recovery resilient if device storage is unavailable.
     }
@@ -126,7 +151,7 @@ class WaselApi {
   Future<AuthSession?> _performRefresh(AuthSession current) async {
     late http.Response refreshed;
     try {
-      refreshed = await http.post(
+      refreshed = await _httpClient.post(
       Uri.parse('$baseUrl/auth/refresh'),
       headers: const {
         'Accept': 'application/json',
@@ -179,13 +204,13 @@ class WaselApi {
     final encodedBody = body == null ? null : jsonEncode(body);
     switch (method) {
       case 'POST':
-        response = await http.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+        response = await _httpClient.post(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
         break;
       case 'PATCH':
-        response = await http.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
+        response = await _httpClient.patch(uri, headers: headers, body: encodedBody).timeout(const Duration(seconds: 20));
         break;
       default:
-        response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+        response = await _httpClient.get(uri, headers: headers).timeout(const Duration(seconds: 20));
         break;
     }
 
