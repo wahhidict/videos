@@ -190,9 +190,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _header() => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
         child: Row(children: [
-          const WaselLogoMark(size: 66),
+          const WaselLogoMark(size: 58),
           const SizedBox(width: 11),
           Expanded(
               child: Column(
@@ -220,7 +220,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final image =
         (featured?['cover_image_url'] ?? featured?['logo_url'])?.toString();
     return Container(
-      height: 218,
+      height: 238,
       margin: const EdgeInsets.fromLTRB(20, 2, 20, 22),
       decoration: BoxDecoration(
           color: pine,
@@ -250,10 +250,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ]))),
           Positioned(
               right: 20,
-              top: 20,
-              bottom: 20,
+              top: 16,
+              bottom: 16,
               left: 18,
               child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -269,14 +270,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: Colors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700))),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 10),
                     const Text('مزاجك اليوم؟\nخلّيها علينا',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 27,
-                            height: 1.22,
+                            fontSize: 26,
+                            height: 1.18,
                             fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                         featured == null
                             ? 'اكتشف المطاعم واطلب وجبتك المفضلة'
@@ -285,14 +286,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             color: Colors.white70, fontSize: 11)),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 9),
                     if (featured != null)
                       InkWell(
                           onTap: () => _openRestaurant(featured),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 9),
+                                  horizontal: 13, vertical: 8),
                               decoration: BoxDecoration(
                                   color: const Color(0xFFF2A93B),
                                   borderRadius: BorderRadius.circular(12)),
@@ -315,7 +316,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _searchBox() => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         child: TextField(
           controller: _search,
           onChanged: (v) => setState(() => _query = v),
@@ -332,6 +333,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     icon: const Icon(Icons.close)),
             filled: true,
             fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18, vertical: 17),
+            hintStyle: const TextStyle(color: muted, fontSize: 13),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: const BorderSide(color: line)),
@@ -374,7 +378,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(21)),
                         child: SizedBox(
-                            height: 178,
+                            height: 164,
                             child: Stack(fit: StackFit.expand, children: [
                               image != null && image.isNotEmpty
                                   ? Image.network(image,
@@ -502,9 +506,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 4),
-          Text(label,
-              style: TextStyle(
-                  color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+          Expanded(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+          ),
         ]),
       );
 
@@ -537,9 +545,58 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       );
 
   Widget _imageFallback() => Container(
-        color: const Color(0xFFFFEDE5),
-        alignment: Alignment.center,
-        child: const Icon(Icons.restaurant_rounded, size: 46, color: orange),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF145C4C), Color(0xFF1D7561)],
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: -34,
+              top: -38,
+              child: Container(
+                width: 142,
+                height: 142,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(.06),
+                ),
+              ),
+            ),
+            Positioned(
+              right: -24,
+              bottom: -62,
+              child: Container(
+                width: 164,
+                height: 164,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(.08), width: 18),
+                ),
+              ),
+            ),
+            Center(
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.13),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.white.withOpacity(.18)),
+                ),
+                child: const Icon(
+                  Icons.restaurant_rounded,
+                  size: 37,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
 
   Widget _home() {
@@ -617,8 +674,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: ink,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900))),
-                    Text('${rows.length} مطاعم',
-                        style: const TextStyle(color: muted, fontSize: 11)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFEDE5),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Text('${rows.length} مطاعم',
+                          style: const TextStyle(
+                              color: orange,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800)),
+                    ),
                   ])),
               Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
