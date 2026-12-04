@@ -198,7 +198,7 @@ test('Product option price DTO accepts valid non-negative SYP decimal values and
     new URL('../backend/src/modules/restaurants/restaurants.controller.ts', import.meta.url),
     'utf8',
   );
-  const match = controllerSource.match(/@Matches\\((\\/.*\\/)\\) extraPrice!: string;/);
+  const match = controllerSource.match(/@Matches\((\/.*\/)\) extraPrice!: string;/);
   assert.ok(match, 'CreateProductOptionDto must declare a Matches regex on extraPrice');
 
   const literal = match[1];
