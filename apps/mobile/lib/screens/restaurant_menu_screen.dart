@@ -120,7 +120,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   bool get _minimumOrderReached => _foodTotalCents >= _minimumOrderCents;
 
   int get _remainingToMinimum =>
-      (_minimumOrderCents - _foodTotalCents).clamp(0, 1 << 62);
+      (_minimumOrderCents - _foodTotalCents).clamp(0, 1 << 62).toInt();
 
   String get _foodTotal => _moneyLabel(_foodTotalCents);
 
@@ -451,9 +451,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
               children: options.map((option) {
                 final optionId = option['id'].toString();
                 final isSelected = selected.contains(optionId);
-                final extra =
-                    double.tryParse(option['extra_price']?.toString() ?? '') ??
-                        0;
+                final extraCents = _moneyCents(option['extra_price']);
                 return FilterChip(
                   selected: isSelected,
                   onSelected: !available
@@ -471,7 +469,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                   label: Text(
                       (option['option_name_ar']?.toString() ?? 'إضافة') +
                           ' +' +
-                          extra.toStringAsFixed(0)),
+                          _moneyLabel(extraCents)),
                   selectedColor: const Color(0xFFE7F1EB),
                   backgroundColor: const Color(0xFFFFF9F3),
                   side: BorderSide(
@@ -564,22 +562,17 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       final product = selected[index];
                       final id = product['id'].toString();
                       final quantity = _quantities[id] ?? 0;
-                      final base =
-                          double.tryParse(product['price']?.toString() ?? '') ??
-                              0;
+                      final baseCents = _moneyCents(product['price']);
                       final chosen = _selectedOptions[id] ?? <String>{};
-                      final extras = (product['options'] as List? ?? const [])
-                          .whereType<Map<String, dynamic>>()
-                          .where((option) =>
-                              chosen.contains(option['id']?.toString()))
-                          .fold<double>(
-                              0,
-                              (sum, option) =>
-                                  sum +
-                                  (double.tryParse(
-                                          option['extra_price']?.toString() ??
-                                              '') ??
-                                      0));
+                      final extrasCents =
+                          (product['options'] as List? ?? const [])
+                              .whereType<Map<String, dynamic>>()
+                              .where((option) =>
+                                  chosen.contains(option['id']?.toString()))
+                              .fold<int>(
+                                  0,
+                                  (sum, option) =>
+                                      sum + _moneyCents(option['extra_price']));
                       return Row(children: [
                         Expanded(
                             child: Column(
@@ -591,8 +584,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                       fontWeight: FontWeight.w800)),
                               const SizedBox(height: 4),
                               Text(
-                                  ((base + extras) * quantity)
-                                          .toStringAsFixed(0) +
+                                  _moneyLabel(
+                                          (baseCents + extrasCents) * quantity) +
                                       ' ل.س',
                                   style: const TextStyle(
                                       color: Color(0xFF145C4C),
