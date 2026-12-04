@@ -538,7 +538,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           bottom: 12,
                           left: 12,
                           child: _imageBadge(
-                            '\${etaMin}–\${etaMax} دقيقة',
+                            '$etaMin–$etaMax دقيقة',
                             color: Colors.white,
                             textColor: ink,
                             icon: Icons.delivery_dining_rounded,
@@ -608,7 +608,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ),
                         _infoPill(
                           Icons.shopping_bag_outlined,
-                          'الحد الأدنى \${formatSyp(r['min_order_amount'])}',
+                          'الحد الأدنى ${formatSyp(r['min_order_amount'])}',
                           muted,
                         ),
                       ],
