@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   OrderStatus,
   assertActorCanTransition,
@@ -189,4 +190,25 @@ test('Configured low-balance warning does not ban or block the driver', () => {
   assert.equal(res.lowBalanceWarningConfigured, true);
   assert.equal(res.lowBalanceWarning, true);
   assert.equal(res.driverAutoBanned, false);
+});
+
+
+test('Product option price DTO accepts valid non-negative SYP decimal values and rejects malformed values', () => {
+  const controllerSource = readFileSync(
+    new URL('../backend/src/modules/restaurants/restaurants.controller.ts', import.meta.url),
+    'utf8',
+  );
+  const match = controllerSource.match(/@Matches\\((\\/.*\\/)\\) extraPrice!: string;/);
+  assert.ok(match, 'CreateProductOptionDto must declare a Matches regex on extraPrice');
+
+  const literal = match[1];
+  const lastSlash = literal.lastIndexOf('/');
+  const validator = new RegExp(literal.slice(1, lastSlash), literal.slice(lastSlash + 1));
+
+  for (const value of ['0', '0.50', '12', '12.75']) {
+    assert.equal(validator.test(value), true, `expected ${value} to be accepted`);
+  }
+  for (const value of ['', '-1', '.50', '1.', '1.234', 'abc', '1.2.3']) {
+    assert.equal(validator.test(value), false, `expected ${value} to be rejected`);
+  }
 });
