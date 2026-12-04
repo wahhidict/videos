@@ -5,7 +5,7 @@
     <application
         android:label="واصل | WASEL"
         android:name="${applicationName}"
-        android:icon="@drawable/wasel_launcher">
+        android:icon="@drawable/wasel_launcher_logo">
         <activity
             android:name=".MainActivity"
             android:exported="true"
