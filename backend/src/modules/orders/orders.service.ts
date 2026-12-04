@@ -226,6 +226,32 @@ export class OrdersService {
     });
   }
 
+  private async withStatusHistory<T extends { id: string }>(orders: T[]) {
+    if (orders.length === 0) return orders;
+    const historyRes = await this.db.query(
+      `SELECT order_id, from_status, to_status, note, created_at
+         FROM order_status_history
+        WHERE order_id = ANY($1::uuid[])
+        ORDER BY created_at ASC`,
+      [orders.map((order) => order.id)],
+    );
+    const historyByOrder = new Map<string, Array<Record<string, unknown>>>();
+    for (const event of historyRes.rows) {
+      const events = historyByOrder.get(event.order_id) ?? [];
+      events.push({
+        from_status: event.from_status,
+        to_status: event.to_status,
+        note: event.note,
+        created_at: event.created_at,
+      });
+      historyByOrder.set(event.order_id, events);
+    }
+    return orders.map((order) => ({
+      ...order,
+      status_history: historyByOrder.get(order.id) ?? [],
+    }));
+  }
+
   async listOrdersForPrincipal(principal: AuthenticatedPrincipal) {
     // Requeue expired, unaccepted offers during order polling so orders do not
     // remain stuck when neither the driver nor an administrator opens the offer.
@@ -281,7 +307,7 @@ export class OrdersService {
 
     if (principal.roles.includes('ADMIN') || principal.roles.includes('SUPER_ADMIN')) {
       const res = await this.db.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 100');
-      return res.rows;
+      return this.withStatusHistory(res.rows);
     }
     if (principal.roles.includes('RESTAURANT_OWNER') || principal.roles.includes('RESTAURANT_STAFF')) {
       if (!principal.restaurantId) return [];
@@ -289,20 +315,20 @@ export class OrdersService {
         'SELECT * FROM orders WHERE restaurant_id = $1 ORDER BY created_at DESC LIMIT 100',
         [principal.restaurantId],
       );
-      return res.rows;
+      return this.withStatusHistory(res.rows);
     }
     if (principal.roles.includes('DRIVER')) {
       const res = await this.db.query(
         'SELECT * FROM orders WHERE driver_id = $1 ORDER BY created_at DESC LIMIT 100',
         [principal.userId],
       );
-      return res.rows;
+      return this.withStatusHistory(res.rows);
     }
     const res = await this.db.query(
       'SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 100',
       [principal.userId],
     );
-    return res.rows;
+    return this.withStatusHistory(res.rows);
   }
 
   async transitionStatus(
