@@ -181,6 +181,46 @@ void main() {
     expect(await api.listRestaurants(), isEmpty);
   });
 
+
+  test('public discovery never sends auth or refreshes a session after a 401', () async {
+    final store = MemorySessionStore()
+      ..values[storageKey] = jsonEncode(sessionJson());
+    var refreshCalls = 0;
+    var zoneCalls = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/me')) {
+        expect(request.headers['authorization'], 'Bearer access-1');
+        return http.Response('{}', 200);
+      }
+      if (request.url.path.endsWith('/restaurants')) {
+        expect(request.headers.containsKey('authorization'), isFalse);
+        return http.Response('{"message":"temporary public endpoint error"}', 401);
+      }
+      if (request.url.path.endsWith('/restaurants/service-zones')) {
+        zoneCalls++;
+        expect(request.headers.containsKey('authorization'), isFalse);
+        return http.Response('[]', 200);
+      }
+      if (request.url.path.endsWith('/auth/refresh')) {
+        refreshCalls++;
+        return http.Response('{"message":"refresh rejected"}', 401);
+      }
+      return http.Response('not found', 404);
+    });
+
+    final api = WaselApi(httpClient: client, sessionStore: store);
+    await api.restoreSession();
+    await expectLater(
+      api.listRestaurants(),
+      throwsA(isA<WaselApiException>()),
+    );
+    expect(await api.listServiceZones(), isEmpty);
+    expect(zoneCalls, 1);
+    expect(refreshCalls, 0);
+    expect(api.session?.userId, 'user-1');
+    expect(store.values, contains(storageKey));
+  });
+
   test('refreshes an expired access token and persists token rotation',
       () async {
     final store = MemorySessionStore()
