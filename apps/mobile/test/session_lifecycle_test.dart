@@ -97,6 +97,23 @@ void main() {
     expect(store.values, contains(storageKey));
   });
 
+  test('preserves the session if refresh cannot reach the server', () async {
+    final store = MemorySessionStore()
+      ..values[storageKey] = jsonEncode(sessionJson());
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/me')) {
+        return http.Response('{"message":"expired"}', 401);
+      }
+      throw const SocketException('offline during refresh');
+    });
+
+    final api = WaselApi(httpClient: client, sessionStore: store);
+    await api.restoreSession();
+
+    expect(api.session?.userId, 'user-1');
+    expect(store.values, contains(storageKey));
+  });
+
   test('clears the app session only when the refresh token is rejected',
       () async {
     final store = MemorySessionStore()
