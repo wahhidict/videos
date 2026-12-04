@@ -145,7 +145,8 @@ export class RestaurantsController {
     const res = await this.db.query(
       `SELECT id, city_name, name_ar, base_delivery_fee,
               ST_Y(center_point::geometry) AS center_lat,
-              ST_X(center_point::geometry) AS center_lng
+              ST_X(center_point::geometry) AS center_lng,
+              ST_AsGeoJSON(coverage_polygon::geometry) AS coverage_geojson
          FROM service_zones
         WHERE is_active = TRUE AND coverage_polygon IS NOT NULL
         ORDER BY city_name, name_ar`,
@@ -215,6 +216,7 @@ export class RestaurantsController {
       `SELECT r.id, r.zone_id, z.city_name, z.name_ar AS zone_name_ar,
               ST_Y(z.center_point::geometry) AS zone_center_lat,
               ST_X(z.center_point::geometry) AS zone_center_lng,
+              ST_AsGeoJSON(z.coverage_polygon::geometry) AS zone_coverage_geojson,
               r.name_ar, r.description_ar, r.address_text, r.logo_url, r.cover_image_url,
               r.status, r.is_temporarily_closed, r.working_hours_json, r.min_order_amount,
               r.delivery_fee, r.delivery_fee_paid_by
