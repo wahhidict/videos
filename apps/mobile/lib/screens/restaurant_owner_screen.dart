@@ -306,8 +306,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                         const Text(
                           'معاينة مؤقتة — سيتم تفعيل حفظ الصورة ورفعها عند ربط Cloudinary',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: Color(0xFF827A72), fontSize: 10),
+                          style:
+                              TextStyle(color: Color(0xFF827A72), fontSize: 10),
                         ),
                       ],
                     ),
@@ -605,7 +605,9 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                                 await Navigator.of(context).push<LatLng>(
                               MaterialPageRoute(
                                 builder: (_) => WaselLocationPicker(
-                                  coveragePolygonGeoJson: _selectedZone?['coverage_geojson']?.toString(),
+                                  coveragePolygonGeoJson:
+                                      _selectedZone?['coverage_geojson']
+                                          ?.toString(),
                                   initialLatitude: _restaurantLat ??
                                       double.tryParse(
                                           _selectedZone?['center_lat']

@@ -58,7 +58,8 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         lng <= 180;
     _center = hasValidInitialPoint ? LatLng(lat, lng) : damascus;
     try {
-      final geometry = jsonDecode(widget.coveragePolygonGeoJson ?? '') as Map<String, dynamic>;
+      final geometry = jsonDecode(widget.coveragePolygonGeoJson ?? '')
+          as Map<String, dynamic>;
       final coordinates = geometry['coordinates'] as List;
       final ring = coordinates.first as List;
       _coveragePoints = ring
@@ -98,15 +99,19 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final features = data['features'] as List? ?? const [];
       if (features.isEmpty || !mounted || _center != point) return;
-      final properties =
-          (features.first as Map<String, dynamic>)['properties'] as Map<String, dynamic>? ?? {};
+      final properties = (features.first as Map<String, dynamic>)['properties']
+              as Map<String, dynamic>? ??
+          {};
       final parts = [
         properties['name'],
         properties['street'],
         properties['district'],
         properties['city'],
-      ].where((value) => value != null && value.toString().trim().isNotEmpty)
-          .map((value) => value.toString()).toSet().toList();
+      ]
+          .where((value) => value != null && value.toString().trim().isNotEmpty)
+          .map((value) => value.toString())
+          .toSet()
+          .toList();
       if (parts.isNotEmpty) {
         setState(() => _addressLabel = parts.join('، '));
       }
@@ -151,20 +156,25 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                 const Padding(
                   padding: EdgeInsets.all(16),
                   child: Text('نتائج البحث',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                      style:
+                          TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 ),
                 ...features.map((feature) {
                   final properties =
                       feature['properties'] as Map<String, dynamic>? ?? {};
-                  final coordinates =
-                      (feature['geometry'] as Map<String, dynamic>)['coordinates'] as List;
+                  final coordinates = (feature['geometry']
+                      as Map<String, dynamic>)['coordinates'] as List;
                   final title = [
                     properties['name'],
                     properties['street'],
                     properties['district'],
                     properties['city'],
-                  ].where((value) => value != null && value.toString().isNotEmpty)
-                      .map((value) => value.toString()).toSet().join('، ');
+                  ]
+                      .where((value) =>
+                          value != null && value.toString().isNotEmpty)
+                      .map((value) => value.toString())
+                      .toSet()
+                      .join('، ');
                   return ListTile(
                     leading: const Icon(Icons.location_on_outlined),
                     title: Text(title.isEmpty ? 'موقع على الخريطة' : title),
@@ -271,7 +281,8 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                           )
                         : IconButton(
                             icon: const Icon(Icons.arrow_forward),
-                            onPressed: () => _searchAddress(_searchController.text),
+                            onPressed: () =>
+                                _searchAddress(_searchController.text),
                           ),
                     filled: true,
                     fillColor: Colors.white,
@@ -344,7 +355,8 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                   decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10)),
-                  child: Text(_addressLabel, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  child: Text(_addressLabel,
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
                 )),
           ])),
           if (_message != null)
