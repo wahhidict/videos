@@ -21,6 +21,7 @@ class WaselApp extends StatefulWidget {
 }
 
 class _WaselAppState extends State<WaselApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final WaselApi _api = WaselApi(onSessionExpired: _onSessionExpired);
   AuthSession? _session;
   bool _restoringSession = true;
@@ -43,20 +44,53 @@ class _WaselAppState extends State<WaselApp> {
   void _onSessionExpired() {
     if (!mounted || _session == null) return;
     setState(() => _session = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+        ),
+        (route) => false,
+      );
+    });
   }
 
   void _onAuthenticated(AuthSession session) {
+    if (!mounted) return;
     setState(() => _session = session);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => WaselHomeScreen(
+            api: _api,
+            session: session,
+            onLogout: _onLogout,
+          ),
+        ),
+        (route) => false,
+      );
+    });
   }
 
   void _onLogout() {
     _api.signOut();
-    setState(() => _session = null);
+    if (mounted) setState(() => _session = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => AuthScreen(api: _api, onAuthenticated: _onAuthenticated),
+        ),
+        (route) => false,
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'واصل | WASEL',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
