@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { waselApi } from './api/client';
 import type { AuthSession } from './api/client';
 import './styles/admin.css';
+import { divIcon } from 'leaflet';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 
 type Row = Record<string, any>;
 type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'wallets' | 'topups' | 'settlements' | 'commission' | 'audit';
@@ -132,6 +135,10 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   const [driverReasons, setDriverReasons] = useState<Record<string, string>>({});
   const [driverZones, setDriverZones] = useState<Record<string, string>>({});
   const [restaurantReasons, setRestaurantReasons] = useState<Record<string, string>>({});
+  const [restaurantDetails, setRestaurantDetails] = useState<Row | null>(null);
+  const [deleteRestaurantId, setDeleteRestaurantId] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
   const [restaurantLocations, setRestaurantLocations] = useState<Record<string, { lat: string; lng: string; reason: string }>>({});
   const [topupReasons, setTopupReasons] = useState<Record<string, string>>({});
   const [settlementRefs, setSettlementRefs] = useState<Record<string, string>>({});
@@ -328,40 +335,115 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   function renderRestaurants() {
     const term = search.trim().toLowerCase();
     const rows = data.restaurants.filter((item) => !term || String(item.name_ar || '').toLowerCase().includes(term) || String(item.owner_phone || '').includes(term));
-    return <section className="wa-panel">
-      <div className="wa-panel-head"><div><h3>إدارة المطاعم</h3><p>اعتماد المطعم يتطلب منطقة خدمة نشطة ذات حدود جغرافية صالحة.</p></div><span className="wa-count">{rows.length} مطعم</span></div>
-      {rows.length === 0 ? <EmptyState title="لا توجد مطاعم لعرضها" description="ستظهر طلبات الانضمام والمطاعم المسجلة هنا." /> :
-        <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
-          <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.status} /></div>
-          <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span></div>
+    const mapped = rows.filter((item) => !item.deleted_at && Number.isFinite(Number(item.location_lat)) && Number.isFinite(Number(item.location_lng)));
+    const closeDelete = () => { setDeleteRestaurantId(''); setDeletePassword(''); setDeleteReason(''); };
+    return <>
+      <section className="wa-panel">
+        <div className="wa-panel-head"><div><h3>خريطة المطاعم</h3><p><span className="wa-map-legend wa-map-legend-open" /> متصل ومفتوح <span className="wa-map-legend wa-map-legend-closed" /> مغلق أو غير نشط</p></div><span className="wa-count">{mapped.length} موقع</span></div>
+        <div className="wa-restaurants-map">
+          <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '340px', width: '100%' }}>
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {mapped.map((restaurant) => {
+              const isOpen = restaurant.status === 'ACTIVE' && !restaurant.is_temporarily_closed;
+              const pin = divIcon({
+                className: 'wa-map-pin-shell',
+                html: '<span class="wa-map-pin ' + (isOpen ? 'open' : 'closed') + '"></span>',
+                iconSize: [18, 18],
+                iconAnchor: [9, 9],
+              });
+              return <Marker key={restaurant.id} position={[Number(restaurant.location_lat), Number(restaurant.location_lng)]} icon={pin}>
+                <Popup><b>{showValue(restaurant.name_ar)}</b><br />{isOpen ? 'مفتوح' : 'مغلق'}<br /><button className="wa-button wa-button-small" onClick={() => void openRestaurantDetails(restaurant.id)}>معاينة المطعم</button></Popup>
+              </Marker>;
+            })}
+          </MapContainer>
+        </div>
+      </section>
+      {restaurantDetails && <section className="wa-panel wa-restaurant-preview">
+        <div className="wa-panel-head"><div><h3>معاينة المطعم: {showValue(restaurantDetails.restaurant?.name_ar)}</h3><p>تفاصيل الحساب والقائمة وسجل الطلبات.</p></div><button className="wa-button" onClick={() => setRestaurantDetails(null)}>إغلاق المعاينة</button></div>
+        <div className="wa-facts">
+          <span>المالك: <b>{showValue(restaurantDetails.restaurant?.owner_name)}</b></span>
+          <span>الهاتف: <b>{showValue(restaurantDetails.restaurant?.owner_phone)}</b></span>
+          <span>البريد: <b>{showValue(restaurantDetails.restaurant?.owner_email)}</b></span>
+          <span>العنوان: <b>{showValue(restaurantDetails.restaurant?.address_text)}</b></span>
+          <span>المدينة/المنطقة: <b>{showValue(restaurantDetails.restaurant?.city_name)} · {showValue(restaurantDetails.restaurant?.zone_name_ar)}</b></span>
+          <span>الطلبات: <b>{showValue(restaurantDetails.orders?.total_orders)} (نشطة: {showValue(restaurantDetails.orders?.active_orders)})</b></span>
+          <span>الحد الأدنى: <b>{showValue(restaurantDetails.restaurant?.min_order_amount)}</b></span>
+          <span>أجرة التوصيل: <b>{showValue(restaurantDetails.restaurant?.delivery_fee)}</b></span>
+        </div>
+        <h4>الأقسام والأصناف</h4>
+        {(restaurantDetails.categories || []).map((category: Row) => <div className="wa-preview-category" key={category.id}><b>{showValue(category.name_ar)}</b>
+          {(restaurantDetails.products || []).filter((product: Row) => product.category_id === category.id).map((product: Row) => <div className="wa-preview-product" key={product.id}>
+            <span>{showValue(product.name_ar)} · {showValue(product.price)}</span>
+            <small>{product.is_available ? 'متاح' : 'غير متاح'} {product.images?.length ? '· ' + product.images.length + ' صورة' : '· بلا صورة'}</small>
+          </div>)}
+        </div>)}
+      </section>}
+      <section className="wa-panel">
+        <div className="wa-panel-head"><div><h3>إدارة المطاعم</h3><p>معاينة كاملة، متابعة الحالة، وتعديل موقع المطعم. الحذف يتطلب كلمة مرور المدير.</p></div><span className="wa-count">{rows.length} مطعم</span></div>
+        {rows.length === 0 ? <EmptyState title="لا توجد مطاعم لعرضها" description="ستظهر طلبات الانضمام والمطاعم المسجلة هنا." /> :
+          <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
+            <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.deleted_at ? 'DELETED' : restaurant.status} /></div>
+            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showValue(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.status === 'ACTIVE' ? 'مفتوح/نشط' : 'غير نشط'}</b></span></div>
+            <div className="wa-review-actions">
+              <button className="wa-button wa-button-primary" onClick={() => void openRestaurantDetails(restaurant.id)}>معاينة كل بيانات المطعم</button>
+              {!restaurant.deleted_at && <button className="wa-button wa-button-danger" onClick={() => { setDeleteRestaurantId(restaurant.id); setDeleteReason(''); setDeletePassword(''); }}>حذف المطعم</button>}
+            </div>
+            {!restaurant.deleted_at && <div className="wa-review-actions">
+              <input className="wa-input" inputMode="decimal" aria-label="خط العرض" placeholder="خط العرض" value={restaurantLocations[restaurant.id]?.lat ?? String(restaurant.location_lat ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: event.target.value, lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: old[restaurant.id]?.reason ?? '' } }))} />
+              <input className="wa-input" inputMode="decimal" aria-label="خط الطول" placeholder="خط الطول" value={restaurantLocations[restaurant.id]?.lng ?? String(restaurant.location_lng ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: event.target.value, reason: old[restaurant.id]?.reason ?? '' } }))} />
+              <input className="wa-input" placeholder="سبب تعديل الموقع — مطلوب" value={restaurantLocations[restaurant.id]?.reason ?? ''} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: event.target.reason ?? '' } }))} />
+              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-location-' + restaurant.id} onClick={() => {
+                const point = restaurantLocations[restaurant.id] || { lat: String(restaurant.location_lat ?? ''), lng: String(restaurant.location_lng ?? ''), reason: '' };
+                const lat = Number(point.lat); const lng = Number(point.lng);
+                if (!point.lat.trim() || !point.lng.trim() || !Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) { setError('أدخل إحداثيات صحيحة للمطعم.'); return; }
+                if (point.reason.trim().length < 3) { setError('اكتب سبب تعديل الموقع من 3 أحرف على الأقل.'); return; }
+                void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(restaurant.id, lat, lng, point.reason), 'تم تحديث موقع المطعم وتسجيله في سجل النشاط.');
+              }}>حفظ موقع المطعم</button>
+            </div>}
+            {restaurant.status === 'PENDING_REVIEW' && !restaurant.deleted_at && <div className="wa-review-actions">
+              <input className="wa-input" placeholder="سبب القرار — مطلوب" value={restaurantReasons[restaurant.id] || ''} onChange={(event) => setRestaurantReasons((old) => ({ ...old, [restaurant.id]: event.target.value }))} />
+              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
+                const reason = restaurantReasons[restaurant.id] || '';
+                if (reason.trim().length < 3) { setError('اكتب سبب اعتماد واضحاً من 3 أحرف على الأقل.'); return; }
+                void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'ACTIVE', reason), 'تم اعتماد المطعم.');
+              }}>اعتماد المطعم</button>
+              <button className="wa-button wa-button-danger" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
+                const reason = restaurantReasons[restaurant.id] || '';
+                if (reason.trim().length < 3) { setError('اكتب سبب الرفض من 3 أحرف على الأقل.'); return; }
+                void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'SUSPENDED', reason), 'تم رفض الطلب وتحديث حالته.');
+              }}>رفض الطلب</button>
+            </div>}
+          </article>)}</div>
+        }
+      </section>
+      {deleteRestaurantId && <div className="wa-modal-backdrop" onClick={closeDelete}>
+        <section className="wa-modal" onClick={(event) => event.stopPropagation()}>
+          <h3>تأكيد حذف المطعم</h3>
+          <p>سيختفي المطعم من واجهة الزبائن، مع الاحتفاظ بالطلبات والسجلات المالية لأغراض التدقيق.</p>
+          <label>كلمة مرور المدير<input className="wa-input" type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} /></label>
+          <label>سبب الحذف<input className="wa-input" value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="اكتب سبباً واضحاً للحذف" /></label>
           <div className="wa-review-actions">
-            <input className="wa-input" inputMode="decimal" aria-label="خط العرض" placeholder="خط العرض" value={restaurantLocations[restaurant.id]?.lat ?? String(restaurant.location_lat ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: event.target.value, lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: old[restaurant.id]?.reason ?? '' } }))} />
-            <input className="wa-input" inputMode="decimal" aria-label="خط الطول" placeholder="خط الطول" value={restaurantLocations[restaurant.id]?.lng ?? String(restaurant.location_lng ?? '')} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: event.target.value, reason: old[restaurant.id]?.reason ?? '' } }))} />
-            <input className="wa-input" placeholder="سبب تعديل الموقع — مطلوب" value={restaurantLocations[restaurant.id]?.reason ?? ''} onChange={(event) => setRestaurantLocations((old) => ({ ...old, [restaurant.id]: { lat: old[restaurant.id]?.lat ?? String(restaurant.location_lat ?? ''), lng: old[restaurant.id]?.lng ?? String(restaurant.location_lng ?? ''), reason: event.target.value } }))} />
-            <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-location-' + restaurant.id} onClick={() => {
-              const point = restaurantLocations[restaurant.id] || { lat: String(restaurant.location_lat ?? ''), lng: String(restaurant.location_lng ?? ''), reason: '' };
-              const lat = Number(point.lat); const lng = Number(point.lng);
-              if (!point.lat.trim() || !point.lng.trim() || !Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) { setError('أدخل إحداثيات صحيحة للمطعم.'); return; }
-              if (point.reason.trim().length < 3) { setError('اكتب سبب تعديل الموقع من 3 أحرف على الأقل.'); return; }
-              void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(restaurant.id, lat, lng, point.reason), 'تم تحديث موقع المطعم وتسجيله في سجل النشاط.');
-            }}>حفظ موقع المطعم</button>
+            <button className="wa-button" onClick={closeDelete}>إلغاء</button>
+            <button className="wa-button wa-button-danger" disabled={busyAction === 'delete-restaurant' || deletePassword.length < 8 || deleteReason.trim().length < 3} onClick={() => {
+              void runAction('delete-restaurant', () => waselApi.deleteAdminRestaurant(deleteRestaurantId, deletePassword, deleteReason), 'تم حذف المطعم من المنصة مع الاحتفاظ بسجلاته.').then(closeDelete);
+            }}>تأكيد الحذف</button>
           </div>
-          {restaurant.status === 'PENDING_REVIEW' && <div className="wa-review-actions">
-            <input className="wa-input" placeholder="سبب القرار — مطلوب" value={restaurantReasons[restaurant.id] || ''} onChange={(event) => setRestaurantReasons((old) => ({ ...old, [restaurant.id]: event.target.value }))} />
-            <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
-              const reason = restaurantReasons[restaurant.id] || '';
-              if (reason.trim().length < 3) { setError('اكتب سبب اعتماد واضحاً من 3 أحرف على الأقل.'); return; }
-              void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'ACTIVE', reason), 'تم اعتماد المطعم.');
-            }}>اعتماد المطعم</button>
-            <button className="wa-button wa-button-danger" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
-              const reason = restaurantReasons[restaurant.id] || '';
-              if (reason.trim().length < 3) { setError('اكتب سبب الرفض من 3 أحرف على الأقل.'); return; }
-              void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'SUSPENDED', reason), 'تم رفض الطلب وتحديث حالته.');
-            }}>رفض الطلب</button>
-          </div>}
-        </article>)}</div>
-      }
-    </section>;
+        </section>
+      </div>}
+    </>;
+  }
+
+  async function openRestaurantDetails(restaurantId: string) {
+    setBusyAction('restaurant-details-' + restaurantId);
+    setError('');
+    try {
+      const details = await waselApi.getAdminRestaurantDetails(restaurantId);
+      setRestaurantDetails(details);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر تحميل معاينة المطعم.');
+    } finally {
+      setBusyAction('');
+    }
   }
 
   function renderDrivers() {
