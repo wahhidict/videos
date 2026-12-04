@@ -70,26 +70,61 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     }
   }
 
-  String get _foodTotal {
-    var total = 0.0;
+  int _moneyCents(dynamic value) {
+    final parsed = double.tryParse(value?.toString() ?? '');
+    if (parsed == null || !parsed.isFinite || parsed < 0) return 0;
+    return (parsed * 100).round();
+  }
+
+  String _moneyLabel(int cents) {
+    final whole = cents ~/ 100;
+    final remainder = cents % 100;
+    return remainder == 0
+        ? whole.toString()
+        : whole.toString() + '.' + remainder.toString().padLeft(2, '0');
+  }
+
+  int get _foodTotalCents {
+    var total = 0;
     for (final product in _products) {
       final productId = product['id']?.toString() ?? '';
       final quantity = _quantities[productId] ?? 0;
-      final basePrice =
-          double.tryParse(product['price']?.toString() ?? '') ?? 0;
+      final basePrice = _moneyCents(product['price']);
       final selected = _selectedOptions[productId] ?? <String>{};
       final options = product['options'] as List? ?? const [];
-      var extras = 0.0;
+      var extras = 0;
       for (final option in options.whereType<Map<String, dynamic>>()) {
         if (selected.contains(option['id']?.toString())) {
-          extras +=
-              double.tryParse(option['extra_price']?.toString() ?? '') ?? 0;
+          extras += _moneyCents(option['extra_price']);
         }
       }
       total += quantity * (basePrice + extras);
     }
-    return total.toStringAsFixed(2);
+    return total;
   }
+
+  int get _minimumOrderCents =>
+      _moneyCents(widget.restaurant['min_order_amount']);
+
+  int get _deliveryFeeCents =>
+      _moneyCents(widget.restaurant['delivery_fee']);
+
+  bool get _restaurantPaysDelivery =>
+      widget.restaurant['delivery_fee_paid_by'] == 'RESTAURANT';
+
+  int get _customerDeliveryCents =>
+      _restaurantPaysDelivery ? 0 : _deliveryFeeCents;
+
+  int get _totalDueCents => _foodTotalCents + _customerDeliveryCents;
+
+  bool get _minimumOrderReached => _foodTotalCents >= _minimumOrderCents;
+
+  int get _remainingToMinimum =>
+      (_minimumOrderCents - _foodTotalCents).clamp(0, 1 << 62);
+
+  String get _foodTotal => _moneyLabel(_foodTotalCents);
+
+  String get _totalDue => _moneyLabel(_totalDueCents);
 
   int get _itemCount =>
       _quantities.values.fold(0, (total, value) => total + value);
@@ -301,6 +336,42 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
         ]),
       );
 
+  Widget _productImage(Map<String, dynamic> product) {
+    final images = product['images'] as List? ?? const [];
+    String? imageUrl;
+    for (final image in images.whereType<Map<String, dynamic>>()) {
+      final candidate = image['image_url']?.toString();
+      if (candidate != null && candidate.trim().isNotEmpty) {
+        imageUrl = candidate.trim();
+        break;
+      }
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 82,
+        height: 82,
+        child: imageUrl == null
+            ? Container(
+                color: const Color(0xFFFFF0E9),
+                alignment: Alignment.center,
+                child: const Icon(Icons.lunch_dining_rounded,
+                    color: Color(0xFFF1592A), size: 34),
+              )
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFFFFF0E9),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.lunch_dining_rounded,
+                      color: Color(0xFFF1592A), size: 34),
+                ),
+              ),
+      ),
+    );
+  }
+
   Widget _newProductCard(Map<String, dynamic> product) {
     final id = product['id'].toString();
     final available = product['is_available'] == true;
@@ -309,7 +380,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
         .whereType<Map<String, dynamic>>()
         .toList();
     final selected = _selectedOptions[id] ?? <String>{};
-    final price = double.tryParse(product['price']?.toString() ?? '') ?? 0;
+    final priceCents = _moneyCents(product['price']);
+    final selectedExtrasCents = options
+        .where((option) => selected.contains(option['id']?.toString()))
+        .fold<int>(0, (sum, option) => sum + _moneyCents(option['extra_price']));
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -319,14 +393,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           border: Border.all(color: const Color(0xFFEEE5DC))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFFFF0E9),
-                  borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.lunch_dining_rounded,
-                  color: Color(0xFFF1592A), size: 32)),
+          _productImage(product),
           const SizedBox(width: 12),
           Expanded(
               child: Column(
@@ -347,11 +414,16 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                           color: Color(0xFF827A72), fontSize: 10, height: 1.5)),
                 ],
                 const SizedBox(height: 7),
-                Text(price.toStringAsFixed(0) + ' ل.س',
+                Text(
+                    _moneyLabel(priceCents + selectedExtrasCents) + ' ل.س',
                     style: const TextStyle(
                         color: Color(0xFF145C4C),
                         fontSize: 13,
                         fontWeight: FontWeight.w900)),
+                if (selectedExtrasCents > 0)
+                  const Text('السعر يشمل الإضافات المختارة',
+                      style: TextStyle(
+                          color: Color(0xFF827A72), fontSize: 9)),
               ])),
           if (!available)
             Container(
@@ -533,26 +605,40 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     },
                   )),
                   const SizedBox(height: 14),
-                  Row(children: [
-                    const Expanded(
-                        child: Text('المجموع',
-                            style: TextStyle(
-                                color: Color(0xFF827A72), fontSize: 12))),
-                    Text(_foodTotal + ' ل.س',
+                  _cartSummary(),
+                  if (!_minimumOrderReached) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFEEE7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'أضف ' + _moneyLabel(_remainingToMinimum) +
+                            ' ل.س لإكمال الحد الأدنى للطلب (' +
+                            _moneyLabel(_minimumOrderCents) + ' ل.س).',
                         style: const TextStyle(
-                            color: Color(0xFF1F1C18),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900)),
-                  ]),
+                          color: Color(0xFFC9431F),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 13),
                   FilledButton(
-                      onPressed: _itemCount == 0
+                      onPressed: _itemCount == 0 ||
+                              !_minimumOrderReached ||
+                              _submitting
                           ? null
                           : () {
                               Navigator.pop(sheetContext);
                               _checkout();
                             },
-                      child: const Text('متابعة لإتمام الطلب')),
+                      child: Text(_minimumOrderReached
+                          ? 'متابعة لإتمام الطلب'
+                          : 'لم يصل الطلب للحد الأدنى')),
                 ]),
           ));
         },
@@ -560,8 +646,43 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     );
   }
 
+  Widget _cartSummary() {
+    return Column(
+      children: [
+        _summaryRow('قيمة الطعام', _moneyLabel(_foodTotalCents)),
+        const SizedBox(height: 7),
+        _summaryRow(
+          _restaurantPaysDelivery ? 'أجرة التوصيل (على المطعم)' : 'أجرة التوصيل',
+          _restaurantPaysDelivery ? 'مجاني لك' : _moneyLabel(_deliveryFeeCents),
+        ),
+        const Divider(height: 18, color: Color(0xFFEEE5DC)),
+        _summaryRow('الإجمالي المتوقع', _totalDue, strong: true),
+      ],
+    );
+  }
+
+  Widget _summaryRow(String label, String value, {bool strong = false}) {
+    final style = TextStyle(
+      color: strong ? const Color(0xFF1F1C18) : const Color(0xFF827A72),
+      fontSize: strong ? 15 : 11,
+      fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
+    );
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style)),
+        Text(value + (value == 'مجاني لك' ? '' : ' ل.س'), style: style),
+      ],
+    );
+  }
+
   Future<void> _checkout() async {
     if (_itemCount == 0) return;
+    if (!_minimumOrderReached) {
+      setState(() => _error = 'الحد الأدنى للطلب هو ' +
+          _moneyLabel(_minimumOrderCents) + ' ل.س. أضف ' +
+          _moneyLabel(_remainingToMinimum) + ' ل.س للمتابعة.');
+      return;
+    }
     if (widget.restaurant['zone_id'] == null) {
       setState(() =>
           _error = 'هذا المطعم لم يُربط بمنطقة خدمة بعد. تواصل مع الإدارة.');
@@ -649,9 +770,19 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     const Text(
                         'أدخل إحداثيات موقع التسليم. سيتحقق الخادم من وقوع الموقع داخل منطقة الخدمة.'),
                     const SizedBox(height: 8),
-                    Align(
+                    _cartSummary(),
+                    if (!_minimumOrderReached)
+                      Align(
                         alignment: Alignment.centerRight,
-                        child: Text('قيمة الطعام: $_foodTotal')),
+                        child: Text(
+                          'المتبقي للحد الأدنى: ' +
+                              _moneyLabel(_remainingToMinimum) + ' ل.س',
+                          style: const TextStyle(
+                            color: Color(0xFFC9431F),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -841,11 +972,21 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                             style: const TextStyle(
                                 color: Color(0xFF827A72), fontSize: 10)),
                         const SizedBox(height: 3),
-                        Text(_foodTotal + ' ل.س',
+                        Text(_totalDue + ' ل.س',
                             style: const TextStyle(
                                 color: Color(0xFF1F1C18),
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900)),
+                        if (!_minimumOrderReached)
+                          Text(
+                            'باقي ' + _moneyLabel(_remainingToMinimum) +
+                                ' ل.س للحد الأدنى',
+                            style: const TextStyle(
+                              color: Color(0xFFC9431F),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                       ])),
                   FilledButton.icon(
                     onPressed: _submitting ? null : _showCart,
