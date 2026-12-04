@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   SetMetadata,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -57,7 +58,7 @@ export class JwtRbacGuard implements CanActivate {
     const token = authHeader.slice(7).trim();
     const secret = process.env.JWT_ACCESS_SECRET;
     if (!secret) {
-      throw new UnauthorizedException('لم يتم تهيئة JWT_ACCESS_SECRET على الخادم.');
+      throw new InternalServerErrorException('إعدادات المصادقة غير مكتملة على الخادم.');
     }
 
     let payload: { sub: string; email: string };
