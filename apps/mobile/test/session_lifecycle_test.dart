@@ -174,7 +174,40 @@ void main() {
     final pendingStorageKey = 'wasel.pending-order.user-1';
     expect(store.values, contains(pendingStorageKey));
     final pending = jsonDecode(store.values[pendingStorageKey]!);
-    expect(pending['payload'], matches(RegExp(r'^[0-9a-f]{64}      () async {
+    expect((pending['payload'] as String).length, 64);
+    expect(pending['key'], observedKeys.single);
+
+    final restartedApi = WaselApi(httpClient: client, sessionStore: store)
+      ..session = AuthSession.fromJson(sessionJson());
+    final retriedOrder = await restartedApi.createOrder(
+      restaurantId: 'restaurant-1',
+      zoneId: 'zone-1',
+      addressText: 'شارع الاختبار',
+      lat: 33.5,
+      lng: 36.3,
+      phone: '0990000000',
+      items: orderItems,
+    );
+
+    expect(retriedOrder['orderNumber'], 'W-1002');
+    expect(observedKeys, hasLength(2));
+    expect(observedKeys[1], observedKeys[0]);
+    expect(store.values.containsKey(pendingStorageKey), isFalse);
+
+    await restartedApi.createOrder(
+      restaurantId: 'restaurant-1',
+      zoneId: 'zone-1',
+      addressText: 'شارع الاختبار',
+      lat: 33.5,
+      lng: 36.3,
+      phone: '0990000000',
+      items: orderItems,
+    );
+    expect(observedKeys, hasLength(3));
+    expect(observedKeys[2], isNot(observedKeys[0]));
+  });
+
+  test('does not send a protected order request when the session is missing',
     var requestCount = 0;
     final client = MockClient((request) async {
       requestCount++;
