@@ -551,6 +551,94 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  Widget _orderTimeline(Map<String, dynamic> order) {
+    final rawHistory = order['status_history'];
+    final history = rawHistory is List
+        ? rawHistory.whereType<Map>().map((event) => Map<String, dynamic>.from(event)).toList()
+        : <Map<String, dynamic>>[];
+    final currentStatus = order['status']?.toString() ?? '';
+    if (history.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(
+          'الحالة الحالية: ${_status(currentStatus)}',
+          style: const TextStyle(color: muted, fontSize: 11),
+        ),
+      );
+    }
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      leading: const Icon(Icons.route_rounded, color: pine, size: 19),
+      title: const Text(
+        'تتبّع مراحل الطلب',
+        style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w800),
+      ),
+      subtitle: Text('${history.length} تحديثات مسجلة',
+          style: const TextStyle(color: muted, fontSize: 10)),
+      children: history.map((event) {
+        final status = event['to_status']?.toString() ?? '';
+        final note = event['note']?.toString();
+        final date = DateTime.tryParse(event['created_at']?.toString() ?? '');
+        final timeLabel = date == null
+            ? ''
+            : '${date.toLocal().day.toString().padLeft(2, '0')}/'
+              '${date.toLocal().month.toString().padLeft(2, '0')} '
+              '${date.toLocal().hour.toString().padLeft(2, '0')}:'
+              '${date.toLocal().minute.toString().padLeft(2, '0')}';
+        final terminal = status == 'DELIVERED' ||
+            status == 'CANCELLED' ||
+            status == 'REJECTED';
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 11),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                margin: const EdgeInsets.only(top: 5, left: 10),
+                decoration: BoxDecoration(
+                  color: terminal ? pine : orange,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(_status(status),
+                              style: const TextStyle(
+                                  color: ink,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800)),
+                        ),
+                        if (timeLabel.isNotEmpty)
+                          Text(timeLabel,
+                              style: const TextStyle(
+                                  color: muted, fontSize: 9)),
+                      ],
+                    ),
+                    if (note != null && note.trim().isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(note,
+                          style: const TextStyle(
+                              color: muted, fontSize: 10, height: 1.5)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   Widget _ordersPage() => RefreshIndicator(
         color: orange,
         onRefresh: _loadOrders,
@@ -624,6 +712,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     fontWeight: FontWeight.w900,
                                     fontSize: 14)),
                           ]),
+                          const SizedBox(height: 8),
+                          _orderTimeline(order),
                         ]),
                   );
                 }),
