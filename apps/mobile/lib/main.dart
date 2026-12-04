@@ -168,13 +168,8 @@ class _WaselAppState extends State<WaselApp> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(Radius.circular(14))))),
         useMaterial3: true,
-        textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(
-        ThemeData.light().textTheme,
-      ),
-      primaryTextTheme: GoogleFonts.ibmPlexSansArabicTextTheme(
-        ThemeData.light().primaryTextTheme,
-      ),
-      colorScheme: ColorScheme.fromSeed(
+        fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
+        colorScheme: ColorScheme.fromSeed(
           seedColor: WaselApp.terracotta,
           primary: WaselApp.terracotta,
           secondary: WaselApp.pine,
