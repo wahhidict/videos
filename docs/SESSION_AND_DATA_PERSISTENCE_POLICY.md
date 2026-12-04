@@ -42,3 +42,13 @@ Application updates must not sign users out unexpectedly or erase customer, rest
 7. Confirm mobile and admin amounts are displayed in Syrian pounds.
 8. Configure and verify the persistent release signing key before publishing any customer-facing Android update; the debug APK is test-only.
 9. Run Flutter format/analyze/tests, Android APK build, web build, API build, and domain tests before release.
+
+
+## 2026-12-04 — Public discovery and session recovery regression safeguards
+
+- Public endpoints (restaurant discovery, service zones, and public restaurant menus) must not send a stored Bearer token.
+- A 401 from a public endpoint must not trigger refresh-token rotation and must never clear a stored user session.
+- Protected endpoints may refresh once after a 401. Only an explicit 401 from `/auth/refresh` is treated as definitive refresh-token rejection; 403, network failures, timeouts, and 5xx responses preserve the local session.
+- A transient secure-storage read/platform-channel error must not delete the persisted session. Only successfully read but structurally invalid session data may be cleared.
+- CI coverage includes a regression test where a public restaurant endpoint returns 401 while the saved session remains intact and no refresh request is issued.
+- CI coverage also verifies refresh-token rotation and rejects replay of the previously rotated token against an isolated PostGIS-backed API.
