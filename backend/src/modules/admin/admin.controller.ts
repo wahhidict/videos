@@ -16,6 +16,7 @@ import {
 import { DatabaseService } from '../../common/database.service';
 import { AuthenticatedPrincipal, Roles } from '../../common/guards/jwt-rbac.guard';
 import { FinancialEngineService } from '../finance/financial-engine.service';
+import * as argon2 from 'argon2';
 
 class UpdateCommissionDto {
   @IsOptional() @IsString() commissionRatePercent!: string | null;
@@ -45,6 +46,11 @@ class CreateServiceZoneDto {
   @IsNumber() @Min(-180) @Max(180) centerLng!: number;
   @IsString() @Matches(/^\d+(\.\d{1,2})?$/) baseDeliveryFee!: string;
   @IsString() @IsNotEmpty() coveragePolygonGeoJson!: string;
+}
+
+class DeleteRestaurantDto {
+  @IsString() @IsNotEmpty() password!: string;
+  @IsString() @IsNotEmpty() reason!: string;
 }
 
 class UpdateRestaurantLocationDto {
@@ -311,6 +317,8 @@ export class AdminController {
       `SELECT r.id, r.name_ar, r.description_ar, r.address_text, r.status,
               r.min_order_amount, r.delivery_fee, r.delivery_fee_paid_by,
               r.zone_id, z.name_ar AS zone_name_ar,
+              r.logo_url, r.cover_image_url, r.is_temporarily_closed,
+              r.working_hours_json, r.deleted_at,
               ST_Y(r.location::geometry) AS location_lat,
               ST_X(r.location::geometry) AS location_lng,
               u.id AS owner_user_id, u.full_name AS owner_name,
@@ -322,6 +330,84 @@ export class AdminController {
         ORDER BY CASE WHEN r.status = 'PENDING_REVIEW' THEN 0 ELSE 1 END, r.created_at DESC`,
     );
     return res.rows;
+  }
+
+  @Get('restaurants/:restaurantId/details')
+  async getRestaurantDetails(@Param('restaurantId') restaurantId: string) {
+    const restaurant = await this.db.query(
+      `SELECT r.*, z.name_ar AS zone_name_ar, z.city_name,
+              ST_Y(r.location::geometry) AS location_lat,
+              ST_X(r.location::geometry) AS location_lng,
+              u.full_name AS owner_name, u.phone AS owner_phone, u.email AS owner_email
+         FROM restaurants r
+         JOIN users u ON u.id = r.owner_user_id
+         LEFT JOIN service_zones z ON z.id = r.zone_id
+        WHERE r.id = $1`,
+      [restaurantId],
+    );
+    if (!restaurant.rows[0]) throw new NotFoundException('المطعم غير موجود.');
+    const categories = await this.db.query(
+      'SELECT id, name_ar, sort_order FROM categories WHERE restaurant_id = $1 ORDER BY sort_order, name_ar',
+      [restaurantId],
+    );
+    const products = await this.db.query(
+      `SELECT p.id, p.category_id, p.name_ar, p.description_ar, p.price,
+              p.is_available, p.is_deleted,
+              COALESCE(json_agg(json_build_object('id', pi.id, 'image_url', pi.image_url, 'sort_order', pi.sort_order))
+                FILTER (WHERE pi.id IS NOT NULL), '[]'::json) AS images
+         FROM products p
+         LEFT JOIN product_images pi ON pi.product_id = p.id
+        WHERE p.restaurant_id = $1
+        GROUP BY p.id
+        ORDER BY p.created_at DESC`,
+      [restaurantId],
+    );
+    const orders = await this.db.query(
+      `SELECT COUNT(*)::int AS total_orders,
+              COUNT(*) FILTER (WHERE status NOT IN ('DELIVERED','CANCELLED','REJECTED'))::int AS active_orders
+         FROM orders WHERE restaurant_id = $1`,
+      [restaurantId],
+    );
+    return { restaurant: restaurant.rows[0], categories: categories.rows, products: products.rows, orders: orders.rows[0] };
+  }
+
+  @Post('restaurants/:restaurantId/delete')
+  async deleteRestaurant(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Headers('x-request-id') reqId: string | undefined,
+    @Param('restaurantId') restaurantId: string,
+    @Body() body: DeleteRestaurantDto,
+  ) {
+    const user = await this.db.query<{ password_hash: string }>(
+      'SELECT password_hash FROM users WHERE id = $1 AND is_active = TRUE',
+      [req.user.userId],
+    );
+    if (!user.rows[0] || !(await argon2.verify(user.rows[0].password_hash, body.password))) {
+      throw new BadRequestException('كلمة مرور المدير غير صحيحة.');
+    }
+    return this.db.withSerializableTx(async (client) => {
+      const current = await client.query(
+        'SELECT id, name_ar, status, deleted_at FROM restaurants WHERE id = $1 FOR UPDATE',
+        [restaurantId],
+      );
+      const restaurant = current.rows[0];
+      if (!restaurant) throw new NotFoundException('المطعم غير موجود.');
+      if (restaurant.deleted_at) throw new BadRequestException('المطعم محذوف مسبقاً.');
+      await client.query(
+        `UPDATE restaurants SET deleted_at = NOW(), deleted_by_user_id = $1,
+                status = 'SUSPENDED', is_temporarily_closed = TRUE
+          WHERE id = $2`,
+        [req.user.userId, restaurantId],
+      );
+      await client.query(
+        `INSERT INTO audit_logs
+          (actor_user_id, action_type, entity_type, entity_id, previous_value, new_value, reason, request_reference)
+         VALUES ($1, 'RESTAURANT_SOFT_DELETED', 'RESTAURANT', $2, $3, $4, $5, $6)`,
+        [req.user.userId, restaurantId, JSON.stringify({ status: restaurant.status }),
+         JSON.stringify({ deleted: true }), body.reason.trim(), reqId || `restaurant-delete-${Date.now()}`],
+      );
+      return { id: restaurantId, deleted: true, message: 'تم حذف المطعم من العرض مع الاحتفاظ بسجل الطلبات والعمليات المالية.' };
+    });
   }
 
   @Patch('restaurants/:restaurantId/review')
