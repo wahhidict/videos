@@ -3,7 +3,8 @@ appId: com.wasel.platform.wasel_mobile
 - launchApp:
     clearState: true
 - waitForAnimationToEnd
-- takeScreenshot: 01-login
+- takeScreenshot:
+    path: artifacts/screenshots/01-login
 - tapOn:
     text: "تصفح كزائر"
     optional: true
@@ -12,4 +13,5 @@ appId: com.wasel.platform.wasel_mobile
     visible:
       text: "ابحث عن مطعم أو أكلة..."
     timeout: 20000
-- takeScreenshot: 02-customer-home
+- takeScreenshot:
+    path: artifacts/screenshots/02-customer-home
