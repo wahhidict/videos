@@ -432,18 +432,26 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         padding: const EdgeInsets.only(bottom: 13, top: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(width: 4, height: 20,
-              decoration: BoxDecoration(color: const Color(0xFFC9431F),
-                borderRadius: BorderRadius.circular(4))),
+            Container(
+                width: 4,
+                height: 20,
+                decoration: BoxDecoration(
+                    color: const Color(0xFFC9431F),
+                    borderRadius: BorderRadius.circular(4))),
             const SizedBox(width: 9),
-            Expanded(child: Text(title,
-              style: const TextStyle(color: Color(0xFF1F1C18),
-                fontSize: 17, fontWeight: FontWeight.w900))),
+            Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        color: Color(0xFF1F1C18),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 5),
-          Padding(padding: const EdgeInsets.only(right: 13),
-            child: Text(subtitle,
-              style: const TextStyle(color: Color(0xFF827A72), fontSize: 10))),
+          Padding(
+              padding: const EdgeInsets.only(right: 13),
+              child: Text(subtitle,
+                  style:
+                      const TextStyle(color: Color(0xFF827A72), fontSize: 10))),
         ]),
       );
 
@@ -454,13 +462,20 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(19),
               border: Border.all(color: const Color(0xFFEEE5DC)),
-              boxShadow: [BoxShadow(color: const Color(0xFF1F1C18).withOpacity(.025),
-                blurRadius: 13, offset: const Offset(0, 4))]),
+              boxShadow: [
+                BoxShadow(
+                    color: const Color(0xFF1F1C18).withOpacity(.025),
+                    blurRadius: 13,
+                    offset: const Offset(0, 4))
+              ]),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 34, height: 34,
-              decoration: BoxDecoration(color: const Color(0xFFFFEEE7),
-                borderRadius: BorderRadius.circular(11)),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                  color: const Color(0xFFFFEEE7),
+                  borderRadius: BorderRadius.circular(11)),
               child: Icon(icon, color: const Color(0xFFC9431F), size: 19),
             ),
             const SizedBox(height: 9),
@@ -491,16 +506,23 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFEEE5DC)),
-          boxShadow: [BoxShadow(color: const Color(0xFF1F1C18).withOpacity(.025),
-            blurRadius: 14, offset: const Offset(0, 4))]),
+          boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF1F1C18).withOpacity(.025),
+                blurRadius: 14,
+                offset: const Offset(0, 4))
+          ]),
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(15),
-          child: SizedBox(width: 66, height: 66,
+          child: SizedBox(
+            width: 66,
+            height: 66,
             child: imageUrl != null && imageUrl.isNotEmpty
-              ? Image.network(imageUrl, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _productImageFallback())
-              : _productImageFallback(),
+                ? Image.network(imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _productImageFallback())
+                : _productImageFallback(),
           ),
         ),
         const SizedBox(width: 11),
@@ -563,12 +585,20 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         scrolledUnderElevation: 0,
         backgroundColor: const Color(0xFFFFF9F3),
         titleSpacing: 20,
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('بوابة المطعم',
-            style: TextStyle(color: Color(0xFF1F1C18), fontWeight: FontWeight.w900, fontSize: 17)),
-          Text('إدارة مطعمك على واصل',
-            style: TextStyle(color: Color(0xFF827A72), fontSize: 9, fontWeight: FontWeight.w500)),
-        ]),
+        title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('بوابة المطعم',
+                  style: TextStyle(
+                      color: Color(0xFF1F1C18),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 17)),
+              Text('إدارة مطعمك على واصل',
+                  style: TextStyle(
+                      color: Color(0xFF827A72),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500)),
+            ]),
         actions: [
           IconButton(
               onPressed: _load,
@@ -831,13 +861,20 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(children: [
-                              Container(width: 34, height: 34,
-                                decoration: BoxDecoration(color: Colors.white.withOpacity(.13),
-                                  borderRadius: BorderRadius.circular(11)),
-                                child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 19)),
+                              Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(.13),
+                                      borderRadius: BorderRadius.circular(11)),
+                                  child: const Icon(Icons.storefront_rounded,
+                                      color: Colors.white, size: 19)),
                               const SizedBox(width: 9),
                               const Text('مساحة إدارة المطعم',
-                                style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+                                  style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700)),
                             ]),
                             const SizedBox(height: 14),
                             const Text('لوحة مطعمك',
