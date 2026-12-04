@@ -15,7 +15,7 @@
 - The idempotency reservation, order, order items, initial order-history event, and stored response are committed in one PostgreSQL transaction.
 - Repeating the same key with the same request returns the stored original response and does not create another order.
 - Reusing the same key with different input returns HTTP 409 with code `IDEMPOTENCY_KEY_REUSED`.
-- The Flutter client stores the key and serialized request fingerprint in encrypted `flutter_secure_storage` until a successful response is received. On network failure, the key remains available for a retry, including after app restart.
+- The Flutter client stores the key and SHA-256 request fingerprint (not the raw request body) in encrypted `flutter_secure_storage` until a successful response is received. On network failure, the key remains available for a retry, including after app restart.
 
 ### 2. Serializable transaction retries
 
