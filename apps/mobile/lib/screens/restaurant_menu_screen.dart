@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
+import '../utils/currency.dart';
 import '../widgets/wasel_location_picker.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
@@ -86,9 +87,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   String _moneyLabel(int cents) {
     final whole = cents ~/ 100;
     final remainder = cents % 100;
-    return remainder == 0
-        ? whole.toString()
-        : whole.toString() + '.' + remainder.toString().padLeft(2, '0');
+    return formatSyp(remainder == 0
+        ? whole
+        : double.parse('$whole.${remainder.toString().padLeft(2, '0')}'), withSymbol: false);
   }
 
   int get _foodTotalCents {
