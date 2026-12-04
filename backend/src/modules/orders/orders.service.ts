@@ -65,7 +65,7 @@ export class OrdersService {
         throw new BadRequestException('المطعم غير متاح لاستقبال الطلبات حالياً.');
       }
       const hours = restaurant.working_hours_json;
-      if (hours?.open && hours?.close && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(hours.open) && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(hours.close)) {
+      if (hours?.open && hours?.close && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.open) && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hours.close)) {
         const localTime = await client.query<{ local_time: string }>(
           `SELECT TO_CHAR(NOW() AT TIME ZONE 'Asia/Damascus', 'HH24:MI') AS local_time`,
         );
