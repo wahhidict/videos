@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../api/wasel_api.dart';
@@ -345,115 +346,89 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _hero() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 2, 20, 22),
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      height: 190,
+      margin: const EdgeInsets.fromLTRB(18, 2, 18, 22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF145C4C), Color(0xFF0F4439)],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: const Color(0xFF2C7866)),
-        boxShadow: [
-          BoxShadow(
-            color: pine.withOpacity(.07),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [BoxShadow(color: ink.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 9))],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: -28,
-            bottom: -50,
-            child: Container(
-              width: 142,
-              height: 142,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border:
-                    Border.all(color: Colors.white.withOpacity(.08), width: 18),
-              ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(25),
+        child: Stack(fit: StackFit.expand, children: [
+          CachedNetworkImage(
+            imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
+            fit: BoxFit.cover,
+            placeholder: (_, __) => Container(color: pine),
+            errorWidget: (_, __, ___) => Container(
+              color: pine,
+              child: const Icon(Icons.restaurant_rounded, color: Colors.white54, size: 52),
             ),
           ),
-          Positioned(
-            left: 18,
-            top: 8,
-            child: Icon(Icons.restaurant_menu_rounded,
-                size: 54, color: Colors.white.withOpacity(.10)),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          const DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
+              colors: [Color(0xE9000000), Color(0x16000000)]),
+          )),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.13),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Text(
-                  'واصل • نوصّل لك الطيب',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(30)),
+                child: const Text('عروض اليوم', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
               ),
+              const SizedBox(height: 10),
+              const Text('نكهة المشاوي\nعلى مزاجك', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.15, fontWeight: FontWeight.w900)),
               const SizedBox(height: 11),
-              const Text(
-                'مزاجك اليوم؟\nخلّيها علينا',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    height: 1.22,
-                    fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                'تصفّح أفضل مطاعم $_selectedCity واختر وجبتك المفضلة',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: Colors.white70, fontSize: 11, height: 1.5),
-              ),
-              const SizedBox(height: 13),
-              Align(
-                alignment: Alignment.centerRight,
-                child: InkWell(
-                  onTap: _scrollToRestaurants,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2A93B),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('استكشف المطاعم',
-                            style: TextStyle(
-                                color: ink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900)),
-                        SizedBox(width: 7),
-                        Icon(Icons.arrow_back_rounded, color: ink, size: 16),
-                      ],
-                    ),
-                  ),
+              InkWell(
+                onTap: _scrollToRestaurants,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                  decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('استكشف المطاعم', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
                 ),
               ),
-            ],
+            ]),
           ),
-        ],
+        ]),
       ),
     );
+  }
+
+  Widget _categoriesStrip() {
+    const categories = [('برجر', '🍔'), ('بيتزا', '🍕'), ('حلويات', '🧁'), ('شاورما', '🌯'), ('مشاوي', '🍢'), ('مشروبات', '🥤')];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 13),
+        child: Text('التصنيفات', style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w900)),
+      ),
+      SizedBox(
+        height: 92,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          scrollDirection: Axis.horizontal,
+          itemCount: categories.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 17),
+          itemBuilder: (_, index) {
+            final item = categories[index];
+            return SizedBox(width: 65, child: Column(children: [
+              Container(
+                width: 58, height: 58,
+                decoration: BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle, border: Border.all(color: line),
+                  boxShadow: [BoxShadow(color: ink.withOpacity(.045), blurRadius: 12, offset: const Offset(0, 4))],
+                ),
+                alignment: Alignment.center,
+                child: Text(item.$2, style: const TextStyle(fontSize: 29)),
+              ),
+              const SizedBox(height: 6),
+              Text(item.$1, maxLines: 1, style: const TextStyle(color: ink, fontSize: 10, fontWeight: FontWeight.w800)),
+            ]));
+          },
+        ),
+      ),
+      const SizedBox(height: 20),
+    ]);
   }
 
   Widget _searchBox() => Padding(
@@ -861,6 +836,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
           ),
           _searchBox(),
+          _categoriesStrip(),
           _hero(),
           Padding(
             key: _restaurantSectionKey,
@@ -911,7 +887,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('مطاعم $_selectedCity',
+                  child: Text('الأكثر طلباً في $_selectedCity',
                       style: const TextStyle(
                           color: ink,
                           fontSize: 19,
