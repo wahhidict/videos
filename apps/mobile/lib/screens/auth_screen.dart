@@ -311,9 +311,8 @@ class _AuthScreenState extends State<AuthScreen> {
         hint: 'الاسم الكامل',
         icon: LucideIcons.user,
       ),
-      validator: (value) => value == null || value.trim().isEmpty
-          ? 'الاسم مطلوب'
-          : null,
+      validator: (value) =>
+          value == null || value.trim().isEmpty ? 'الاسم مطلوب' : null,
     );
   }
 
@@ -327,9 +326,8 @@ class _AuthScreenState extends State<AuthScreen> {
         hint: 'رقم الهاتف',
         icon: LucideIcons.phone,
       ),
-      validator: (value) => value == null || value.trim().isEmpty
-          ? 'رقم الهاتف مطلوب'
-          : null,
+      validator: (value) =>
+          value == null || value.trim().isEmpty ? 'رقم الهاتف مطلوب' : null,
     );
   }
 

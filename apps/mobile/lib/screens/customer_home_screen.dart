@@ -428,45 +428,76 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       margin: const EdgeInsets.fromLTRB(18, 2, 18, 22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        boxShadow: [BoxShadow(color: ink.withOpacity(.12), blurRadius: 22, offset: const Offset(0, 9))],
+        boxShadow: [
+          BoxShadow(
+              color: ink.withOpacity(.12),
+              blurRadius: 22,
+              offset: const Offset(0, 9))
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(25),
         child: Stack(fit: StackFit.expand, children: [
           CachedNetworkImage(
-            imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
+            imageUrl:
+                'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
             fit: BoxFit.cover,
             placeholder: (_, __) => Container(color: pine),
             errorWidget: (_, __, ___) => Container(
               color: pine,
-              child: const Icon(Icons.restaurant_rounded, color: Colors.white54, size: 52),
+              child: const Icon(Icons.restaurant_rounded,
+                  color: Colors.white54, size: 52),
             ),
           ),
-          const DecoratedBox(decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
-              colors: [Color(0xE9000000), Color(0x16000000)]),
+          const DecoratedBox(
+              decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.centerRight,
+                end: Alignment.centerLeft,
+                colors: [Color(0xE9000000), Color(0x16000000)]),
           )),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(30)),
-                child: const Text('من مطاعم دمشق', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
-              ),
-              const SizedBox(height: 7),
-              const Text('نكهة المشاوي\nعلى مزاجك', style: TextStyle(color: Colors.white, fontSize: 22, height: 1.08, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: _scrollToRestaurants,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                  decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(12)),
-                  child: const Text('استكشف المطاعم', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
-                ),
-              ),
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                        color: orange, borderRadius: BorderRadius.circular(30)),
+                    child: const Text('من مطاعم دمشق',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(height: 7),
+                  const Text('نكهة المشاوي\nعلى مزاجك',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          height: 1.08,
+                          fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: _scrollToRestaurants,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 13, vertical: 7),
+                      decoration: BoxDecoration(
+                          color: orange,
+                          borderRadius: BorderRadius.circular(12)),
+                      child: const Text('استكشف المطاعم',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ]),
           ),
         ]),
       ),
@@ -520,9 +551,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          color: selected
-                              ? const Color(0xFFEAF2ED)
-                              : Colors.white,
+                          color:
+                              selected ? const Color(0xFFEAF2ED) : Colors.white,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: selected ? pine : line,
@@ -714,7 +744,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(8),
                               child: Icon(
-                                _favoriteRestaurantIds.contains(r['id']?.toString())
+                                _favoriteRestaurantIds
+                                        .contains(r['id']?.toString())
                                     ? Icons.favorite_rounded
                                     : Icons.favorite_border_rounded,
                                 color: orange,
@@ -988,8 +1019,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _featuredRestaurants(List<Map<String, dynamic>> rows) {
     if (rows.isEmpty) return const SizedBox.shrink();
-    final featured = [...rows]
-      ..sort((a, b) {
+    final featured = [...rows]..sort((a, b) {
         final aRating = _amount(a['rating_avg'] ?? a['rating']);
         final bRating = _amount(b['rating_avg'] ?? b['rating']);
         return bRating.compareTo(aRating);
@@ -1012,14 +1042,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (_, index) {
               final restaurant = featured[index];
-              final image = (restaurant['cover_image_url'] ??
-                      restaurant['logo_url'])
-                  ?.toString();
+              final image =
+                  (restaurant['cover_image_url'] ?? restaurant['logo_url'])
+                      ?.toString();
               final rating = double.tryParse(
-                (restaurant['rating_avg'] ?? restaurant['rating'])?.toString() ?? '',
+                (restaurant['rating_avg'] ?? restaurant['rating'])
+                        ?.toString() ??
+                    '',
               );
-              final isFavorite = _favoriteRestaurantIds
-                  .contains(restaurant['id']?.toString());
+              final isFavorite =
+                  _favoriteRestaurantIds.contains(restaurant['id']?.toString());
               return SizedBox(
                 width: 196,
                 child: Material(
@@ -1039,7 +1071,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     imageUrl: image,
                                     fit: BoxFit.cover,
                                     placeholder: (_, __) => _imageFallback(),
-                                    errorWidget: (_, __, ___) => _imageFallback(),
+                                    errorWidget: (_, __, ___) =>
+                                        _imageFallback(),
                                   )
                                 : _imageFallback(),
                             Positioned(
@@ -1097,7 +1130,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               Row(
                                 children: [
                                   Icon(
-                                    restaurant['delivery_fee_paid_by'] == 'RESTAURANT'
+                                    restaurant['delivery_fee_paid_by'] ==
+                                            'RESTAURANT'
                                         ? Icons.local_shipping_rounded
                                         : Icons.schedule_rounded,
                                     color: pine,
@@ -1106,12 +1140,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      restaurant['delivery_fee_paid_by'] == 'RESTAURANT'
+                                      restaurant['delivery_fee_paid_by'] ==
+                                              'RESTAURANT'
                                           ? 'التوصيل على المطعم'
                                           : 'اطلب الآن',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: muted, fontSize: 9),
+                                      style: const TextStyle(
+                                          color: muted, fontSize: 9),
                                     ),
                                   ),
                                   const Icon(Icons.arrow_back_rounded,
@@ -1418,7 +1454,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
           const Text('المفضلة',
-              style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+              style: TextStyle(
+                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
           const Text('مطاعمك التي اخترتها لتصل إليها بسرعة',
               style: TextStyle(color: muted, fontSize: 12)),
@@ -1445,7 +1482,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
           const Text('العروض والمزايا',
-              style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+              style: TextStyle(
+                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
           const Text('العروض الفعلية ومزايا التوصيل المتاحة من المطاعم',
               style: TextStyle(color: muted, fontSize: 12)),
@@ -1460,12 +1498,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.local_offer_rounded, color: Color(0xFFF2A93B), size: 28),
+                Icon(Icons.local_offer_rounded,
+                    color: Color(0xFFF2A93B), size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'اكتشف المطاعم التي تتحمّل رسوم التوصيل أو تعرض خصومات مفعّلة.',
-                    style: TextStyle(color: Colors.white, fontSize: 12, height: 1.55,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        height: 1.55,
                         fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1592,7 +1634,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       onPressed: () => _openOrderTracking(order),
                       icon: const Icon(Icons.route_rounded, size: 17),
                       label: Text(
-                        status == 'DELIVERED' || status == 'CANCELLED' || status == 'REJECTED'
+                        status == 'DELIVERED' ||
+                                status == 'CANCELLED' ||
+                                status == 'REJECTED'
                             ? 'تفاصيل الطلب'
                             : 'تتبّع الطلب',
                       ),

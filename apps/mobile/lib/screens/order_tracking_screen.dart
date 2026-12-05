@@ -61,9 +61,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   String get _status => _order['status']?.toString() ?? 'PENDING';
 
   bool get _isTerminal =>
-      _status == 'DELIVERED' ||
-      _status == 'CANCELLED' ||
-      _status == 'REJECTED';
+      _status == 'DELIVERED' || _status == 'CANCELLED' || _status == 'REJECTED';
 
   String _statusLabel(String status) {
     const labels = {
@@ -235,7 +233,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                _order['rejection_or_cancel_reason']?.toString().trim().isNotEmpty == true
+                _order['rejection_or_cancel_reason']
+                            ?.toString()
+                            .trim()
+                            .isNotEmpty ==
+                        true
                     ? _order['rejection_or_cancel_reason'].toString()
                     : 'لا يوجد سبب إضافي مسجل.',
                 style: const TextStyle(color: Colors.white, fontSize: 11),
@@ -280,9 +282,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ...List.generate(_steps.length, (index) {
             final complete = index < active || _status == 'DELIVERED';
             final current = index == active && _status != 'DELIVERED';
-            final color = complete || current ? _green : const Color(0xFFD8D8D2);
+            final color =
+                complete || current ? _green : const Color(0xFFD8D8D2);
             return Padding(
-              padding: EdgeInsets.only(bottom: index == _steps.length - 1 ? 0 : 17),
+              padding:
+                  EdgeInsets.only(bottom: index == _steps.length - 1 ? 0 : 17),
               child: Row(
                 children: [
                   Container(
@@ -315,7 +319,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   ),
                   if (current)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFEEE8),
                         borderRadius: BorderRadius.circular(20),
@@ -330,7 +335,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     )
                   else if (complete)
-                    const Icon(Icons.check_circle_rounded, color: _green, size: 17),
+                    const Icon(Icons.check_circle_rounded,
+                        color: _green, size: 17),
                 ],
               ),
             );
@@ -404,7 +410,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('سجل التحديثات',
-              style: TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w900)),
+              style: TextStyle(
+                  color: _ink, fontSize: 14, fontWeight: FontWeight.w900)),
           const SizedBox(height: 13),
           if (history.isEmpty)
             const Text('سيظهر سجل المراحل هنا عند ورود التحديثات.',
@@ -413,7 +420,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             ...history.reversed.map((event) {
               final status = event['to_status']?.toString() ?? '';
               final note = event['note']?.toString().trim() ?? '';
-              final created = DateTime.tryParse(event['created_at']?.toString() ?? '');
+              final created =
+                  DateTime.tryParse(event['created_at']?.toString() ?? '');
               final time = created == null
                   ? ''
                   : created.toLocal().day.toString().padLeft(2, '0') +
@@ -451,12 +459,16 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                         fontWeight: FontWeight.w800)),
                               ),
                               if (time.isNotEmpty)
-                                Text(time, style: const TextStyle(color: _muted, fontSize: 9)),
+                                Text(time,
+                                    style: const TextStyle(
+                                        color: _muted, fontSize: 9)),
                             ],
                           ),
                           if (note.isNotEmpty) ...[
                             const SizedBox(height: 3),
-                            Text(note, style: const TextStyle(color: _muted, fontSize: 10, height: 1.5)),
+                            Text(note,
+                                style: const TextStyle(
+                                    color: _muted, fontSize: 10, height: 1.5)),
                           ],
                         ],
                       ),
@@ -480,7 +492,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'تتبّع الطلب',
-          style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900),
+          style:
+              TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900),
         ),
       ),
       body: RefreshIndicator(
@@ -510,7 +523,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.payments_outlined, color: _green, size: 20),
+                    const Icon(Icons.payments_outlined,
+                        color: _green, size: 20),
                     const SizedBox(width: 9),
                     const Expanded(
                       child: Text('إجمالي المبلغ المطلوب',
@@ -534,7 +548,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
                 child: Text(_error!,
                     style: const TextStyle(color: _orange, fontSize: 11)),
               ),
