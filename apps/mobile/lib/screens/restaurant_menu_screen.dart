@@ -540,278 +540,29 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     final options = (product['options'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
         .toList();
-    final selected = Set<String>.from(_selectedOptions[id] ?? <String>{});
-    final noteController = TextEditingController(text: _itemNotes[id] ?? '');
-    final basePrice = _moneyCents(product['price']);
-    final imageUrl = _productImageUrl(product);
 
-    final added = await showModalBottomSheet<bool>(
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, refreshSheet) {
-          final extras = options
-              .where((option) => selected.contains(option['id']?.toString()))
-              .fold<int>(
-                0,
-                (sum, option) => sum + _moneyCents(option['extra_price']),
-              );
-          final total = basePrice + extras;
-          return SafeArea(
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .9,
-              ),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAF8F5),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 11, bottom: 8),
-                    child: Center(
-                      child: Container(
-                        width: 42,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFD8D3CB),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (imageUrl != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox(
-                          height: 156,
-                          child: CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(
-                              color: const Color(0xFFEFE9E1),
-                              child: const Icon(Icons.restaurant_rounded,
-                                  color: Color(0xFF0E4D3B), size: 34),
-                            ),
-                            errorWidget: (_, __, ___) => Container(
-                              color: const Color(0xFFEFE9E1),
-                              child: const Icon(Icons.restaurant_rounded,
-                                  color: Color(0xFF0E4D3B), size: 34),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 15, 20, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product['name_ar']?.toString() ?? 'الصنف',
-                          style: const TextStyle(
-                            color: Color(0xFF1F1C18),
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        if ((product['description_ar']?.toString() ?? '')
-                            .trim()
-                            .isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            product['description_ar'].toString(),
-                            style: const TextStyle(
-                              color: Color(0xFF827A72),
-                              fontSize: 11,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                      children: [
-                        if (options.isNotEmpty) ...[
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'إضافات اختيارية',
-                                  style: TextStyle(
-                                    color: Color(0xFF1F1C18),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEAF2ED),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Text(
-                                  'اختياري',
-                                  style: TextStyle(
-                                    color: Color(0xFF0E4D3B),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 7),
-                          ...options.map((option) {
-                            final optionId = option['id']?.toString() ?? '';
-                            final checked = selected.contains(optionId);
-                            final price = _moneyCents(option['extra_price']);
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 7),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(13),
-                                border: Border.all(
-                                  color: checked
-                                      ? const Color(0xFF0E4D3B)
-                                      : const Color(0xFFEDE8E1),
-                                ),
-                              ),
-                              child: CheckboxListTile(
-                                value: checked,
-                                onChanged: (value) => refreshSheet(() {
-                                  if (value == true) {
-                                    selected.add(optionId);
-                                  } else {
-                                    selected.remove(optionId);
-                                  }
-                                }),
-                                activeColor: const Color(0xFFF25C2A),
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
-                                contentPadding:
-                                    const EdgeInsets.symmetric(horizontal: 11),
-                                title: Text(
-                                  option['option_name_ar']?.toString() ??
-                                      'إضافة',
-                                  style: const TextStyle(
-                                    color: Color(0xFF1F1C18),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '+' + _moneyLabel(price) + ' ل.س',
-                                  style: const TextStyle(
-                                    color: Color(0xFF827A72),
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ] else
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(13),
-                              border:
-                                  Border.all(color: const Color(0xFFEDE8E1)),
-                            ),
-                            child: const Text(
-                              'لا توجد إضافات لهذا الصنف حالياً.',
-                              style: TextStyle(
-                                  color: Color(0xFF827A72), fontSize: 11),
-                            ),
-                          ),
-                        const SizedBox(height: 9),
-                        const Text(
-                          'ملاحظات خاصة للمطبخ',
-                          style: TextStyle(
-                            color: Color(0xFF1F1C18),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        TextField(
-                          controller: noteController,
-                          maxLines: 2,
-                          decoration: InputDecoration(
-                            hintText: 'مثال: بدون بصل، زيادة خبز...',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(13),
-                              borderSide:
-                                  const BorderSide(color: Color(0xFFEDE8E1)),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(13),
-                              borderSide:
-                                  const BorderSide(color: Color(0xFFEDE8E1)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(
-                        top: BorderSide(color: Color(0xFFEDE8E1)),
-                      ),
-                    ),
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(sheetContext, true),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: const Color(0xFFF25C2A),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: Text(
-                        'أضف إلى السلة • ${_moneyLabel(total)} ل.س',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      builder: (_) => _ProductCustomizationSheet(
+        product: product,
+        options: options,
+        initialSelectedOptions: _selectedOptions[id] ?? <String>{},
+        initialNote: _itemNotes[id] ?? '',
+        basePriceCents: _moneyCents(product['price']),
+        moneyCents: _moneyCents,
+        moneyLabel: _moneyLabel,
       ),
     );
 
-    if (added == true && mounted) {
-      setState(() {
-        _selectedOptions[id] = selected;
-        _itemNotes[id] = noteController.text.trim();
-        _quantities[id] = (_quantities[id] ?? 0) + 1;
-      });
-    }
-    noteController.dispose();
+    if (result == null || !mounted) return;
+    setState(() {
+      _selectedOptions[id] =
+          Set<String>.from(result['selectedOptions'] as List<String>);
+      _itemNotes[id] = (result['note'] as String? ?? '').trim();
+      _quantities[id] = (_quantities[id] ?? 0) + 1;
+    });
   }
 
   Widget _newProductCard(Map<String, dynamic> product) {
@@ -1483,6 +1234,321 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 ]),
               ),
             ),
+    );
+  }
+}
+
+
+class _ProductCustomizationSheet extends StatefulWidget {
+  const _ProductCustomizationSheet({
+    required this.product,
+    required this.options,
+    required this.initialSelectedOptions,
+    required this.initialNote,
+    required this.basePriceCents,
+    required this.moneyCents,
+    required this.moneyLabel,
+  });
+
+  final Map<String, dynamic> product;
+  final List<Map<String, dynamic>> options;
+  final Set<String> initialSelectedOptions;
+  final String initialNote;
+  final int basePriceCents;
+  final int Function(dynamic) moneyCents;
+  final String Function(int) moneyLabel;
+
+  @override
+  State<_ProductCustomizationSheet> createState() =>
+      _ProductCustomizationSheetState();
+}
+
+class _ProductCustomizationSheetState
+    extends State<_ProductCustomizationSheet> {
+  late final TextEditingController _noteController;
+  late final Set<String> _selectedOptions;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController = TextEditingController(text: widget.initialNote);
+    _selectedOptions = Set<String>.from(widget.initialSelectedOptions);
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  int get _totalCents {
+    final extras = widget.options
+        .where((option) =>
+            _selectedOptions.contains(option['id']?.toString()))
+        .fold<int>(
+          0,
+          (sum, option) =>
+              sum + widget.moneyCents(option['extra_price']),
+        );
+    return widget.basePriceCents + extras;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final imageUrl = (product['images'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map((image) => image['image_url']?.toString().trim())
+        .whereType<String>()
+        .firstWhere((url) => url.isNotEmpty, orElse: () => '');
+
+    return SafeArea(
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .9,
+        ),
+        decoration: const BoxDecoration(
+          color: Color(0xFFFAF8F5),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 11, bottom: 8),
+              child: Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8D3CB),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+            if (imageUrl.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    height: 156,
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(
+                        color: const Color(0xFFEFE9E1),
+                        child: const Icon(Icons.restaurant_rounded,
+                            color: Color(0xFF0E4D3B), size: 34),
+                      ),
+                      errorWidget: (_, __, ___) => Container(
+                        color: const Color(0xFFEFE9E1),
+                        child: const Icon(Icons.restaurant_rounded,
+                            color: Color(0xFF0E4D3B), size: 34),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product['name_ar']?.toString() ?? 'الصنف',
+                    style: const TextStyle(
+                      color: Color(0xFF1F1C18),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  if ((product['description_ar']?.toString() ?? '')
+                      .trim()
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      product['description_ar'].toString(),
+                      style: const TextStyle(
+                        color: Color(0xFF827A72),
+                        fontSize: 11,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                children: [
+                  if (widget.options.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'إضافات اختيارية',
+                            style: TextStyle(
+                              color: Color(0xFF1F1C18),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF2ED),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'اختياري',
+                            style: TextStyle(
+                              color: Color(0xFF0E4D3B),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    ...widget.options.map((option) {
+                      final optionId = option['id']?.toString() ?? '';
+                      final checked = _selectedOptions.contains(optionId);
+                      final price =
+                          widget.moneyCents(option['extra_price']);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
+                            color: checked
+                                ? const Color(0xFF0E4D3B)
+                                : const Color(0xFFEDE8E1),
+                          ),
+                        ),
+                        child: CheckboxListTile(
+                          value: checked,
+                          onChanged: (value) {
+                            setState(() {
+                              if (value == true) {
+                                _selectedOptions.add(optionId);
+                              } else {
+                                _selectedOptions.remove(optionId);
+                              }
+                            });
+                          },
+                          activeColor: const Color(0xFFF25C2A),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 11),
+                          title: Text(
+                            option['option_name_ar']?.toString() ?? 'إضافة',
+                            style: const TextStyle(
+                              color: Color(0xFF1F1C18),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '+${widget.moneyLabel(price)} ل.س',
+                            style: const TextStyle(
+                              color: Color(0xFF827A72),
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ] else
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(13),
+                        border:
+                            Border.all(color: const Color(0xFFEDE8E1)),
+                      ),
+                      child: const Text(
+                        'لا توجد إضافات لهذا الصنف حالياً.',
+                        style: TextStyle(
+                            color: Color(0xFF827A72), fontSize: 11),
+                      ),
+                    ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'ملاحظات خاصة للمطبخ',
+                    style: TextStyle(
+                      color: Color(0xFF1F1C18),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: _noteController,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      hintText: 'مثال: بدون بصل، زيادة خبز...',
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFEDE8E1)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFEDE8E1)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  top: BorderSide(color: Color(0xFFEDE8E1)),
+                ),
+              ),
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(context).pop(<String, dynamic>{
+                    'selectedOptions': _selectedOptions.toList(),
+                    'note': _noteController.text.trim(),
+                  });
+                },
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  backgroundColor: const Color(0xFFF25C2A),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                child: Text(
+                  'أضف إلى السلة • ${widget.moneyLabel(_totalCents)} ل.س',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
