@@ -28,7 +28,7 @@ export class R2MediaService {
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
     const bucket = process.env.R2_BUCKET_NAME;
     const publicBaseUrl = process.env.R2_PUBLIC_BASE_URL?.replace(/\/+$/, '');
-    if (!accountId || ! accessKeyId || !secretAccessKey || !bucket || !publicBaseUrl) {
+    if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBaseUrl) {
       throw new ServiceUnavailableException(
         'خدمة الصور غير مهيأة على الخادم. أضف إعدادات Cloudflare R2 أولاً.',
       );
