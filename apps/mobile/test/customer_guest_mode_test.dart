@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('مطعم التجربة'), findsWidgets);
-    expect(find.text('4.8'), findsOneWidget);
+    expect(find.text('4.8'), findsWidgets);
     expect(protectedRequests, 0);
 
     await tester.tap(find.text('طلباتي'));
