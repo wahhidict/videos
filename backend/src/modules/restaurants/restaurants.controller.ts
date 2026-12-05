@@ -196,7 +196,22 @@ export class RestaurantsController {
       [restaurantId],
     );
     const products = await this.db.query(
-      'SELECT * FROM products WHERE restaurant_id = $1 AND is_deleted = FALSE ORDER BY created_at DESC',
+      `SELECT p.*,
+              COALESCE(product_images.items, '[]'::json) AS images
+         FROM products p
+         LEFT JOIN LATERAL (
+           SELECT json_agg(
+                    json_build_object(
+                      'id', pi.id,
+                      'image_url', pi.image_url,
+                      'sort_order', pi.sort_order
+                    ) ORDER BY pi.sort_order ASC
+                  ) AS items
+             FROM product_images pi
+            WHERE pi.product_id = p.id
+         ) product_images ON TRUE
+        WHERE p.restaurant_id = $1 AND p.is_deleted = FALSE
+        ORDER BY p.created_at DESC`,
       [restaurantId],
     );
     const options = await this.db.query(
