@@ -79,6 +79,8 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.drag(find.byType(ListView), const Offset(0, -520));
+    await tester.pumpAndSettle();
 
     expect(find.text('تتبّع الطلب'), findsOneWidget);
     expect(find.text('الكابتن في الطريق إليك'), findsOneWidget);
