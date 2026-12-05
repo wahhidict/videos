@@ -26,17 +26,23 @@ void main() {
     expect(find.text('تصفح كزائر'), findsOneWidget);
     expect(find.text('دمشق • سوريا'), findsOneWidget);
 
-    final passwordField = tester.widget<TextFormField>(
-      find.byKey(const Key('wasel_password_field')),
+    final passwordEditor = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('wasel_password_field')),
+        matching: find.byType(EditableText),
+      ),
     );
-    expect(passwordField.obscureText, isTrue);
+    expect(passwordEditor.obscureText, isTrue);
 
     await tester.tap(find.byKey(const Key('wasel_password_visibility')));
     await tester.pumpAndSettle();
 
-    final visiblePasswordField = tester.widget<TextFormField>(
-      find.byKey(const Key('wasel_password_field')),
+    final visiblePasswordEditor = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('wasel_password_field')),
+        matching: find.byType(EditableText),
+      ),
     );
-    expect(visiblePasswordField.obscureText, isFalse);
+    expect(visiblePasswordEditor.obscureText, isFalse);
   });
 }
