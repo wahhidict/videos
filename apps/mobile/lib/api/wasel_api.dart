@@ -515,12 +515,15 @@ class WaselApi {
     final signed = await _request(
       '/restaurants/$restaurantId/products/$productId/image-upload',
       method: 'POST',
-      body: {'contentType': switch (extension) {
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'application/octet-stream',
-      }, 'size': bytes.length},
+      body: {
+        'contentType': switch (extension) {
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => 'application/octet-stream',
+        },
+        'size': bytes.length
+      },
     ) as Map<String, dynamic>;
 
     final uploadUrl = signed['uploadUrl']?.toString();
@@ -569,9 +572,8 @@ class WaselApi {
       uploadPayload = null;
     }
     if (uploaded.statusCode < 200 || uploaded.statusCode >= 300) {
-      final cloudinaryError = uploadPayload is Map<String, dynamic>
-          ? uploadPayload['error']
-          : null;
+      final cloudinaryError =
+          uploadPayload is Map<String, dynamic> ? uploadPayload['error'] : null;
       final message = cloudinaryError is Map<String, dynamic>
           ? cloudinaryError['message']?.toString()
           : null;
