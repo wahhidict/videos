@@ -34,8 +34,8 @@
 ## Validation
 
 - Unit tests cover retry on 40001, retry on 40P01, no retry for 23505, and the maximum attempt limit.
-- CI must pass after this commit before considering the code change validated.
-- A PostgreSQL integration test is still required to prove concurrent duplicate requests return one order and the same response.
+- Quality gate [run 47451251781](https://github.com/wahhidict/videos/actions/runs/47451251781) passed: 21/21 domain tests, React and NestJS builds, all PostGIS migrations, database invariants, and customer/restaurant/driver/admin API E2E scenarios.
+- The isolated PostgreSQL API E2E test ran two concurrent requests with the same customer key and payload; both returned the same order ID, the stored idempotency row count remained one, and a changed payload was rejected with HTTP 409.
 - Migration 007 has not been executed against Neon or any production database.
 
 ## Rollout order
@@ -48,3 +48,9 @@
 6. Run two concurrent identical requests and confirm one order ID and one stored response.
 
 Do not deploy the new backend before migration 007 is present. Older clients that omit the header will receive a validation error, so coordinate the backend and mobile rollout.
+
+
+## CI run references
+
+- Backend, domain, migration and API E2E checks: [run 47451251781](https://github.com/wahhidict/videos/actions/runs/47451251781) — passed.
+- Flutter formatting, static analysis and test suite: [run 47451251794](https://github.com/wahhidict/videos/actions/runs/47451251794) — passed; APK build was still running when this note was prepared.
