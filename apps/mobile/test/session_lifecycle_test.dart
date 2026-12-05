@@ -133,7 +133,9 @@ void main() {
     expect(order['orderNumber'], 'W-1001');
   });
 
-  test('reuses the persisted idempotency key after a lost response and app restart', () async {
+  test(
+      'reuses the persisted idempotency key after a lost response and app restart',
+      () async {
     final store = MemorySessionStore();
     final observedKeys = <String>[];
     var loseFirstResponse = true;
@@ -207,7 +209,8 @@ void main() {
     expect(observedKeys[2], isNot(observedKeys[0]));
   });
 
-  test('does not send a protected order request when the session is missing', () async {
+  test('does not send a protected order request when the session is missing',
+      () async {
     var requestCount = 0;
     final client = MockClient((request) async {
       requestCount++;

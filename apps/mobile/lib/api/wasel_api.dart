@@ -469,7 +469,8 @@ class WaselApi {
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    final hex =
+        bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
@@ -485,7 +486,9 @@ class WaselApi {
   }) async {
     final currentSession = session;
     if (currentSession == null) {
-      throw const WaselApiException('انتهت جلسة الدخول. سجّل الدخول مجدداً قبل متابعة العملية.', statusCode: 401);
+      throw const WaselApiException(
+          'انتهت جلسة الدخول. سجّل الدخول مجدداً قبل متابعة العملية.',
+          statusCode: 401);
     }
 
     final body = {
@@ -499,7 +502,8 @@ class WaselApi {
       'items': items,
     };
     final storageKey = 'wasel.pending-order.${currentSession.userId}';
-    final payloadFingerprint = sha256.convert(utf8.encode(jsonEncode(body))).toString();
+    final payloadFingerprint =
+        sha256.convert(utf8.encode(jsonEncode(body))).toString();
     String? idempotencyKey;
     final pendingRaw = await _sessionStore.read(storageKey);
     if (pendingRaw != null) {
@@ -515,10 +519,12 @@ class WaselApi {
       }
     }
     idempotencyKey ??= _newIdempotencyUuidV4();
-    await _sessionStore.write(storageKey, jsonEncode({
-      'key': idempotencyKey,
-      'payload': payloadFingerprint,
-    }));
+    await _sessionStore.write(
+        storageKey,
+        jsonEncode({
+          'key': idempotencyKey,
+          'payload': payloadFingerprint,
+        }));
 
     final response = await _request(
       '/orders',
@@ -531,7 +537,8 @@ class WaselApi {
     if (latestPendingRaw != null) {
       try {
         final latestPending = jsonDecode(latestPendingRaw);
-        if (latestPending is Map<String, dynamic> && latestPending['key'] == idempotencyKey) {
+        if (latestPending is Map<String, dynamic> &&
+            latestPending['key'] == idempotencyKey) {
           await _sessionStore.delete(storageKey);
         }
       } catch (_) {
