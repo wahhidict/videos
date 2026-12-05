@@ -17,7 +17,7 @@ import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { RestaurantsController } from './modules/restaurants/restaurants.controller';
 import { MediaController } from './modules/media/media.controller';
-import { R2MediaService } from './modules/media/r2-media.service';
+import { CloudinaryMediaService } from './modules/media/cloudinary-media.service';
 
 @Module({
   controllers: [
@@ -37,7 +37,7 @@ import { R2MediaService } from './modules/media/r2-media.service';
     EnvDrivenMapsAdapter,
     EnvDrivenOtpAdapter,
     EnvDrivenPushAdapter,
-    R2MediaService,
+    CloudinaryMediaService,
     {
       provide: APP_GUARD,
       useClass: JwtRbacGuard,

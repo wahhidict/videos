@@ -501,50 +501,110 @@ class WaselApi {
       throw const WaselApiException('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
     }
     final extension = fileName.toLowerCase().split('.').last;
-    final contentType = switch (extension) {
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      _ => throw const WaselApiException(
-          'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.'),
-    };
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'webp':
+        break;
+      default:
+        throw const WaselApiException(
+            'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.');
+    }
+
     final signed = await _request(
       '/restaurants/$restaurantId/products/$productId/image-upload',
       method: 'POST',
-      body: {'contentType': contentType, 'size': bytes.length},
+      body: {'contentType': switch (extension) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'application/octet-stream',
+      }, 'size': bytes.length},
     ) as Map<String, dynamic>;
 
     final uploadUrl = signed['uploadUrl']?.toString();
-    final key = signed['key']?.toString();
-    if (uploadUrl == null || key == null) {
+    final apiKey = signed['apiKey']?.toString();
+    final timestamp = signed['timestamp']?.toString();
+    final publicId = signed['publicId']?.toString();
+    final assetFolder = signed['assetFolder']?.toString();
+    final signature = signed['signature']?.toString();
+    if (uploadUrl == null ||
+        apiKey == null ||
+        timestamp == null ||
+        publicId == null ||
+        assetFolder == null ||
+        signature == null) {
       throw const WaselApiException(
-          'لم يتمكن الخادم من تجهيز رابط رفع الصورة.');
+          'لم يتمكن الخادم من تجهيز بيانات رفع الصورة.');
     }
 
     late http.Response uploaded;
     try {
-      uploaded = await _httpClient
-          .put(
-            Uri.parse(uploadUrl),
-            headers: {'Content-Type': contentType},
-            body: bytes,
-          )
+      final uploadRequest = http.MultipartRequest('POST', Uri.parse(uploadUrl))
+        ..fields['api_key'] = apiKey
+        ..fields['timestamp'] = timestamp
+        ..fields['public_id'] = publicId
+        ..fields['asset_folder'] = assetFolder
+        ..fields['signature'] = signature
+        ..files.add(http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: fileName,
+        ));
+      final streamed = await _httpClient
+          .send(uploadRequest)
           .timeout(const Duration(seconds: 60));
+      uploaded = await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 20));
     } catch (_) {
       throw const WaselApiException(
-          'تعذر رفع الصورة إلى التخزين. تحقق من الإنترنت وحاول مجدداً.');
+          'تعذر رفع الصورة إلى Cloudinary. تحقق من الإنترنت وحاول مجدداً.');
+    }
+
+    dynamic uploadPayload;
+    try {
+      uploadPayload = jsonDecode(uploaded.body);
+    } catch (_) {
+      uploadPayload = null;
     }
     if (uploaded.statusCode < 200 || uploaded.statusCode >= 300) {
+      final cloudinaryError = uploadPayload is Map<String, dynamic>
+          ? uploadPayload['error']
+          : null;
+      final message = cloudinaryError is Map<String, dynamic>
+          ? cloudinaryError['message']?.toString()
+          : null;
       throw WaselApiException(
-        'فشل رفع الصورة إلى التخزين (${uploaded.statusCode}).',
+        message?.isNotEmpty == true
+            ? 'رفض Cloudinary الصورة: $message'
+            : 'فشل رفع الصورة إلى Cloudinary (${uploaded.statusCode}).',
         statusCode: uploaded.statusCode,
       );
+    }
+    if (uploadPayload is! Map<String, dynamic>) {
+      throw const WaselApiException(
+          'وصل رد غير صالح من Cloudinary بعد رفع الصورة.');
+    }
+
+    final responsePublicId = uploadPayload['public_id']?.toString();
+    final responseVersion = uploadPayload['version'];
+    final responseSignature = uploadPayload['signature']?.toString();
+    if (responsePublicId != publicId ||
+        responseVersion is! num ||
+        responseSignature == null) {
+      throw const WaselApiException(
+          'بيانات الصورة المرفوعة غير مكتملة أو لا تطابق طلب الرفع.');
     }
 
     return await _request(
       '/restaurants/$restaurantId/products/$productId/image-complete',
       method: 'POST',
-      body: {'key': key},
+      body: {
+        'publicId': publicId,
+        'version': responseVersion.toInt(),
+        'signature': responseSignature,
+      },
     ) as Map<String, dynamic>;
   }
 

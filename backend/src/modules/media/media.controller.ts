@@ -15,7 +15,7 @@ import {
   Permissions,
   Roles,
 } from '../../common/guards/jwt-rbac.guard';
-import { R2MediaService } from './r2-media.service';
+import { CloudinaryMediaService } from './cloudinary-media.service';
 
 class CreateProductImageUploadDto {
   @IsString()
@@ -30,15 +30,23 @@ class CreateProductImageUploadDto {
 
 class ConfirmProductImageUploadDto {
   @IsString()
-  @Matches(/^products\/[0-9a-f-]+\/[0-9a-f-]+\/[0-9a-f-]+\.(jpg|png|webp)$/i)
-  key!: string;
+  @Matches(/^wasel_[0-9a-f-]{36}_[0-9a-f-]{36}_[0-9a-f-]{36}$/i)
+  publicId!: string;
+
+  @IsInt()
+  @Min(1)
+  version!: number;
+
+  @IsString()
+  @Matches(/^[0-9a-f]{40}$/i)
+  signature!: string;
 }
 
 @Controller('restaurants')
 export class MediaController {
   constructor(
     private readonly db: DatabaseService,
-    private readonly media: R2MediaService,
+    private readonly media: CloudinaryMediaService,
   ) {}
 
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
@@ -81,7 +89,9 @@ export class MediaController {
     if (!product.rows[0]) throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
 
     const confirmed = await this.media.confirmProductUpload(
-      body.key,
+      body.publicId,
+      body.version,
+      body.signature,
       restaurantId,
       productId,
     );
