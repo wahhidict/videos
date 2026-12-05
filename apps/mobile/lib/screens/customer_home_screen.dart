@@ -323,25 +323,34 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               borderRadius: BorderRadius.circular(14),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: Color(0xFFF2A93B), size: 18),
+                  const Icon(
+                    Icons.location_on_rounded,
+                    color: Color(0xFFF2A93B),
+                    size: 18,
+                  ),
                   const SizedBox(width: 7),
-                  const Text('التوصيل إلى',
-                      style: TextStyle(color: Colors.white70, fontSize: 11)),
+                  const Text(
+                    'التوصيل إلى',
+                    style: TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
                   const SizedBox(width: 7),
-                  Text(
-                    _selectedCity,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Text(
+                      _selectedCity,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white70, size: 18),
-                  const Spacer(),
-                  const Text('غيّر المنطقة',
-                      style: TextStyle(color: Colors.white70, fontSize: 10)),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -438,21 +447,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               colors: [Color(0xE9000000), Color(0x16000000)]),
           )),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(30)),
                 child: const Text('من مطاعم دمشق', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
               ),
-              const SizedBox(height: 10),
-              const Text('نكهة المشاوي\nعلى مزاجك', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.15, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 11),
+              const SizedBox(height: 7),
+              const Text('نكهة المشاوي\nعلى مزاجك', style: TextStyle(color: Colors.white, fontSize: 22, height: 1.08, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
               InkWell(
                 onTap: _scrollToRestaurants,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
                   decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(12)),
                   child: const Text('استكشف المطاعم', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
                 ),

@@ -81,8 +81,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.text('تصفّح أفضل مطاعم دمشق واختر وجبتك المفضلة'),
-          findsOneWidget);
+      expect(find.text('واصل | WASEL'), findsOneWidget);
+      expect(find.text('التوصيل إلى'), findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Responsive layout must not overflow on a narrow phone');
     }
