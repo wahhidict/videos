@@ -491,6 +491,60 @@ class WaselApi {
         requiresAuth: false) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> uploadRestaurantProductImage({
+    required String restaurantId,
+    required String productId,
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
+      throw const WaselApiException('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
+    }
+    final extension = fileName.toLowerCase().split('.').last;
+    final contentType = switch (extension) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => throw const WaselApiException('صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.'),
+    };
+    final signed = await _request(
+      '/restaurants/$restaurantId/products/$productId/image-upload',
+      method: 'POST',
+      body: {'contentType': contentType, 'size': bytes.length},
+    ) as Map<String, dynamic>;
+
+    final uploadUrl = signed['uploadUrl']?.toString();
+    final key = signed['key']?.toString();
+    if (uploadUrl == null || key == null) {
+      throw const WaselApiException('لم يتمكن الخادم من تجهيز رابط رفع الصورة.');
+    }
+
+    late http.Response uploaded;
+    try {
+      uploaded = await _httpClient
+          .put(
+            Uri.parse(uploadUrl),
+            headers: {'Content-Type': contentType},
+            body: bytes,
+          )
+          .timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw const WaselApiException('تعذر رفع الصورة إلى التخزين. تحقق من الإنترنت وحاول مجدداً.');
+    }
+    if (uploaded.statusCode < 200 || uploaded.statusCode >= 300) {
+      throw WaselApiException(
+        'فشل رفع الصورة إلى التخزين (${uploaded.statusCode}).',
+        statusCode: uploaded.statusCode,
+      );
+    }
+
+    return await _request(
+      '/restaurants/$restaurantId/products/$productId/image-complete',
+      method: 'POST',
+      body: {'key': key},
+    ) as Map<String, dynamic>;
+  }
+
   String _newIdempotencyUuidV4() {
     final random = math.Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
