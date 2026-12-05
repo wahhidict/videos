@@ -152,7 +152,7 @@ void main() {
       return http.Response('not found', 404);
     });
 
-    const orderItems = [
+    const List<Map<String, dynamic>> orderItems = [
       {'productId': 'product-1', 'quantity': 1, 'selectedOptionIds': []},
     ];
     final firstApi = WaselApi(httpClient: client, sessionStore: store)
@@ -207,7 +207,7 @@ void main() {
     expect(observedKeys[2], isNot(observedKeys[0]));
   });
 
-  test('does not send a protected order request when the session is missing',
+  test('does not send a protected order request when the session is missing', () async {
     var requestCount = 0;
     final client = MockClient((request) async {
       requestCount++;
