@@ -17,8 +17,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('واصل | WASEL'), findsOneWidget);
+    expect(find.text('أهلاً بعودتك'), findsOneWidget);
+    expect(find.text('سجّل الدخول وتابع طلباتك بسهولة'), findsOneWidget);
+    expect(find.text('البريد الإلكتروني'), findsOneWidget);
+    expect(find.text('كلمة المرور'), findsOneWidget);
     expect(find.text('تسجيل الدخول'), findsOneWidget);
     expect(find.text('تصفح كزائر'), findsOneWidget);
     expect(find.text('دمشق • سوريا'), findsOneWidget);
+
+    final passwordField = tester.widget<TextFormField>(
+      find.byKey(const Key('wasel_password_field')),
+    );
+    expect(passwordField.obscureText, isTrue);
+
+    await tester.tap(find.byKey(const Key('wasel_password_visibility')));
+    await tester.pumpAndSettle();
+
+    final visiblePasswordField = tester.widget<TextFormField>(
+      find.byKey(const Key('wasel_password_field')),
+    );
+    expect(visiblePasswordField.obscureText, isFalse);
   });
 }
