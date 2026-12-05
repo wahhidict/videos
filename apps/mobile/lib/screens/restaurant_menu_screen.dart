@@ -1238,7 +1238,6 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   }
 }
 
-
 class _ProductCustomizationSheet extends StatefulWidget {
   const _ProductCustomizationSheet({
     required this.product,
@@ -1283,12 +1282,10 @@ class _ProductCustomizationSheetState
 
   int get _totalCents {
     final extras = widget.options
-        .where((option) =>
-            _selectedOptions.contains(option['id']?.toString()))
+        .where((option) => _selectedOptions.contains(option['id']?.toString()))
         .fold<int>(
           0,
-          (sum, option) =>
-              sum + widget.moneyCents(option['extra_price']),
+          (sum, option) => sum + widget.moneyCents(option['extra_price']),
         );
     return widget.basePriceCents + extras;
   }
@@ -1421,8 +1418,7 @@ class _ProductCustomizationSheetState
                     ...widget.options.map((option) {
                       final optionId = option['id']?.toString() ?? '';
                       final checked = _selectedOptions.contains(optionId);
-                      final price =
-                          widget.moneyCents(option['extra_price']);
+                      final price = widget.moneyCents(option['extra_price']);
                       return Container(
                         margin: const EdgeInsets.only(bottom: 7),
                         decoration: BoxDecoration(
@@ -1473,13 +1469,12 @@ class _ProductCustomizationSheetState
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(13),
-                        border:
-                            Border.all(color: const Color(0xFFEDE8E1)),
+                        border: Border.all(color: const Color(0xFFEDE8E1)),
                       ),
                       child: const Text(
                         'لا توجد إضافات لهذا الصنف حالياً.',
-                        style: TextStyle(
-                            color: Color(0xFF827A72), fontSize: 11),
+                        style:
+                            TextStyle(color: Color(0xFF827A72), fontSize: 11),
                       ),
                     ),
                   const SizedBox(height: 9),
@@ -1501,13 +1496,11 @@ class _ProductCustomizationSheetState
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(13),
-                        borderSide:
-                            const BorderSide(color: Color(0xFFEDE8E1)),
+                        borderSide: const BorderSide(color: Color(0xFFEDE8E1)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(13),
-                        borderSide:
-                            const BorderSide(color: Color(0xFFEDE8E1)),
+                        borderSide: const BorderSide(color: Color(0xFFEDE8E1)),
                       ),
                     ),
                   ),
