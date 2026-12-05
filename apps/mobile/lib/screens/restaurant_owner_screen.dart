@@ -346,7 +346,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             child: const Text('إزالة الصورة'),
                           ),
                         const Text(
-                          'معاينة مؤقتة — سيتم تفعيل حفظ الصورة ورفعها عند ربط Cloudinary',
+                          'ستُرفع الصورة إلى تخزين واصل الآمن على Cloudflare R2',
                           textAlign: TextAlign.center,
                           style:
                               TextStyle(color: Color(0xFF827A72), fontSize: 10),
@@ -404,13 +404,21 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     );
     if (ok == true && _restaurant != null) {
       try {
-        await widget.api.createRestaurantProduct(
+        final createdProduct = await widget.api.createRestaurantProduct(
           restaurantId: _restaurant!['id'].toString(),
           categoryId: categoryId,
           nameAr: name.text.trim(),
           descriptionAr: description.text.trim(),
           price: double.parse(price.text),
         );
+        if (selectedImage != null) {
+          await widget.api.uploadRestaurantProductImage(
+            restaurantId: _restaurant!['id'].toString(),
+            productId: createdProduct['id'].toString(),
+            fileName: selectedImage!.name,
+            bytes: await selectedImage!.readAsBytes(),
+          );
+        }
         await _load();
       } on WaselApiException catch (error) {
         if (mounted) setState(() => _error = error.message);
