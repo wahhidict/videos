@@ -23,6 +23,7 @@ class RestaurantMenuScreen extends StatefulWidget {
 class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   final Map<String, int> _quantities = {};
   final Map<String, Set<String>> _selectedOptions = {};
+  final Map<String, String> _itemNotes = {};
   final _address = TextEditingController();
   final _phone = TextEditingController();
   final _lat = TextEditingController();
@@ -217,7 +218,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
         )),
         Positioned(bottom: -27, right: 22, child: Container(
           width: 66, height: 66, padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: const Color(0xFFFFF9F3), shape: BoxShape.circle,
+          decoration: BoxDecoration(color: const Color(0xFFFAF8F5), shape: BoxShape.circle,
             border: Border.all(color: Colors.white, width: 2),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(.13), blurRadius: 15, offset: const Offset(0, 5))]),
           child: ClipOval(child: logo != null && logo.isNotEmpty
@@ -250,7 +251,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
         color: const Color(0xFFFFE9DF),
         alignment: Alignment.center,
         child: const Icon(Icons.restaurant_rounded,
-            color: Color(0xFFF1592A), size: 60),
+            color: Color(0xFFF25C2A), size: 60),
       );
 
   Widget _menuSearch() => Padding(
@@ -261,7 +262,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
           decoration: InputDecoration(
             hintText: 'ابحث عن أكلة أو صنف...',
             prefixIcon:
-                const Icon(Icons.search_rounded, color: Color(0xFF145C4C)),
+                const Icon(Icons.search_rounded, color: Color(0xFF0E4D3B)),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -285,39 +286,49 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 
   Widget _categoryBar() {
     final items = <Map<String, dynamic>>[
-      {'id': 'الكل', 'name_ar': 'الكل'},
+      {'id': 'الكل', 'name_ar': 'الأكثر مبيعاً'},
       ..._categories,
     ];
-    return SizedBox(
-        height: 43,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, index) {
-            final item = items[index];
-            final id = item['id']?.toString() ?? 'الكل';
-            final selected = _selectedCategory == id;
-            return ChoiceChip(
-              label: Text(item['name_ar']?.toString() ?? 'قسم'),
-              selected: selected,
-              onSelected: (_) => setState(() => _selectedCategory = id),
-              selectedColor: const Color(0xFFFFE6DC),
-              backgroundColor: Colors.white,
-              side: BorderSide(
-                  color: selected
-                      ? const Color(0xFFF1592A)
-                      : const Color(0xFFEEE5DC)),
-              labelStyle: TextStyle(
-                  color: selected
-                      ? const Color(0xFFF1592A)
-                      : const Color(0xFF827A72),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800),
-            );
-          },
-        ));
+    return Container(
+      height: 54,
+      decoration: const BoxDecoration(
+        color: Color(0xFFFAF8F5),
+        border: Border(bottom: BorderSide(color: Color(0xFFEDE8E1))),
+      ),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 23),
+        itemBuilder: (_, index) {
+          final item = items[index];
+          final id = item['id']?.toString() ?? 'الكل';
+          final selected = _selectedCategory == id;
+          return InkWell(
+            onTap: () => setState(() => _selectedCategory = id),
+            child: Container(
+              padding: const EdgeInsets.only(top: 15, bottom: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: selected ? const Color(0xFF0E4D3B) : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+              ),
+              child: Text(
+                item['name_ar']?.toString() ?? 'قسم',
+                style: TextStyle(
+                  color: selected ? const Color(0xFF0E4D3B) : const Color(0xFF827A72),
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _setQuantity(String id, int quantity) {
@@ -325,6 +336,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       if (quantity <= 0) {
         _quantities.remove(id);
         _selectedOptions.remove(id);
+        _itemNotes.remove(id);
       } else {
         _quantities[id] = quantity;
       }
@@ -336,7 +348,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         decoration: BoxDecoration(
-            color: const Color(0xFFFFF9F3),
+            color: const Color(0xFFFAF8F5),
             borderRadius: BorderRadius.circular(13),
             border: Border.all(color: const Color(0xFFEEE5DC))),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -350,7 +362,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     onChanged?.call();
                   },
             icon: const Icon(Icons.remove_rounded,
-                size: 17, color: Color(0xFF145C4C)),
+                size: 17, color: Color(0xFF0E4D3B)),
           ),
           SizedBox(
               width: 22,
@@ -368,21 +380,22 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     onChanged?.call();
                   },
             icon: const Icon(Icons.add_rounded,
-                size: 17, color: Color(0xFFF1592A)),
+                size: 17, color: Color(0xFFF25C2A)),
           ),
         ]),
       );
 
-  Widget _productImage(Map<String, dynamic> product) {
+  String? _productImageUrl(Map<String, dynamic> product) {
     final images = product['images'] as List? ?? const [];
-    String? imageUrl;
     for (final image in images.whereType<Map<String, dynamic>>()) {
-      final candidate = image['image_url']?.toString();
-      if (candidate != null && candidate.trim().isNotEmpty) {
-        imageUrl = candidate.trim();
-        break;
-      }
+      final candidate = image['image_url']?.toString().trim();
+      if (candidate != null && candidate.isNotEmpty) return candidate;
     }
+    return null;
+  }
+
+  Widget _productImage(Map<String, dynamic> product) {
+    final imageUrl = _productImageUrl(product);
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
@@ -393,20 +406,333 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 color: const Color(0xFFFFF0E9),
                 alignment: Alignment.center,
                 child: const Icon(Icons.lunch_dining_rounded,
-                    color: Color(0xFFF1592A), size: 34),
+                    color: Color(0xFFF25C2A), size: 34),
               )
-            : Image.network(
-                imageUrl,
+            : CachedNetworkImage(
+                imageUrl: imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
+                placeholder: (_, __) => Container(
+                  color: const Color(0xFFFFF0E9),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.restaurant_rounded,
+                      color: Color(0xFFF25C2A), size: 30),
+                ),
+                errorWidget: (_, __, ___) => Container(
                   color: const Color(0xFFFFF0E9),
                   alignment: Alignment.center,
                   child: const Icon(Icons.lunch_dining_rounded,
-                      color: Color(0xFFF1592A), size: 34),
+                      color: Color(0xFFF25C2A), size: 34),
                 ),
               ),
       ),
     );
+  }
+
+  Widget _cartImage(Map<String, dynamic> product) {
+    final imageUrl = _productImageUrl(product);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 58,
+        height: 58,
+        child: imageUrl == null
+            ? Container(
+                color: const Color(0xFFFFF0E9),
+                alignment: Alignment.center,
+                child: const Icon(Icons.lunch_dining_rounded,
+                    color: Color(0xFFF25C2A), size: 24),
+              )
+            : CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => Container(
+                  color: const Color(0xFFFFF0E9),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.lunch_dining_rounded,
+                      color: Color(0xFFF25C2A), size: 24),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Future<void> _showProductCustomization(
+      Map<String, dynamic> product) async {
+    final id = product['id'].toString();
+    final options = (product['options'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final selected = Set<String>.from(_selectedOptions[id] ?? <String>{});
+    final noteController = TextEditingController(text: _itemNotes[id] ?? '');
+    final basePrice = _moneyCents(product['price']);
+    final imageUrl = _productImageUrl(product);
+
+    final added = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, refreshSheet) {
+          final extras = options
+              .where((option) => selected.contains(option['id']?.toString()))
+              .fold<int>(
+                0,
+                (sum, option) => sum + _moneyCents(option['extra_price']),
+              );
+          final total = basePrice + extras;
+          return SafeArea(
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .9,
+              ),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFAF8F5),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 11, bottom: 8),
+                    child: Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD8D3CB),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (imageUrl != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          height: 156,
+                          child: CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              color: const Color(0xFFEFE9E1),
+                              child: const Icon(Icons.restaurant_rounded,
+                                  color: Color(0xFF0E4D3B), size: 34),
+                            ),
+                            errorWidget: (_, __, ___) => Container(
+                              color: const Color(0xFFEFE9E1),
+                              child: const Icon(Icons.restaurant_rounded,
+                                  color: Color(0xFF0E4D3B), size: 34),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 15, 20, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product['name_ar']?.toString() ?? 'الصنف',
+                          style: const TextStyle(
+                            color: Color(0xFF1F1C18),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        if ((product['description_ar']?.toString() ?? '')
+                            .trim()
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            product['description_ar'].toString(),
+                            style: const TextStyle(
+                              color: Color(0xFF827A72),
+                              fontSize: 11,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      children: [
+                        if (options.isNotEmpty) ...[
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'إضافات اختيارية',
+                                  style: TextStyle(
+                                    color: Color(0xFF1F1C18),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEAF2ED),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Text(
+                                  'اختياري',
+                                  style: TextStyle(
+                                    color: Color(0xFF0E4D3B),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                          ...options.map((option) {
+                            final optionId = option['id']?.toString() ?? '';
+                            final checked = selected.contains(optionId);
+                            final price = _moneyCents(option['extra_price']);
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 7),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(
+                                  color: checked
+                                      ? const Color(0xFF0E4D3B)
+                                      : const Color(0xFFEDE8E1),
+                                ),
+                              ),
+                              child: CheckboxListTile(
+                                value: checked,
+                                onChanged: (value) => refreshSheet(() {
+                                  if (value == true) {
+                                    selected.add(optionId);
+                                  } else {
+                                    selected.remove(optionId);
+                                  }
+                                }),
+                                activeColor: const Color(0xFFF25C2A),
+                                controlAffinity: ListTileControlAffinity.leading,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(horizontal: 11),
+                                title: Text(
+                                  option['option_name_ar']?.toString() ??
+                                      'إضافة',
+                                  style: const TextStyle(
+                                    color: Color(0xFF1F1C18),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '+' + _moneyLabel(price) + ' ل.س',
+                                  style: const TextStyle(
+                                    color: Color(0xFF827A72),
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ] else
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                  color: const Color(0xFFEDE8E1)),
+                            ),
+                            child: const Text(
+                              'لا توجد إضافات لهذا الصنف حالياً.',
+                              style: TextStyle(
+                                  color: Color(0xFF827A72), fontSize: 11),
+                            ),
+                          ),
+                        const SizedBox(height: 9),
+                        const Text(
+                          'ملاحظات خاصة للمطبخ',
+                          style: TextStyle(
+                            color: Color(0xFF1F1C18),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        TextField(
+                          controller: noteController,
+                          maxLines: 2,
+                          decoration: InputDecoration(
+                            hintText: 'مثال: بدون بصل، زيادة خبز...',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(13),
+                              borderSide: const BorderSide(
+                                  color: Color(0xFFEDE8E1)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(13),
+                              borderSide: const BorderSide(
+                                  color: Color(0xFFEDE8E1)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: Color(0xFFEDE8E1)),
+                      ),
+                    ),
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(sheetContext, true),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        backgroundColor: const Color(0xFFF25C2A),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: Text(
+                        'أضف إلى السلة • ${_moneyLabel(total)} ل.س',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    if (added == true && mounted) {
+      setState(() {
+        _selectedOptions[id] = selected;
+        _itemNotes[id] = noteController.text.trim();
+        _quantities[id] = (_quantities[id] ?? 0) + 1;
+      });
+    }
+    noteController.dispose();
   }
 
   Widget _newProductCard(Map<String, dynamic> product) {
@@ -460,7 +786,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 const SizedBox(height: 7),
                 Text(_moneyLabel(priceCents + selectedExtrasCents) + ' ل.س',
                     style: const TextStyle(
-                        color: Color(0xFF145C4C),
+                        color: Color(0xFF0E4D3B),
                         fontSize: 13,
                         fontWeight: FontWeight.w900)),
                 if (selectedExtrasCents > 0)
@@ -475,56 +801,36 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     borderRadius: BorderRadius.circular(20)),
                 child: const Text('غير متوفر',
                     style: TextStyle(
-                        color: Color(0xFFF1592A),
+                        color: Color(0xFFF25C2A),
                         fontSize: 9,
                         fontWeight: FontWeight.w800))),
         ]),
         if (options.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const Text('إضافات اختيارية',
-              style: TextStyle(
-                  color: Color(0xFF1F1C18),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          Wrap(
-              spacing: 6,
-              runSpacing: 5,
-              children: options.map((option) {
-                final optionId = option['id'].toString();
-                final isSelected = selected.contains(optionId);
-                final extraCents = _moneyCents(option['extra_price']);
-                return FilterChip(
-                  selected: isSelected,
-                  onSelected: !available
-                      ? null
-                      : (value) => setState(() {
-                            final current = Set<String>.from(
-                                _selectedOptions[id] ?? <String>{});
-                            if (value) {
-                              current.add(optionId);
-                            } else {
-                              current.remove(optionId);
-                            }
-                            _selectedOptions[id] = current;
-                          }),
-                  label: Text(
-                      (option['option_name_ar']?.toString() ?? 'إضافة') +
-                          ' +' +
-                          _moneyLabel(extraCents)),
-                  selectedColor: const Color(0xFFE7F1EB),
-                  backgroundColor: const Color(0xFFFFF9F3),
-                  side: BorderSide(
-                      color: isSelected
-                          ? const Color(0xFF145C4C)
-                          : const Color(0xFFEEE5DC)),
-                  labelStyle: TextStyle(
-                      color: isSelected
-                          ? const Color(0xFF145C4C)
-                          : const Color(0xFF827A72),
-                      fontSize: 10),
-                );
-              }).toList()),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.tune_rounded,
+                  color: Color(0xFF0E4D3B), size: 15),
+              const SizedBox(width: 6),
+              Text(
+                '${options.length} إضافات متاحة للتخصيص',
+                style: const TextStyle(
+                  color: Color(0xFF0E4D3B),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              if (selected.isNotEmpty)
+                Text(
+                  'تم اختيار ${selected.length}',
+                  style: const TextStyle(
+                    color: Color(0xFF827A72),
+                    fontSize: 9,
+                  ),
+                ),
+            ],
+          ),
         ],
         const SizedBox(height: 12),
         Row(children: [
@@ -537,12 +843,11 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       const TextStyle(color: Color(0xFF827A72), fontSize: 10))),
           if (quantity == 0)
             FilledButton.icon(
-              onPressed:
-                  !available ? null : () => setState(() => _quantities[id] = 1),
+              onPressed: !available ? null : () => _showProductCustomization(product),
               icon: const Icon(Icons.add, size: 17),
-              label: const Text('أضف'),
+              label: const Text('تخصيص وإضافة'),
               style: FilledButton.styleFrom(
-                  minimumSize: const Size(88, 38),
+                  minimumSize: const Size(120, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 12)),
             )
           else
@@ -557,9 +862,12 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFFFF9F3),
+      backgroundColor: const Color(0xFFFAF8F5),
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .92,
+      ),
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, refreshSheet) {
           final selected = _products
@@ -615,28 +923,54 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                                   0,
                                   (sum, option) =>
                                       sum + _moneyCents(option['extra_price']));
-                      return Row(children: [
-                        Expanded(
+                      return Row(
+                        children: [
+                          _cartImage(product),
+                          const SizedBox(width: 11),
+                          Expanded(
                             child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(product['name_ar']?.toString() ?? 'صنف',
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  product['name_ar']?.toString() ?? 'صنف',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      color: Color(0xFF1F1C18),
-                                      fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 4),
-                              Text(
-                                  _moneyLabel((baseCents + extrasCents) *
-                                          quantity) +
-                                      ' ل.س',
+                                    color: Color(0xFF1F1C18),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _moneyLabel((baseCents + extrasCents) * quantity) + ' ل.س',
                                   style: const TextStyle(
-                                      color: Color(0xFF145C4C),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800)),
-                            ])),
-                        _stepper(id, quantity, true,
-                            onChanged: () => refreshSheet(() {})),
-                      ]);
+                                    color: Color(0xFF0E4D3B),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if ((_itemNotes[id] ?? '').isNotEmpty)
+                                  Text(
+                                    _itemNotes[id]!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF827A72),
+                                      fontSize: 9,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          _stepper(
+                            id,
+                            quantity,
+                            true,
+                            onChanged: () => refreshSheet(() {}),
+                          ),
+                        ],
+                      );
                     },
                   )),
                   const SizedBox(height: 14),
@@ -684,19 +1018,25 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   }
 
   Widget _cartSummary() {
-    return Column(
-      children: [
-        _summaryRow('قيمة الطعام', _moneyLabel(_foodTotalCents)),
-        const SizedBox(height: 7),
-        _summaryRow(
-          _restaurantPaysDelivery
-              ? 'أجرة التوصيل (على المطعم)'
-              : 'أجرة التوصيل',
-          _restaurantPaysDelivery ? 'مجاني لك' : _moneyLabel(_deliveryFeeCents),
-        ),
-        const Divider(height: 18, color: Color(0xFFEEE5DC)),
-        _summaryRow('الإجمالي المتوقع', _totalDue, strong: true),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFFEDE8E1)),
+      ),
+      child: Column(
+        children: [
+          _summaryRow('قيمة الطعام', _moneyLabel(_foodTotalCents)),
+          const SizedBox(height: 9),
+          _summaryRow(
+            _restaurantPaysDelivery ? 'أجرة التوصيل (على المطعم)' : 'أجرة التوصيل',
+            _restaurantPaysDelivery ? 'مجاني لك' : _moneyLabel(_deliveryFeeCents),
+          ),
+          const Divider(height: 21, color: Color(0xFFEDE8E1)),
+          _summaryRow('الإجمالي المتوقع', _totalDue, strong: true),
+        ],
+      ),
     );
   }
 
@@ -743,7 +1083,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('عنوان التسليم'),
+          backgroundColor: const Color(0xFFFAF8F5),
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: const Text('إتمام الطلب'),
           content: SizedBox(
             width: 420,
             child: Form(
@@ -754,8 +1097,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                   children: [
                     TextFormField(
                       controller: _address,
-                      decoration:
-                          const InputDecoration(labelText: 'العنوان بالتفصيل'),
+                      decoration: const InputDecoration(
+                        labelText: 'عنوان التسليم بالتفصيل',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
                               ? 'العنوان مطلوب'
@@ -765,7 +1110,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                          labelText: 'رقم الهاتف للتواصل'),
+                        labelText: 'رقم الهاتف للتواصل',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
                               ? 'رقم الهاتف مطلوب'
@@ -873,7 +1220,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                 'quantity': entry.value,
                 'selectedOptionIds':
                     (_selectedOptions[entry.key] ?? <String>{}).toList(),
-                'itemNotes': '',
+                'itemNotes': _itemNotes[entry.key] ?? '',
               })
           .toList();
       final order = await widget.api.createOrder(
@@ -908,9 +1255,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   Widget build(BuildContext context) {
     final rows = _visibleProducts;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF9F3),
+      backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF9F3),
+        backgroundColor: const Color(0xFFFAF8F5),
         title: const Text('قائمة الطعام',
             style: TextStyle(
                 color: Color(0xFF1F1C18),
@@ -926,9 +1273,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFF1592A)))
+              child: CircularProgressIndicator(color: Color(0xFFF25C2A)))
           : RefreshIndicator(
-              color: const Color(0xFFF1592A),
+              color: const Color(0xFFF25C2A),
               onRefresh: _loadMenu,
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -964,7 +1311,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                               borderRadius: BorderRadius.circular(12)),
                           child: Text(_error!,
                               style: const TextStyle(
-                                  color: Color(0xFFF1592A), fontSize: 11))),
+                                  color: Color(0xFFF25C2A), fontSize: 11))),
                     )),
                   if (rows.isEmpty)
                     SliverToBoxAdapter(
@@ -972,7 +1319,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       padding: const EdgeInsets.all(28),
                       child: Column(children: [
                         const Icon(Icons.menu_book_rounded,
-                            color: Color(0xFFF1592A), size: 42),
+                            color: Color(0xFFF25C2A), size: 42),
                         const SizedBox(height: 12),
                         Text(
                             _products.isEmpty

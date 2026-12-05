@@ -15,8 +15,8 @@ void main() {
 class WaselApp extends StatefulWidget {
   const WaselApp({super.key});
 
-  static const terracotta = Color(0xFFF1592A);
-  static const pine = Color(0xFF145C4C);
+  static const terracotta = Color(0xFFF25C2A);
+  static const pine = Color(0xFF0E4D3B);
 
   @override
   State<WaselApp> createState() => _WaselAppState();
@@ -171,9 +171,9 @@ class _WaselAppState extends State<WaselApp> {
           seedColor: WaselApp.terracotta,
           primary: WaselApp.terracotta,
           secondary: WaselApp.pine,
-          surface: const Color(0xFFFFF9F3),
+          surface: const Color(0xFFFAF8F5),
         ),
-        scaffoldBackgroundColor: const Color(0xFFFFF9F3),
+        scaffoldBackgroundColor: const Color(0xFFFAF8F5),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,

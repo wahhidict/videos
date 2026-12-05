@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../api/wasel_api.dart';
@@ -663,25 +662,18 @@ class _AuthScreenState extends State<AuthScreen> {
 
         return Directionality(
           textDirection: TextDirection.rtl,
-          child: Theme(
-            data: Theme.of(context).copyWith(
-              textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(
-                Theme.of(context).textTheme,
-              ),
-            ),
-            child: Scaffold(
-              backgroundColor: _cream,
-              body: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildHero(heroHeight),
-                      _buildAuthSheet(),
-                    ],
-                  ),
+          child: Scaffold(
+            backgroundColor: _cream,
+            body: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHero(heroHeight),
+                    _buildAuthSheet(),
+                  ],
                 ),
               ),
             ),

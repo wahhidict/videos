@@ -332,6 +332,33 @@ class WaselApi {
     return session!;
   }
 
+  Future<Set<String>> loadFavoriteRestaurantIds() async {
+    const key = 'wasel.favorite-restaurants';
+    try {
+      final stored = await _sessionStore.read(key);
+      if (stored == null || stored.isEmpty) return <String>{};
+      final decoded = jsonDecode(stored);
+      if (decoded is! List) return <String>{};
+      return decoded
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<void> saveFavoriteRestaurantIds(Set<String> restaurantIds) async {
+    const key = 'wasel.favorite-restaurants';
+    final normalized = restaurantIds
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList()
+      ..sort();
+    await _sessionStore.write(key, jsonEncode(normalized));
+  }
+
   Future<List<Map<String, dynamic>>> listRestaurants() async {
     final data =
         await _request('/restaurants', requiresAuth: false) as List<dynamic>;
