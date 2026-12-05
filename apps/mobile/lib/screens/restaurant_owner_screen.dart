@@ -412,12 +412,19 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
           price: double.parse(price.text),
         );
         if (selectedImage != null) {
-          await widget.api.uploadRestaurantProductImage(
-            restaurantId: _restaurant!['id'].toString(),
-            productId: createdProduct['id'].toString(),
-            fileName: selectedImage!.name,
-            bytes: await selectedImage!.readAsBytes(),
-          );
+          try {
+            await widget.api.uploadRestaurantProductImage(
+              restaurantId: _restaurant!['id'].toString(),
+              productId: createdProduct['id'].toString(),
+              fileName: selectedImage!.name,
+              bytes: await selectedImage!.readAsBytes(),
+            );
+          } on WaselApiException catch (error) {
+            if (mounted) {
+              setState(() => _error =
+                  'تم حفظ الصنف، لكن تعذر رفع صورته: ${error.message}');
+            }
+          }
         }
         await _load();
       } on WaselApiException catch (error) {
