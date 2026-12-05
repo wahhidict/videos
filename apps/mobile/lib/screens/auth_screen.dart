@@ -571,8 +571,6 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildAuthSheet() {
-    final colors = Theme.of(context).colorScheme;
-
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 520.w),
