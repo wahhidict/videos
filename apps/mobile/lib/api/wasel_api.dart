@@ -505,7 +505,8 @@ class WaselApi {
       'jpg' || 'jpeg' => 'image/jpeg',
       'png' => 'image/png',
       'webp' => 'image/webp',
-      _ => throw const WaselApiException('صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.'),
+      _ => throw const WaselApiException(
+          'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.'),
     };
     final signed = await _request(
       '/restaurants/$restaurantId/products/$productId/image-upload',
@@ -516,7 +517,8 @@ class WaselApi {
     final uploadUrl = signed['uploadUrl']?.toString();
     final key = signed['key']?.toString();
     if (uploadUrl == null || key == null) {
-      throw const WaselApiException('لم يتمكن الخادم من تجهيز رابط رفع الصورة.');
+      throw const WaselApiException(
+          'لم يتمكن الخادم من تجهيز رابط رفع الصورة.');
     }
 
     late http.Response uploaded;
@@ -529,7 +531,8 @@ class WaselApi {
           )
           .timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw const WaselApiException('تعذر رفع الصورة إلى التخزين. تحقق من الإنترنت وحاول مجدداً.');
+      throw const WaselApiException(
+          'تعذر رفع الصورة إلى التخزين. تحقق من الإنترنت وحاول مجدداً.');
     }
     if (uploaded.statusCode < 200 || uploaded.statusCode >= 300) {
       throw WaselApiException(
