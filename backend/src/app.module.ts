@@ -16,6 +16,8 @@ import {
 import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { RestaurantsController } from './modules/restaurants/restaurants.controller';
+import { MediaController } from './modules/media/media.controller';
+import { R2MediaService } from './modules/media/r2-media.service';
 
 @Module({
   controllers: [
@@ -23,6 +25,7 @@ import { RestaurantsController } from './modules/restaurants/restaurants.control
     AuthController,
     OrdersController,
     RestaurantsController,
+    MediaController,
     DriverController,
     AdminController,
   ],
@@ -34,6 +37,7 @@ import { RestaurantsController } from './modules/restaurants/restaurants.control
     EnvDrivenMapsAdapter,
     EnvDrivenOtpAdapter,
     EnvDrivenPushAdapter,
+    R2MediaService,
     {
       provide: APP_GUARD,
       useClass: JwtRbacGuard,
