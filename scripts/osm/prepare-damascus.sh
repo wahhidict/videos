@@ -179,7 +179,10 @@ for candidate in \
   damascus-place-candidates.geojson \
   damascus-road-candidates.geojson \
   damascus-address-candidates.geojson \
-  damascus-amenity-candidates.geojson \\\n  damascus-building-candidates.geojson \\\n  damascus-landuse-candidates.geojson \\\n  damascus-water-candidates.geojson; do
+  damascus-amenity-candidates.geojson \
+  damascus-building-candidates.geojson \
+  damascus-landuse-candidates.geojson \
+  damascus-water-candidates.geojson; do
   test -s "$candidate"
 done
 sha256sum \
@@ -188,7 +191,10 @@ sha256sum \
   damascus-place-candidates.geojson \
   damascus-road-candidates.geojson \
   damascus-address-candidates.geojson \
-  damascus-amenity-candidates.geojson \\\n  damascus-building-candidates.geojson \\\n  damascus-landuse-candidates.geojson \\\n  damascus-water-candidates.geojson > candidate-files.sha256
+  damascus-amenity-candidates.geojson \
+  damascus-building-candidates.geojson \
+  damascus-landuse-candidates.geojson \
+  damascus-water-candidates.geojson > candidate-files.sha256
 {
   printf 'source=%s\n' "$SOURCE_DESCRIPTION"
   printf 'staging_bbox=36.15,33.42,36.42,33.62\n'
