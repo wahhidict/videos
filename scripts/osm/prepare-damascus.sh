@@ -146,12 +146,12 @@ sha256sum \
   damascus-address-candidates.geojson \
   damascus-amenity-candidates.geojson > candidate-files.sha256
 {
-  printf 'source=%s\\n' "$SOURCE_DESCRIPTION"
-  printf 'staging_bbox=36.15,33.42,36.42,33.62\\n'
-  printf 'generated_at_utc=%s\\n' "$(date -u +%FT%TZ)"
+  printf 'source=%s\n' "$SOURCE_DESCRIPTION"
+  printf 'staging_bbox=36.15,33.42,36.42,33.62\n'
+  printf 'generated_at_utc=%s\n' "$(date -u +%FT%TZ)"
   wc -c damascus-*-candidates.geojson damascus-admin-boundary-review.geojson
 } > candidate-manifest.txt
 test -s candidate-files.sha256
 test -s candidate-manifest.txt
-printf "boundary_filter=administrative relation polygons only\\n" >> candidate-manifest.txt
-printf 'Prepared staging data in %s\\n' "$OUT_DIR"
+printf "boundary_filter=administrative relation polygons only\n" >> candidate-manifest.txt
+printf 'Prepared staging data in %s\n' "$OUT_DIR"
