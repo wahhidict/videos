@@ -134,8 +134,8 @@ class _WaselMapLibreLocationPickerState
     super.dispose();
   }
 
-  void _onCameraMove(CameraPosition camera) {
-    _center = camera.center;
+  void _onCameraMove(MapEventCameraMove event) {
+    _center = event.camera.center;
     _scheduleAddressLookup(_center);
   }
 
