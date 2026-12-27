@@ -121,6 +121,15 @@ export class DriverController {
     if (!profile.rows[0]?.is_online) {
       throw new ForbiddenException('فعّل حالة الاتصال قبل إرسال موقعك.');
     }
+    const activeOrder = await this.db.query<{ active: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM orders
+          WHERE driver_id = $1
+            AND status IN ('DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'PICKED_UP', 'ON_THE_WAY')
+       ) AS active`,
+      [req.user.userId],
+    );
+    if (!activeOrder.rows[0]?.active) return { accepted: false, tracking: false };
     const result = await this.db.query(
       `INSERT INTO driver_locations (driver_id, location, recorded_at)
        SELECT $1, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, NOW()
