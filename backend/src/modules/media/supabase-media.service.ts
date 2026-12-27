@@ -35,10 +35,8 @@ export class SupabaseMediaService {
   }
 
   private headers(secret: string) {
-    return {
-      apikey: secret,
-      Authorization: `Bearer ${secret}`,
-    };
+    // Modern sb_secret_* keys are API keys, not JWTs: send only via apikey.
+    return { apikey: secret };
   }
 
   private objectUrl(url: string, bucket: string, path: string) {
