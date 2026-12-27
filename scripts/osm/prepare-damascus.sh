@@ -7,14 +7,14 @@ OUT_DIR="${1:-data/osm/damascus}"
 mkdir -p "$OUT_DIR"
 cd "$OUT_DIR"
 
-SOURCE_URL="\${OSM_SOURCE_URL:-https://download.geofabrik.de/asia/syria-latest.osm.pbf}"
-SOURCE_FILE="\${OSM_SOURCE_FILE:-syria-latest.osm.pbf}"
+SOURCE_URL="${OSM_SOURCE_URL:-https://download.geofabrik.de/asia/syria-latest.osm.pbf}"
+SOURCE_FILE="${OSM_SOURCE_FILE:-syria-latest.osm.pbf}"
 SOURCE_DESCRIPTION="$SOURCE_URL"
 
 # Prefer the immutable staging snapshot already archived by the first
 # successful preparation run. This avoids depending on a fresh external
 # download when rebuilding candidate layers.
-if [[ -n "\${OSM_STAGING_PBF:-}" ]]; then
+if [[ -n "${OSM_STAGING_PBF:-}" ]]; then
   test -s "$OSM_STAGING_PBF"
   cp "$OSM_STAGING_PBF" damascus-staging.osm.pbf
   SOURCE_DESCRIPTION="Geofabrik Syria staging artifact from workflow run 52046088503"
@@ -146,7 +146,7 @@ sha256sum \
   damascus-address-candidates.geojson \
   damascus-amenity-candidates.geojson > candidate-files.sha256
 {
-  printf 'source=%s\\n' "$SOURCE_URL"
+  printf 'source=%s\\n' "$SOURCE_DESCRIPTION"
   printf 'staging_bbox=36.15,33.42,36.42,33.62\\n'
   printf 'generated_at_utc=%s\\n' "$(date -u +%FT%TZ)"
   wc -c damascus-*-candidates.geojson damascus-admin-boundary-review.geojson
