@@ -86,3 +86,17 @@ The staging extract is not yet a production dataset. Once the approved polygon i
 - Keep one immutable source snapshot per import release, with source date, checksum, extraction polygon version and import report.
 - Use OSM replication diffs only after a tested, repeatable update process exists. Until then, refresh by preparing a new snapshot and validating it in staging.
 - Never truncate live map tables before a new snapshot has passed validation. Use staging tables and a controlled swap/transaction.
+
+
+## Automated candidate-extraction workflow
+
+A repeatable staging script is committed at `scripts/osm/prepare-damascus.sh`. It:
+- downloads one public Geofabrik Syria PBF snapshot if no local copy exists;
+- records SHA-256 and source metadata;
+- clips a temporary Damascus envelope (not a final coverage boundary);
+- extracts administrative-boundary relations and place candidates with complete referenced members;
+- exports reviewable GeoJSON files.
+
+The manual GitHub Actions workflow is `.github/workflows/prepare-damascus-osm.yml`. It is also configured to run when the extraction script/workflow changes on `wasel-supabase-unification`, and uploads a short-lived review artifact. The workflow has been added to the branch; no successful run/artifact has yet been confirmed.
+
+Candidate boundary GeoJSON is for inspection only. It must not be used to activate delivery coverage without review and an explicitly approved polygon.
