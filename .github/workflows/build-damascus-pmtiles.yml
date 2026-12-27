@@ -27,7 +27,7 @@ jobs:
         with:
           name: wasel-damascus-osm-candidates
           repository: ${{ github.repository }}
-          run-id: 52047251639
+          run-id: 52047785775
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: data/osm/damascus
 
