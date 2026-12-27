@@ -62,6 +62,9 @@ jobs:
             data/osm/damascus/damascus-road-candidates.geojson
             data/osm/damascus/damascus-address-candidates.geojson
             data/osm/damascus/damascus-amenity-candidates.geojson
+            data/osm/damascus/damascus-building-candidates.geojson
+            data/osm/damascus/damascus-landuse-candidates.geojson
+            data/osm/damascus/damascus-water-candidates.geojson
             data/osm/damascus/candidate-files.sha256
             data/osm/damascus/candidate-manifest.txt
             data/osm/damascus/damascus-staging.osm.pbf
