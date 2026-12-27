@@ -21,7 +21,8 @@
 - Root/build context: جذر المستودع.
 - Build: `npm ci && npm run build:api` (إذا كان lockfile متاحاً ومتوافقاً؛ وإلا استخدم مدير الحزم والـlockfile المعتمدين بالمستودع).
 - Start: `npm run start --workspace wasel-backend`.
-- Health check: `/api/v1/health`.
+- Liveness health check (process only): `/api/v1/health/live`.
+- Readiness health check (requires Neon/PostgreSQL): `/api/v1/health`.
 - Port: القيمة المحددة في `PORT`، والافتراضي `3000`.
 
 إعداد الواجهة:
@@ -55,6 +56,7 @@
    ```
 4. تحقق من الصحة:
    ```bash
+   curl http://localhost:3000/api/v1/health/live
    curl http://localhost:3000/api/v1/health
    ```
 
