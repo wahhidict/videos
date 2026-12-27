@@ -15,7 +15,7 @@ import {
   Permissions,
   Roles,
 } from '../../common/guards/jwt-rbac.guard';
-import { CloudinaryMediaService } from './cloudinary-media.service';
+import { SupabaseMediaService } from './supabase-media.service';
 
 class CreateProductImageUploadDto {
   @IsString()
@@ -30,23 +30,24 @@ class CreateProductImageUploadDto {
 
 class ConfirmProductImageUploadDto {
   @IsString()
-  @Matches(/^wasel_[0-9a-f-]{36}_[0-9a-f-]{36}_[0-9a-f-]{36}$/i)
-  publicId!: string;
+  @Matches(/^products\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/i)
+  storagePath!: string;
+
+  @IsString()
+  @IsIn(['image/jpeg', 'image/png', 'image/webp'])
+  contentType!: string;
 
   @IsInt()
   @Min(1)
-  version!: number;
-
-  @IsString()
-  @Matches(/^[0-9a-f]{40}$/i)
-  signature!: string;
+  @Max(8 * 1024 * 1024)
+  size!: number;
 }
 
 @Controller('restaurants')
 export class MediaController {
   constructor(
     private readonly db: DatabaseService,
-    private readonly media: CloudinaryMediaService,
+    private readonly media: SupabaseMediaService,
   ) {}
 
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
@@ -89,11 +90,11 @@ export class MediaController {
     if (!product.rows[0]) throw new NotFoundException('الصنف غير موجود ضمن هذا المطعم.');
 
     const confirmed = await this.media.confirmProductUpload(
-      body.publicId,
-      body.version,
-      body.signature,
+      body.storagePath,
       restaurantId,
       productId,
+      body.contentType,
+      body.size,
     );
     const inserted = await this.db.query(
       `INSERT INTO product_images (product_id, image_url, sort_order)
