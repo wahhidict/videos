@@ -2,6 +2,12 @@ name: WASEL Prepare Damascus OSM Candidates
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-damascus.sh"
+      - ".github/workflows/prepare-damascus-osm.yml"
 
 permissions:
   contents: read
