@@ -32,3 +32,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/wasel-logo.webp
+    - assets/maps/wasel-damascus-style.json
