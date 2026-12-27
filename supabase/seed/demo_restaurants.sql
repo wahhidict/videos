@@ -85,7 +85,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.products p WHERE p.restaurant_id=r.id AND
 
 INSERT INTO public.promotions
   (id,restaurant_id,title_ar,details_ar,discount_label,starts_at,ends_at,status,created_by_user_id,created_at)
-SELECT gen_random_uuid(),r.id,'عرض افتتاح تجريبي','عرض تجريبي لاختبار ظهور العروض داخل التطبيق.','10%',now()-interval '1 day',now()+interval '90 days','ACTIVE',u.id,now()
+SELECT gen_random_uuid(),r.id,'عرض افتتاح تجريبي','عرض تجريبي لاختبار ظهور العروض داخل التطبيق.','10%',now()-interval '1 day',now()+interval '90 days','APPROVED',u.id,now()
 FROM public.users u JOIN public.restaurants r ON r.owner_user_id=u.id
 WHERE u.email LIKE 'restaurant%@wasel-demo.test'
   AND NOT EXISTS (SELECT 1 FROM public.promotions p WHERE p.restaurant_id=r.id AND p.title_ar='عرض افتتاح تجريبي');
