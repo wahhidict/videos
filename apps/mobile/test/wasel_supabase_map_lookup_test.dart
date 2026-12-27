@@ -29,8 +29,8 @@ void main() {
               'name_ar': 'المزة',
               'name_en': 'Mezzeh',
               'address_parts': {'city': 'دمشق'},
-              'lat': 33.5101,
-              'lng': 36.2452,
+              'latitude': 33.5101,
+              'longitude': 36.2452,
             }
           ]),
           200,
@@ -50,6 +50,8 @@ void main() {
 
       expect(rows, hasLength(1));
       expect(rows.single['name_ar'], 'المزة');
+      expect(rows.single['lat'], 33.5101);
+      expect(rows.single['lng'], 36.2452);
     });
 
     test('reverse lookup returns null when no OSM feature is nearby', () async {
