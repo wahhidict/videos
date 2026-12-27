@@ -1,6 +1,19 @@
 # WASEL Maps — OpenStreetMap + MapLibre + Supabase
 
-Status: architecture selected; database foundation applied. The mobile UI has **not** yet been migrated to MapLibre, and the OSM road/place datasets have not yet been imported.
+Status: **basemap built and uploaded; restaurant location picker now uses MapLibre**. The map/place and road-routing datasets remain separate import gates, and order-tracking still uses its legacy map widget.
+
+## Latest verified milestone — 2026-12-27
+
+- GitHub Actions build/publish run `52164953454` completed successfully on commit `6e5fae6e29518cf66302e761dea4f0dfa3fe15c3`. Duplicate runs `52164959635` and `52164959651` also completed successfully.
+- The workflow downloaded the verified Damascus candidate artifact, built Tippecanoe and PMTiles, verified the archive, uploaded the build artifact, published the map assets to Supabase Storage, and completed its HTTP byte-range read check.
+- A direct read-only query of `storage.objects` confirmed 15 objects in `wasel-map-assets`: the PMTiles archive (7,539,421 bytes), light/dark style JSON, licence and 11 Noto Sans Regular glyph ranges.
+- `apps/mobile/lib/widgets/wasel_maplibre_location_picker.dart` now creates its read-only lookup client from the project's URL and client-safe publishable key. It never uses the Supabase secret/service-role key.
+- `apps/mobile/lib/screens/restaurant_owner_screen.dart` now opens `WaselMapLibreLocationPicker` for restaurant location selection. The MapLibre map style references the published remote PMTiles archive and self-hosted Arabic glyphs.
+- The old picker file remains as a rollback/reference path. `order_tracking_screen.dart` still uses the legacy raster `flutter_map` renderer and has **not** yet migrated.
+- `public.map_places` and `public.map_road_edges` are still empty. Consequently the basemap can render, but named address search/reverse lookup has no imported records yet, and no real road route/ETA can be returned.
+- Android build, tests and on-device visual review for this new screen must pass before the legacy picker is removed. CI after the screen-wiring commit is pending until its workflow run completes.
+
+
 
 ## Product decision
 
