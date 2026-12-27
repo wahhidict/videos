@@ -26,7 +26,7 @@ def main() -> int:
         properties = feature.get("properties") or {}
         geometry = feature.get("geometry") or {}
         osm_id = str(properties.get("@id", ""))
-        is_relation = osm_id.startswith("relation/") or osm_id.startswith("r")
+        is_relation = properties.get("type") == "relation"
         is_polygon = geometry.get("type") in {"Polygon", "MultiPolygon"}
         if properties.get("boundary") == "administrative" and is_relation and is_polygon:
             selected.append(feature)
