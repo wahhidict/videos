@@ -43,12 +43,53 @@ osmium tags-filter \
   -o damascus-place-candidates.osm.pbf \
   damascus-staging.osm.pbf \
   n/place=city,town,suburb,quarter,neighbourhood \
+  w/place=city,town,suburb,quarter,neighbourhood \
   r/place=city,town,suburb,quarter,neighbourhood
 
 osmium export \
   --overwrite \
   -o damascus-place-candidates.geojson \
   damascus-place-candidates.osm.pbf
+
+# Keep the routable road source separate from the human-place index.
+# The final graph builder must still apply access/oneway/turn restrictions.
+osmium tags-filter \
+  --overwrite \
+  -o damascus-road-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,service
+
+osmium export \
+  --overwrite \
+  -o damascus-road-candidates.geojson \
+  damascus-road-candidates.osm.pbf
+
+# Address and amenity features support address search and useful map POIs.
+osmium tags-filter \
+  --overwrite \
+  -o damascus-address-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  n/addr:housenumber \
+  w/addr:housenumber \
+  r/addr:housenumber
+
+osmium export \
+  --overwrite \
+  -o damascus-address-candidates.geojson \
+  damascus-address-candidates.osm.pbf
+
+osmium tags-filter \
+  --overwrite \
+  -o damascus-amenity-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  n/amenity \
+  w/amenity \
+  r/amenity
+
+osmium export \
+  --overwrite \
+  -o damascus-amenity-candidates.geojson \
+  damascus-amenity-candidates.osm.pbf
 
 osmium fileinfo -e damascus-staging.osm.pbf > staging-fileinfo.txt
 printf 'Prepared staging data in %s\n' "$OUT_DIR"
