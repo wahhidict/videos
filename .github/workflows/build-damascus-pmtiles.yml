@@ -1,0 +1,72 @@
+name: WASEL Build Damascus PMTiles
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-vector-layers.py"
+      - "scripts/osm/build-damascus-pmtiles.sh"
+      - ".github/workflows/build-damascus-pmtiles.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download verified OSM candidate artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          repository: ${{ github.repository }}
+          run-id: 52047251639
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/osm/damascus
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsqlite3-dev zlib1g-dev
+          python3 -m pip install --break-system-packages shapely==2.1.2
+
+      - name: Build Tippecanoe
+        run: |
+          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j2
+          sudo make -C /tmp/tippecanoe install
+          tippecanoe --version
+
+      - name: Install PMTiles CLI
+        run: |
+          go install github.com/protomaps/go-pmtiles@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          "$(go env GOPATH)/bin/pmtiles" --help
+
+      - name: Normalize and clip OSM features to Damascus Governorate
+        run: |
+          python3 scripts/osm/prepare-vector-layers.py data/osm/damascus
+
+      - name: Build and verify PMTiles archive
+        run: |
+          bash scripts/osm/build-damascus-pmtiles.sh data/osm/damascus
+
+      - name: Upload PMTiles build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-damascus-pmtiles
+          path: |
+            data/osm/damascus/wasel-damascus.pmtiles
+            data/osm/damascus/wasel-damascus.mbtiles
+            data/osm/damascus/tile-build-manifest.json
+            data/osm/damascus/pmtiles-metadata.json
+            data/osm/damascus/tile-archive.sha256
+            data/osm/damascus/tile-archive-manifest.txt
+          if-no-files-found: error
+          retention-days: 7
