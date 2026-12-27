@@ -119,3 +119,14 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - `wasel_map_route` remains SECURITY DEFINER but EXECUTE is revoked from PUBLIC, anon and authenticated; only `service_role` can call it. Its function definition is now committed as migration source `202612270023_damascus_pgrouting_rpc.sql`.
 - Migration source `202612270024_public_map_places_read.sql` records the public read policy and invoker-function hardening.
 - Current live advisor result: the two WASEL place lookup RPCs no longer appear as public SECURITY DEFINER findings. Remaining SECURITY DEFINER warnings are three PostGIS `st_estimatedextent` overloads managed by the platform and the verified-email/one-time-token account-claim RPC.
+
+
+## Basemap build and storage preparation
+
+- Successful expanded OSM artifact: workflow run `52047785775`, artifact `17951326633`.
+- Candidate sources now include roads, buildings, landuse/leisure/natural, water, amenities, addresses, places and administrative boundaries.
+- `scripts/osm/prepare-vector-layers.py` clips and normalizes source layers to OSM relation 7328462 (Damascus Governorate). This is only a basemap clipping envelope, not the WASEL service-zone polygon.
+- `scripts/osm/build-damascus-pmtiles.sh` builds a zoom 8–16 vector archive; `.github/workflows/build-damascus-pmtiles.yml` builds and verifies the archive and uploads a short-lived GitHub artifact.
+- Supabase Storage bucket `wasel-map-assets` has been created as public-read static map storage. It allows PMTiles, JSON and protobuf assets up to 100 MiB per object. No PMTiles or glyph assets are uploaded yet.
+- Style template: `apps/mobile/assets/maps/wasel-damascus-style.json`. It includes road hierarchy, buildings, green areas, water, amenities, administrative boundaries and Arabic-first labels. Arabic glyph PBFs still need to be generated and uploaded to the configured glyph path before labels can render.
+- Flutter still uses the old `flutter_map`/Photon/public-raster flow. MapLibre dependency and widget migration are intentionally gated on a successful PMTiles build, glyph assets, Flutter/Dart compatibility and device CI.
