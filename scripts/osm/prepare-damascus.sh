@@ -126,4 +126,6 @@ sha256sum \
   printf 'generated_at_utc=%s\\n' "$(date -u +%FT%TZ)"
   wc -c damascus-*-candidates.geojson damascus-admin-boundary-review.geojson
 } > candidate-manifest.txt
+test -s candidate-files.sha256
+test -s candidate-manifest.txt
 printf 'Prepared staging data in %s\\n' "$OUT_DIR"
