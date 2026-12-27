@@ -99,7 +99,7 @@ class _WaselMapLibreLocationPickerState
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
-  final MapController _mapController = MapController();
+  MapController? _mapController;
   Timer? _reverseTimer;
   Geographic _center = _damascus;
   bool _mapReady = false;
@@ -136,10 +136,15 @@ class _WaselMapLibreLocationPickerState
 
   void _onCameraMove(CameraPosition camera) {
     _center = camera.center;
+    _scheduleAddressLookup(_center);
+  }
+
+  void _scheduleAddressLookup(Geographic point) {
+    _center = point;
     _reverseTimer?.cancel();
     final generation = ++_lookupGeneration;
     _reverseTimer = Timer(const Duration(milliseconds: 650), () {
-      _resolveAddress(_center, generation);
+      _resolveAddress(point, generation);
     });
   }
 
@@ -241,7 +246,7 @@ class _WaselMapLibreLocationPickerState
         _center = point;
         _address = _labelFor(selected);
       });
-      await _mapController.animateCamera(
+      await _mapController?.animateCamera(
         CameraUpdate.position(center: point, zoom: 16),
       );
     } catch (_) {
@@ -277,15 +282,10 @@ class _WaselMapLibreLocationPickerState
         lat: position.latitude,
       );
       setState(() => _center = point);
-      await _mapController.animateCamera(
+      await _mapController?.animateCamera(
         CameraUpdate.position(center: point, zoom: 16),
       );
-      _onCameraMove(_mapController.camera ?? CameraPosition(
-        center: point,
-        zoom: 16,
-        bearing: 0,
-        pitch: 0,
-      ));
+      _scheduleAddressLookup(point);
     } catch (error) {
       if (mounted) setState(() => _message = error.toString().replaceFirst('Bad state: ', ''));
     } finally {
@@ -325,17 +325,11 @@ class _WaselMapLibreLocationPickerState
                           : const Color(0xFFF4F6F8),
                     ),
                     onMapCreated: (controller) {
-                      _mapController.camera;
+                      _mapController = controller;
                       if (mounted) setState(() => _mapReady = true);
                     },
                     onCameraMove: _onCameraMove,
-                    children: const [
-                      Positioned(
-                        bottom: 8,
-                        left: 8,
-                        child: SourceAttribution(keepExpanded: true),
-                      ),
-                    ],
+                    children: const [SourceAttribution(keepExpanded: true)],
                   ),
                   const IgnorePointer(
                     child: Icon(
