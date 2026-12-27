@@ -17,7 +17,7 @@ import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { RestaurantsController } from './modules/restaurants/restaurants.controller';
 import { MediaController } from './modules/media/media.controller';
-import { CloudinaryMediaService } from './modules/media/cloudinary-media.service';
+import { SupabaseMediaService } from './modules/media/supabase-media.service';
 
 @Module({
   controllers: [
@@ -37,7 +37,7 @@ import { CloudinaryMediaService } from './modules/media/cloudinary-media.service
     EnvDrivenMapsAdapter,
     EnvDrivenOtpAdapter,
     EnvDrivenPushAdapter,
-    CloudinaryMediaService,
+    SupabaseMediaService,
     {
       provide: APP_GUARD,
       useClass: JwtRbacGuard,
