@@ -334,7 +334,7 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
                 child: Icon(Icons.location_pin,
                     size: 48, color: Color(0xFFC9431F))),
             Positioned(
-                top: 12,
+                bottom: 64,
                 right: 12,
                 child: FilledButton.tonalIcon(
                   onPressed: _locating ? null : _useCurrentLocation,
