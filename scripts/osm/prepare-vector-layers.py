@@ -106,6 +106,38 @@ def normalize(feature: dict[str, Any], layer: str, clipped: Any) -> dict[str, An
             "cuisine": props.get("cuisine"),
             "phone": props.get("phone"),
         }
+    elif layer == "buildings":
+        if props.get("building") is None or clipped.geom_type not in {"Polygon", "MultiPolygon"}:
+            return None
+        attrs = {
+            **common,
+            "building": props.get("building"),
+            "building_levels": props.get("building:levels"),
+            "building_material": props.get("building:material"),
+            "roof_shape": props.get("roof:shape"),
+        }
+    elif layer == "landuse":
+        if not any(props.get(key) is not None for key in ("landuse", "leisure", "natural")):
+            return None
+        if clipped.geom_type not in {"Polygon", "MultiPolygon"}:
+            return None
+        attrs = {
+            **common,
+            "landuse": props.get("landuse"),
+            "leisure": props.get("leisure"),
+            "natural": props.get("natural"),
+        }
+    elif layer == "water":
+        if props.get("natural") != "water" and props.get("waterway") is None:
+            return None
+        if clipped.geom_type not in {"Polygon", "MultiPolygon", "LineString", "MultiLineString"}:
+            return None
+        attrs = {
+            **common,
+            "natural": props.get("natural"),
+            "waterway": props.get("waterway"),
+            "water": props.get("water"),
+        }
     elif layer == "boundaries":
         if props.get("boundary") != "administrative":
             return None
@@ -152,6 +184,9 @@ def main() -> None:
         "places": "damascus-place-candidates.geojson",
         "addresses": "damascus-address-candidates.geojson",
         "amenities": "damascus-amenity-candidates.geojson",
+        "buildings": "damascus-building-candidates.geojson",
+        "landuse": "damascus-landuse-candidates.geojson",
+        "water": "damascus-water-candidates.geojson",
         "boundaries": "damascus-admin-boundary-review.geojson",
     }
     manifest: dict[str, Any] = {
