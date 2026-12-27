@@ -32,6 +32,7 @@ osmium tags-filter \
   r/boundary=administrative
 
 osmium export \
+  --add-unique-id=type_id \
   --overwrite \
   -o damascus-admin-boundary-candidates.geojson \
   damascus-admin-boundaries.osm.pbf
@@ -47,6 +48,7 @@ osmium tags-filter \
   r/place=city,town,suburb,quarter,neighbourhood
 
 osmium export \
+  --add-unique-id=type_id \
   --overwrite \
   -o damascus-place-candidates.geojson \
   damascus-place-candidates.osm.pbf
@@ -60,6 +62,7 @@ osmium tags-filter \
   w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,service
 
 osmium export \
+  --add-unique-id=type_id \
   --overwrite \
   -o damascus-road-candidates.geojson \
   damascus-road-candidates.osm.pbf
@@ -74,6 +77,7 @@ osmium tags-filter \
   r/addr:housenumber
 
 osmium export \
+  --add-unique-id=type_id \
   --overwrite \
   -o damascus-address-candidates.geojson \
   damascus-address-candidates.osm.pbf
@@ -87,9 +91,37 @@ osmium tags-filter \
   r/amenity
 
 osmium export \
+  --add-unique-id=type_id \
   --overwrite \
   -o damascus-amenity-candidates.geojson \
   damascus-amenity-candidates.osm.pbf
 
 osmium fileinfo -e damascus-staging.osm.pbf > staging-fileinfo.txt
-printf 'Prepared staging data in %s\n' "$OUT_DIR"
+
+# Produce a relation-only boundary review layer with stable OSM identities.
+python3 "$OLDPWD/../../scripts/osm/filter-boundaries.py" damascus-admin-boundary-candidates.geojson damascus-admin-boundary-review.geojson
+
+# Fail closed if any expected candidate output is missing or empty.
+for candidate in \
+  damascus-admin-boundary-candidates.geojson \
+  damascus-admin-boundary-review.geojson \
+  damascus-place-candidates.geojson \
+  damascus-road-candidates.geojson \
+  damascus-address-candidates.geojson \
+  damascus-amenity-candidates.geojson; do
+  test -s "$candidate"
+done
+sha256sum \
+  damascus-admin-boundary-candidates.geojson \
+  damascus-admin-boundary-review.geojson \
+  damascus-place-candidates.geojson \
+  damascus-road-candidates.geojson \
+  damascus-address-candidates.geojson \
+  damascus-amenity-candidates.geojson > candidate-files.sha256
+{
+  printf 'source=%s\\n' "$SOURCE_URL"
+  printf 'staging_bbox=36.15,33.42,36.42,33.62\\n'
+  printf 'generated_at_utc=%s\\n' "$(date -u +%FT%TZ)"
+  wc -c damascus-*-candidates.geojson damascus-admin-boundary-review.geojson
+} > candidate-manifest.txt
+printf 'Prepared staging data in %s\\n' "$OUT_DIR"
