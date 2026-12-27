@@ -61,7 +61,7 @@ Third-party libraries such as Flutter, Leaflet, and map rendering packages are c
 - There are currently no deployed Supabase Edge Functions.
 - Demo restaurants and test profiles exist in Supabase only; the current app still targets the old API and will not display them yet.
 - Existing Supabase Storage buckets are private. The current media flow still passes through NestJS, so direct client integration is not complete.
-- The Auth user-created trigger must be reviewed before use: pre-provisioned privileged profile linking by unverified email is not acceptable. Do not enable privileged account claiming based only on an email match.
+- The Auth user-created trigger no longer links privileged profiles by email alone. Pre-provisioned claims require a verified email and one-time hashed invitation token. The invitation-issuing Edge Function and client claim UX are still pending.
 
 ## Required execution sequence
 
