@@ -35,6 +35,9 @@ jobs:
           path: |
             data/osm/damascus/damascus-admin-boundary-candidates.geojson
             data/osm/damascus/damascus-place-candidates.geojson
+            data/osm/damascus/damascus-road-candidates.geojson
+            data/osm/damascus/damascus-address-candidates.geojson
+            data/osm/damascus/damascus-amenity-candidates.geojson
             data/osm/damascus/damascus-staging.osm.pbf
             data/osm/damascus/syria-latest.osm.pbf.sha256
             data/osm/damascus/source-fileinfo.txt
