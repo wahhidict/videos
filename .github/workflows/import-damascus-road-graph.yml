@@ -8,7 +8,7 @@ on:
     paths:
       - "scripts/osm/prepare-damascus-road-graph.py"
       - ".github/workflows/import-damascus-road-graph.yml"
-      - "supabase/migrations/*road_graph_import_rpc.sql"
+      - "supabase/migrations/**"
 
 permissions:
   actions: read
