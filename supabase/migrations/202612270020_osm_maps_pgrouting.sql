@@ -43,11 +43,7 @@ create table if not exists public.map_places (
   name_ar text,
   name_en text,
   address_parts jsonb not null default '{}'::jsonb,
-  search_text text generated always as (
-    lower(concat_ws(' ', name, name_ar, name_en,
-      address_parts->>'city', address_parts->>'district',
-      address_parts->>'street'))
-  ) stored,
+  search_text text not null default '',
   geom geometry(Geometry, 4326) not null,
   imported_at timestamptz not null default now(),
   unique (osm_type, osm_id)
