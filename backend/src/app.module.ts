@@ -17,6 +17,7 @@ import { OrdersController } from './modules/orders/orders.controller';
 import { OrdersService } from './modules/orders/orders.service';
 import { RestaurantsController } from './modules/restaurants/restaurants.controller';
 import { MediaController } from './modules/media/media.controller';
+import { MapsController } from './modules/integrations/maps.controller';
 import { SupabaseMediaService } from './modules/media/supabase-media.service';
 
 @Module({
@@ -26,6 +27,7 @@ import { SupabaseMediaService } from './modules/media/supabase-media.service';
     OrdersController,
     RestaurantsController,
     MediaController,
+    MapsController,
     DriverController,
     AdminController,
   ],
