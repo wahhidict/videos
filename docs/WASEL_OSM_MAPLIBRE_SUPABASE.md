@@ -130,3 +130,12 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - Supabase Storage bucket `wasel-map-assets` has been created as public-read static map storage. It allows PMTiles, JSON and protobuf assets up to 100 MiB per object. No PMTiles or glyph assets are uploaded yet.
 - Style template: `apps/mobile/assets/maps/wasel-damascus-style.json`. It includes road hierarchy, buildings, green areas, water, amenities, administrative boundaries and Arabic-first labels. Arabic glyph PBFs still need to be generated and uploaded to the configured glyph path before labels can render.
 - Flutter still uses the old `flutter_map`/Photon/public-raster flow. MapLibre dependency and widget migration are intentionally gated on a successful PMTiles build, glyph assets, Flutter/Dart compatibility and device CI.
+
+
+## Arabic glyph assets and MapLibre runtime
+
+- The light and dark MapLibre styles use the exact font stack Noto Sans Regular, with glyph URL served from the Supabase map-assets bucket.
+- The PMTiles workflow fetches 11 required Latin/Arabic Unicode ranges from a pinned MapLibre demotiles commit, records SHA-256 hashes, and includes the glyph PBFs in its build artifact.
+- If GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY are configured, the workflow uploads PMTiles, both styles and glyph files to wasel-map-assets, then verifies an HTTP Range read. If secrets are absent, it skips upload safely and preserves the artifact.
+- MapLibre Flutter 0.5.0 dependency resolution, Dart analysis and tests passed; the Android debug APK build also succeeded. Android minimum SDK is now set to API 24 as required by MapLibre.
+- The map widget is still not wired to the new style; current Flutter location picker remains on the legacy map until storage assets are uploaded and visual QA passes.

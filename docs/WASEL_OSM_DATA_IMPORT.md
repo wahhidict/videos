@@ -141,3 +141,10 @@ The OSM preparation pipeline was expanded to include the cartographic context ne
 - The PMTiles builder uses Tippecanoe for zoom levels 8–16 and the Protomaps PMTiles CLI for archive conversion/verification. The build workflow is `.github/workflows/build-damascus-pmtiles.yml`.
 - A WASEL MapLibre style template is committed at `apps/mobile/assets/maps/wasel-damascus-style.json`. Its source URLs point to the public static map-assets bucket in Supabase. The style is not connected to Flutter yet, and its Arabic glyph PBF files have not been generated/uploaded.
 - Supabase bucket `wasel-map-assets` now exists as public-read, service-role-write static map storage, with a 100 MiB per-object limit and explicit PMTiles/JSON/protobuf MIME types. No archive or glyph files have been uploaded yet.
+
+
+## Arabic glyph and publication pipeline
+
+- Self-hosted glyph ranges are generated from the pinned MapLibre demotiles Noto Sans Regular stack (SIL Open Font License 1.1), covering Latin and Arabic codepoint ranges needed by Damascus labels.
+- Both light and dark WASEL styles reference the same glyph path in Supabase Storage.
+- The PMTiles workflow has an optional upload step using GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY. It uploads the 7.2 MB PMTiles archive, styles and glyph PBFs into the public-read wasel-map-assets bucket and validates byte-range access. Missing secrets cause a clear skip, not a build failure.

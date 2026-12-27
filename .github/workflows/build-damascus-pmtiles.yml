@@ -9,6 +9,8 @@ on:
       - "scripts/osm/prepare-vector-layers.py"
       - "scripts/osm/build-damascus-pmtiles.sh"
       - "apps/mobile/assets/maps/wasel-damascus-style.json"
+      - "apps/mobile/assets/maps/wasel-damascus-dark-style.json"
+      - "scripts/osm/fetch-noto-glyphs.sh"
       - ".github/workflows/build-damascus-pmtiles.yml"
 
 permissions:
@@ -58,6 +60,9 @@ jobs:
         run: |
           python3 scripts/osm/prepare-vector-layers.py data/osm/damascus
 
+      - name: Fetch self-hosted Noto Sans Arabic and Latin glyph ranges
+        run: bash scripts/osm/fetch-noto-glyphs.sh data/osm/damascus/glyphs
+
       - name: Build and verify PMTiles archive
         run: |
           bash scripts/osm/build-damascus-pmtiles.sh data/osm/damascus
@@ -73,6 +78,46 @@ jobs:
             data/osm/damascus/pmtiles-metadata.json
             data/osm/damascus/tile-archive.sha256
             data/osm/damascus/tile-archive-manifest.txt
+            data/osm/damascus/glyphs/Noto Sans Regular/*.pbf
+            data/osm/damascus/glyphs/glyph-manifest.txt
             apps/mobile/assets/maps/wasel-damascus-style.json
+            apps/mobile/assets/maps/wasel-damascus-dark-style.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish map assets to Supabase Storage when credentials are configured
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_URL:-}" || -z "${SUPABASE_SECRET_KEY:-}" ]]; then
+            echo "::warning::Automatic Supabase upload skipped. Configure Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY."
+            exit 0
+          fi
+          BASE_URL="${SUPABASE_URL%/}"
+          upload_object() {
+            local object_path="$1"
+            local content_type="$2"
+            local file_path="$3"
+            local encoded_path="${object_path// /%20}"
+            curl --fail --silent --show-error --retry 3 --retry-all-errors \
+              -X POST "${BASE_URL}/storage/v1/object/wasel-map-assets/${encoded_path}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Content-Type: ${content_type}" \
+              -H "x-upsert: true" \
+              --data-binary "@${file_path}" >/dev/null
+          }
+          upload_object "damascus/wasel-damascus.pmtiles" "application/vnd.pmtiles" "data/osm/damascus/wasel-damascus.pmtiles"
+          upload_object "damascus/wasel-damascus-style.json" "application/json" "apps/mobile/assets/maps/wasel-damascus-style.json"
+          upload_object "damascus/wasel-damascus-dark-style.json" "application/json" "apps/mobile/assets/maps/wasel-damascus-dark-style.json"
+          for glyph in data/osm/damascus/glyphs/Noto\ Sans\ Regular/*.pbf; do
+            filename="${glyph##*/}"
+            upload_object "glyphs/Noto Sans Regular/${filename}" "application/x-protobuf" "$glyph"
+          done
+          curl --fail --silent --show-error --range 0-63 \
+            "${BASE_URL}/storage/v1/object/public/wasel-map-assets/damascus/wasel-damascus.pmtiles" \
+            -o /tmp/wasel-pmtiles-range.bin
+          test -s /tmp/wasel-pmtiles-range.bin
+          echo "Supabase PMTiles, styles and glyph ranges uploaded and range-read verified."

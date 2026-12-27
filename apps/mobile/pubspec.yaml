@@ -34,3 +34,4 @@ flutter:
   assets:
     - assets/brand/wasel-logo.webp
     - assets/maps/wasel-damascus-style.json
+    - assets/maps/wasel-damascus-dark-style.json

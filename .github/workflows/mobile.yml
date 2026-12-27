@@ -61,6 +61,13 @@ jobs:
               )
           text = text.replace('android:label="wasel_mobile"', 'android:label="واصل | WASEL"')
           path.write_text(text, encoding="utf-8")
+          gradle_path = Path("android/app/build.gradle.kts")
+          if gradle_path.exists():
+              gradle_text = gradle_path.read_text(encoding="utf-8")
+              gradle_text = gradle_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 24")
+              gradle_path.write_text(gradle_text, encoding="utf-8")
+              if "minSdk = 24" not in gradle_text:
+                  raise SystemExit("MapLibre requires Android minSdk 24")
           debug_manifest = Path("android/app/src/debug/AndroidManifest.xml")
           debug_manifest.parent.mkdir(parents=True, exist_ok=True)
           debug_manifest.write_text(
@@ -75,6 +82,14 @@ jobs:
       - name: Resolve Flutter dependencies
         working-directory: apps/mobile
         run: flutter pub get
+
+      - name: Upload resolved Flutter lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-flutter-pub-lock
+          path: apps/mobile/pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Check formatting
         working-directory: apps/mobile

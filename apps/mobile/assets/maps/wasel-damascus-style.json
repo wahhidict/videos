@@ -36,6 +36,42 @@
       }
     },
     {
+      "id": "waterway-lines",
+      "type": "line",
+      "source": "wasel",
+      "source-layer": "water",
+      "filter": [
+        "has",
+        [
+          "get",
+          "waterway"
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#A9D2E5",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          8,
+          1,
+          14,
+          3,
+          16,
+          5
+        ],
+        "line-opacity": 0.95
+      }
+    },
+    {
       "id": "landuse-green",
       "type": "fill",
       "source": "wasel",
@@ -263,6 +299,57 @@
       }
     },
     {
+      "id": "road-labels",
+      "type": "symbol",
+      "source": "wasel",
+      "source-layer": "roads",
+      "minzoom": 14,
+      "filter": [
+        "any",
+        [
+          "has",
+          "name_ar"
+        ],
+        [
+          "has",
+          "name"
+        ],
+        [
+          "has",
+          "name_en"
+        ]
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name_ar"
+          ],
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name_en"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 10,
+        "text-max-angle": 30,
+        "text-allow-overlap": false
+      },
+      "paint": {
+        "text-color": "#65717C",
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1
+      }
+    },
+    {
       "id": "amenities",
       "type": "circle",
       "source": "wasel",
@@ -309,7 +396,7 @@
           ]
         ],
         "text-font": [
-          "Noto Sans Arabic Regular"
+          "Noto Sans Regular"
         ],
         "text-size": [
           "interpolate",

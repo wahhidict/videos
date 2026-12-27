@@ -125,3 +125,11 @@
 - Do not disable NestJS/Neon or change API_BASE_URL until Supabase Auth, Edge Functions/RPCs, Storage, Realtime, full data reconciliation, financial balance reconciliation, client acceptance tests and rollback rehearsal all pass.
 - Demo catalogue records exist in Supabase but are not Supabase Auth users and are not visible in the current APK.
 - No production data was copied/deleted and no financial rules were changed.
+
+
+## Addendum — MapLibre dependency and PMTiles build
+- MapLibre Flutter 0.5.0 resolved and compiled in Android CI; Flutter analysis/tests passed and debug APK build succeeded.
+- MapLibre requires Flutter 3.47+/Dart 3.13+ and Android API 24; CI stable is 3.50.4 and mobile minSdk is now 24.
+- PMTiles artifact 17950598859 contains a verified 7.2 MiB archive with roads, buildings, landuse, water, amenities, addresses, places and administrative boundaries.
+- Arabic glyphs are self-hosted from pinned Noto Sans Regular PBF ranges; optional GitHub Actions upload publishes map assets to Supabase Storage when the repository secrets are configured.
+- The Flutter map widget itself is not migrated yet; no external runtime provider has been removed from the current location picker.

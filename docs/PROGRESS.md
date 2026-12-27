@@ -166,3 +166,11 @@
 ## قاعدة التوثيق
 
 لا تسجل ميزة أو بيئة تشغيل على أنها مكتملة إلا بعد اختبارها الفعلي. نجاح build وحده لا يثبت أن الخادم أو قاعدة البيانات منشوران أو أن التدفقات تعمل على هاتف فعلي.
+
+
+### MapLibre and PMTiles follow-up (27 December 2026)
+- PMTiles archive artifact 17950598859 was successfully built and verified; 7.2 MiB archive, 8 vector layers, zoom 8–16.
+- A self-hosted glyph generator script now fetches 11 Noto Sans Regular Latin/Arabic PBF ranges from a pinned MapLibre demotiles commit.
+- Light and dark map styles use the same Noto Sans Regular font stack and Supabase Storage glyph path.
+- The PMTiles workflow optionally uploads archive, styles and glyphs to Supabase Storage when GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY are present; otherwise the artifact remains downloadable.
+- MapLibre Flutter dependency was resolved and Android debug build succeeded. Minimum SDK set to API 24; location-picker integration remains gated on uploaded map assets and on-device visual QA.
