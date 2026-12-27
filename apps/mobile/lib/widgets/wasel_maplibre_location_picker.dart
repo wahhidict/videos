@@ -10,6 +10,22 @@ import 'package:maplibre/maplibre.dart';
 /// identifier, never a service-role secret. RLS and RPC grants remain the
 /// authorization boundary.
 class WaselSupabaseMapLookup {
+  /// Uses only the client-safe Supabase publishable key. Never put the
+  /// service-role/secret key in a Flutter build.
+  factory WaselSupabaseMapLookup.fromEnvironment({http.Client? client}) {
+    return WaselSupabaseMapLookup(
+      projectUrl: const String.fromEnvironment(
+        'SUPABASE_URL',
+        defaultValue: 'https://tvylfueqtysgwroeoanm.supabase.co',
+      ),
+      publishableKey: const String.fromEnvironment(
+        'SUPABASE_PUBLISHABLE_KEY',
+        defaultValue: 'sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY',
+      ),
+      client: client,
+    );
+  }
+
   WaselSupabaseMapLookup({
     required this.projectUrl,
     required this.publishableKey,
