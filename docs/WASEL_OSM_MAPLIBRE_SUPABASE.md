@@ -1,6 +1,6 @@
 # WASEL Maps — OpenStreetMap + MapLibre + Supabase
 
-Status: **basemap built and uploaded; restaurant location picker now uses MapLibre**. The map/place and road-routing datasets remain separate import gates, and order-tracking still uses its legacy map widget.
+Status: **basemap built and uploaded; restaurant location picker now uses MapLibre**. The map/place and road-routing datasets remain separate import gates, and customer order-tracking now also renders the Supabase-hosted MapLibre basemap with distinct driver/drop-off markers and the backend's driving polyline when present.
 
 ## Latest verified milestone — 2026-12-27
 
