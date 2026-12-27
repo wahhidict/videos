@@ -7,10 +7,10 @@ Status: **basemap built and uploaded; restaurant location picker now uses MapLib
 - GitHub Actions build/publish run `52164953454` completed successfully on commit `6e5fae6e29518cf66302e761dea4f0dfa3fe15c3`. Duplicate runs `52164959635` and `52164959651` also completed successfully.
 - The workflow downloaded the verified Damascus candidate artifact, built Tippecanoe and PMTiles, verified the archive, uploaded the build artifact, published the map assets to Supabase Storage, and completed its HTTP byte-range read check.
 - A direct read-only query of `storage.objects` confirmed 15 objects in `wasel-map-assets`: the PMTiles archive (7,539,421 bytes), light/dark style JSON, licence and 11 Noto Sans Regular glyph ranges.
-- `apps/mobile/lib/widgets/wasel_maplibre_location_picker.dart` now creates its read-only lookup client from the project's URL and client-safe publishable key. It never uses the Supabase secret/service-role key.
+- `apps/mobile/lib/widgets/wasel_maplibre_location_picker.dart` now creates its read-only lookup client from the project's URL and client-safe publishable key. It never uses the Supabase secret/service-role key. The 42-row source snapshot is preserved in `supabase/seed/damascus_map_places.sql` and is idempotent by OSM type/ID.
 - `apps/mobile/lib/screens/restaurant_owner_screen.dart` now opens `WaselMapLibreLocationPicker` for restaurant location selection. The MapLibre map style references the published remote PMTiles archive and self-hosted Arabic glyphs.
-- The old picker file remains as a rollback/reference path. `order_tracking_screen.dart` still uses the legacy raster `flutter_map` renderer and has **not** yet migrated.
-- `public.map_places` and `public.map_road_edges` are still empty. Consequently the basemap can render, but named address search/reverse lookup has no imported records yet, and no real road route/ETA can be returned.
+- The old picker file remains as a rollback/reference path. `order_tracking_screen.dart` still uses the legacy raster `flutter_map` renderer and has **not** yet migrated. The restaurant-owner location flow is now wired to MapLibre.
+- `public.map_places` now contains 42 curated OSM city/town/neighbourhood/quarter/suburb records with Arabic names. Search for `باب توما` and reverse lookup at its OSM point were both tested successfully under the `anon` database role. `public.map_road_edges` remains empty, so road routing/ETA is not yet available.
 - Android build, tests and on-device visual review for this new screen must pass before the legacy picker is removed. CI after the screen-wiring commit is pending until its workflow run completes.
 
 
@@ -75,10 +75,10 @@ Migration `202612270020_osm_maps_pgrouting` was added to this branch and applied
 
 ## Current code that still needs migration
 
-- `apps/mobile/lib/widgets/wasel_location_picker.dart` currently uses `flutter_map`, OSM raster tiles and direct `photon.komoot.io` search/reverse requests.
+- `apps/mobile/lib/widgets/wasel_location_picker.dart` is retained as a legacy rollback file; the restaurant-owner location screen no longer calls it. It still contains the historical Photon/raster implementation.
 - `apps/mobile/lib/screens/order_tracking_screen.dart` currently uses `flutter_map`, OSM raster tiles and a route response from the old API contract.
 - `apps/mobile/lib/api/wasel_api.dart` still calls NestJS endpoints for driver location and route.
-- The mobile package currently depends on `flutter_map`; MapLibre dependency and widgets have not yet been added.
+- The mobile package currently depends on both `flutter_map` and `maplibre`: restaurant location selection uses MapLibre, while order tracking still uses `flutter_map`.
 - No Supabase Edge Functions are deployed in the project yet.
 
 ## OSM service policy and operational constraints
@@ -140,8 +140,8 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - Candidate sources now include roads, buildings, landuse/leisure/natural, water, amenities, addresses, places and administrative boundaries.
 - `scripts/osm/prepare-vector-layers.py` clips and normalizes source layers to OSM relation 7328462 (Damascus Governorate). This is only a basemap clipping envelope, not the WASEL service-zone polygon.
 - `scripts/osm/build-damascus-pmtiles.sh` builds a zoom 8–16 vector archive; `.github/workflows/build-damascus-pmtiles.yml` builds and verifies the archive and uploads a short-lived GitHub artifact.
-- Supabase Storage bucket `wasel-map-assets` has been created as public-read static map storage. It allows PMTiles, JSON and protobuf assets up to 100 MiB per object. No PMTiles or glyph assets are uploaded yet.
-- Style template: `apps/mobile/assets/maps/wasel-damascus-style.json`. It includes road hierarchy, buildings, green areas, water, amenities, administrative boundaries and Arabic-first labels. Arabic glyph PBFs still need to be generated and uploaded to the configured glyph path before labels can render.
+- Supabase Storage bucket `wasel-map-assets` is public-read static map storage. It allows PMTiles, JSON and protobuf assets up to 100 MiB per object. The PMTiles archive, light/dark styles, licence and 11 glyph ranges have now been uploaded and verified.
+- Style template: `apps/mobile/assets/maps/wasel-damascus-style.json`. It includes road hierarchy, buildings, green areas, water, amenities, administrative boundaries and Arabic-first labels. Eleven Noto Sans Regular glyph PBF ranges and the SIL OFL licence are now hosted in the configured Supabase glyph path.
 - Flutter still uses the old `flutter_map`/Photon/public-raster flow. MapLibre dependency and widget migration are intentionally gated on a successful PMTiles build, glyph assets, Flutter/Dart compatibility and device CI.
 
 
@@ -151,7 +151,7 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - The PMTiles workflow fetches 11 required Latin/Arabic Unicode ranges from a pinned MapLibre demotiles commit, records SHA-256 hashes, and includes the glyph PBFs in its build artifact.
 - If GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY are configured, the workflow uploads PMTiles, both styles and glyph files to wasel-map-assets, then verifies an HTTP Range read. If secrets are absent, it skips upload safely and preserves the artifact.
 - MapLibre Flutter 0.5.0 dependency resolution, Dart analysis and tests passed; the Android debug APK build also succeeded. Android minimum SDK is now set to API 24 as required by MapLibre.
-- The map widget is still not wired to the new style; current Flutter location picker remains on the legacy map until storage assets are uploaded and visual QA passes.
+- The restaurant-owner map picker is wired to the new style and published assets. Order tracking remains on the legacy renderer until a separate migration and Android visual QA pass.
 
 
 ## Upload and license gate
@@ -166,5 +166,5 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - The new widget uses the bundled WASEL light/dark MapLibre styles, Damascus camera defaults, fixed-center selection pin, current-location control, and debounced address lookup.
 - Search and reverse lookup call only the bounded Supabase RPCs `wasel_map_search_places` and `wasel_map_reverse_lookup`, using a client publishable key supplied by the app configuration. No service-role key is used in Flutter.
 - The new widget is not wired into production screens yet. This is deliberate: the Storage bucket currently has zero map objects, and `map_places` is empty. The widget cannot display the intended Damascus basemap or meaningful address labels until the PMTiles/style/glyph assets and OSM place data are imported.
-- Latest Supabase read-only verification: `auth.users=0`, `map_places=0`, `map_road_edges=0`, and `wasel-map-assets` object count = 0.
+- Earlier Supabase snapshot before OSM place seeding/upload showed `auth.users=0`, `map_places=0`, `map_road_edges=0`, and zero map objects. This snapshot is superseded by the latest verified state above: 42 place records and 15 Storage objects; `auth.users` and `map_road_edges` remain zero.
 - CI is being rerun against the new widget before any screen wiring. Do not remove the legacy picker until the new APK is installed and visually checked on a physical Android device.
