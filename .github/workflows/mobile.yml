@@ -7,6 +7,9 @@ on:
       - wasel-delivery
     paths:
       - "apps/mobile/**"
+      - "backend/**"
+      - "shared/**"
+      - "database/migrations/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     branches:
