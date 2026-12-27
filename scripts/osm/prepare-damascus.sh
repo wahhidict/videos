@@ -133,4 +133,5 @@ sha256sum \
 } > candidate-manifest.txt
 test -s candidate-files.sha256
 test -s candidate-manifest.txt
+printf "boundary_filter=administrative relation polygons only\\n" >> candidate-manifest.txt
 printf 'Prepared staging data in %s\\n' "$OUT_DIR"
