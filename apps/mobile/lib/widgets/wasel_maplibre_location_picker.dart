@@ -95,12 +95,14 @@ class WaselMapLibreLocationPicker extends StatefulWidget {
     required this.initialLatitude,
     required this.initialLongitude,
     this.title = 'تحديد الموقع على الخريطة',
+    this.coveragePolygonGeoJson,
   });
 
   final WaselSupabaseMapLookup lookup;
   final double? initialLatitude;
   final double? initialLongitude;
   final String title;
+  final String? coveragePolygonGeoJson;
 
   @override
   State<WaselMapLibreLocationPicker> createState() =>
@@ -124,10 +126,73 @@ class _WaselMapLibreLocationPickerState
   String _address = 'حرّك الخريطة لتحديد الموقع';
   String? _message;
   int _lookupGeneration = 0;
+  List<Feature<Polygon>> _coveragePolygons = [];
+
+  List<Feature<Polygon>> _parseCoveragePolygon(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return const [];
+      final coordinates = decoded['coordinates'];
+      final type = decoded['type'];
+      final List<dynamic> polygonCoordinates;
+      if (type == 'Polygon' && coordinates is List) {
+        polygonCoordinates = [coordinates];
+      } else if (type == 'MultiPolygon' && coordinates is List) {
+        polygonCoordinates = coordinates;
+      } else {
+        return const [];
+      }
+
+      final polygons = <Feature<Polygon>>[];
+      for (final rawPolygon in polygonCoordinates) {
+        if (rawPolygon is! List) continue;
+        final rings = <List<Geographic>>[];
+        for (final rawRing in rawPolygon) {
+          if (rawRing is! List) continue;
+          final ring = <Geographic>[];
+          for (final rawPoint in rawRing) {
+            if (rawPoint is! List ||
+                rawPoint.length < 2 ||
+                rawPoint[0] is! num ||
+                rawPoint[1] is! num) {
+              continue;
+            }
+            final lon = (rawPoint[0] as num).toDouble();
+            final lat = (rawPoint[1] as num).toDouble();
+            if (!lon.isFinite ||
+                !lat.isFinite ||
+                lon < -180 ||
+                lon > 180 ||
+                lat < -90 ||
+                lat > 90) {
+              continue;
+            }
+            ring.add(Geographic(lon: lon, lat: lat));
+          }
+          if (ring.length >= 3) {
+            final first = ring.first;
+            final last = ring.last;
+            if (first.lon != last.lon || first.lat != last.lat) {
+              ring.add(first);
+            }
+            rings.add(ring);
+          }
+        }
+        if (rings.isNotEmpty && rings.first.length >= 4) {
+          polygons.add(Feature(geometry: Polygon.from(rings)));
+        }
+      }
+      return polygons;
+    } catch (_) {
+      return const [];
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _coveragePolygons = _parseCoveragePolygon(widget.coveragePolygonGeoJson);
     final lat = widget.initialLatitude;
     final lon = widget.initialLongitude;
     if (lat != null &&
@@ -193,7 +258,7 @@ class _WaselMapLibreLocationPickerState
     final parts = direct.map((value) => value.toString().trim()).toList();
     final address = row['address_parts'];
     if (address is Map) {
-      for (final key in ['street', 'suburb', 'neighbourhood', 'city']) {
+      for (final key in ['house_number', 'street', 'suburb', 'district', 'neighbourhood', 'city']) {
         final value = address[key];
         if (value != null && value.toString().trim().isNotEmpty) {
           parts.add(value.toString().trim());
@@ -340,6 +405,14 @@ class _WaselMapLibreLocationPickerState
                           ? const Color(0xFF18211F)
                           : const Color(0xFFF4F6F8),
                     ),
+                    layers: [
+                      if (_coveragePolygons.isNotEmpty)
+                        PolygonLayer(
+                          polygons: _coveragePolygons,
+                          color: const .literal(Color(0x22F25C2A)),
+                          outlineColor: const .literal(Color(0xFFF25C2A)),
+                        ),
+                    ],
                     onMapCreated: (controller) {
                       _mapController = controller;
                       if (mounted) setState(() => _mapReady = true);
