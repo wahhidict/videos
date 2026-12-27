@@ -7,31 +7,43 @@ OUT_DIR="${1:-data/osm/damascus}"
 mkdir -p "$OUT_DIR"
 cd "$OUT_DIR"
 
-SOURCE_URL="${OSM_SOURCE_URL:-https://download.geofabrik.de/asia/syria-latest.osm.pbf}"
-SOURCE_FILE="${OSM_SOURCE_FILE:-syria-latest.osm.pbf}"
+SOURCE_URL="\${OSM_SOURCE_URL:-https://download.geofabrik.de/asia/syria-latest.osm.pbf}"
+SOURCE_FILE="\${OSM_SOURCE_FILE:-syria-latest.osm.pbf}"
+SOURCE_DESCRIPTION="$SOURCE_URL"
 
-if [[ ! -s "$SOURCE_FILE" ]]; then
-  curl -fL \
-    --retry 8 \
-    --retry-all-errors \
-    --retry-delay 5 \
-    --retry-max-time 180 \
-    --connect-timeout 30 \
-    --max-time 900 \
-    "$SOURCE_URL" -o "$SOURCE_FILE"
+# Prefer the immutable staging snapshot already archived by the first
+# successful preparation run. This avoids depending on a fresh external
+# download when rebuilding candidate layers.
+if [[ -n "\${OSM_STAGING_PBF:-}" ]]; then
+  test -s "$OSM_STAGING_PBF"
+  cp "$OSM_STAGING_PBF" damascus-staging.osm.pbf
+  SOURCE_DESCRIPTION="Geofabrik Syria staging artifact from workflow run 52046088503"
+  sha256sum damascus-staging.osm.pbf > damascus-staging.osm.pbf.sha256
+  osmium fileinfo -e damascus-staging.osm.pbf > source-fileinfo.txt
+else
+  if [[ ! -s "$SOURCE_FILE" ]]; then
+    curl -fL \
+      --retry 8 \
+      --retry-all-errors \
+      --retry-delay 5 \
+      --retry-max-time 180 \
+      --connect-timeout 30 \
+      --max-time 900 \
+      "$SOURCE_URL" -o "$SOURCE_FILE"
+  fi
+
+  sha256sum "$SOURCE_FILE" > "$SOURCE_FILE.sha256"
+  osmium fileinfo -e "$SOURCE_FILE" > source-fileinfo.txt
+
+  # Staging envelope only. It is not the final delivery coverage polygon.
+  # This workflow reruns on each update to the dedicated unification branch.
+  osmium extract \
+    --bbox 36.15,33.42,36.42,33.62 \
+    --strategy=complete_ways \
+    --overwrite \
+    -o damascus-staging.osm.pbf \
+    "$SOURCE_FILE"
 fi
-
-sha256sum "$SOURCE_FILE" > "$SOURCE_FILE.sha256"
-osmium fileinfo -e "$SOURCE_FILE" > source-fileinfo.txt
-
-# Staging envelope only. It is not the final delivery coverage polygon.
-# This workflow reruns on each update to the dedicated unification branch.
-osmium extract \
-  --bbox 36.15,33.42,36.42,33.62 \
-  --strategy=complete_ways \
-  --overwrite \
-  -o damascus-staging.osm.pbf \
-  "$SOURCE_FILE"
 
 # Collect all administrative boundary relations in the Damascus envelope.
 # Keep complete relation members so the candidate geometries can be inspected.
