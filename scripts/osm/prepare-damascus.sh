@@ -7,11 +7,18 @@ OUT_DIR="${1:-data/osm/damascus}"
 mkdir -p "$OUT_DIR"
 cd "$OUT_DIR"
 
-SOURCE_URL="https://download.geofabrik.de/asia/syria-latest.osm.pbf"
-SOURCE_FILE="syria-latest.osm.pbf"
+SOURCE_URL="${OSM_SOURCE_URL:-https://download.geofabrik.de/asia/syria-latest.osm.pbf}"
+SOURCE_FILE="${OSM_SOURCE_FILE:-syria-latest.osm.pbf}"
 
 if [[ ! -s "$SOURCE_FILE" ]]; then
-  curl -fL --retry 3 --retry-delay 2 "$SOURCE_URL" -o "$SOURCE_FILE"
+  curl -fL \
+    --retry 8 \
+    --retry-all-errors \
+    --retry-delay 5 \
+    --retry-max-time 180 \
+    --connect-timeout 30 \
+    --max-time 900 \
+    "$SOURCE_URL" -o "$SOURCE_FILE"
 fi
 
 sha256sum "$SOURCE_FILE" > "$SOURCE_FILE.sha256"
