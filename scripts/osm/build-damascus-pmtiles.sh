@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Rebuild and publish the verified Damascus basemap and self-hosted glyph assets.
 ROOT="${1:-data/osm/damascus}"
 cd "$ROOT"
 
