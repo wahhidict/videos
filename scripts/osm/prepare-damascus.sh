@@ -123,6 +123,50 @@ osmium export \
   -o damascus-amenity-candidates.geojson \
   damascus-amenity-candidates.osm.pbf
 
+# Buildings and land cover improve visual context and neighborhood texture.
+osmium tags-filter \
+  --overwrite \
+  -o damascus-building-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  w/building \
+  r/building
+
+osmium export \
+  --add-unique-id=type_id \
+  --attributes=type,id \
+  --overwrite \
+  -o damascus-building-candidates.geojson \
+  damascus-building-candidates.osm.pbf
+
+osmium tags-filter \
+  --overwrite \
+  -o damascus-landuse-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  n/landuse w/landuse r/landuse \
+  n/leisure w/leisure r/leisure \
+  n/natural w/natural r/natural
+
+osmium export \
+  --add-unique-id=type_id \
+  --attributes=type,id \
+  --overwrite \
+  -o damascus-landuse-candidates.geojson \
+  damascus-landuse-candidates.osm.pbf
+
+osmium tags-filter \
+  --overwrite \
+  -o damascus-water-candidates.osm.pbf \
+  damascus-staging.osm.pbf \
+  n/natural=water w/natural=water r/natural=water \
+  w/waterway=river,stream,canal,ditch,riverbank
+
+osmium export \
+  --add-unique-id=type_id \
+  --attributes=type,id \
+  --overwrite \
+  -o damascus-water-candidates.geojson \
+  damascus-water-candidates.osm.pbf
+
 osmium fileinfo -e damascus-staging.osm.pbf > staging-fileinfo.txt
 
 # Produce a relation-only boundary review layer with stable OSM identities.
@@ -135,7 +179,7 @@ for candidate in \
   damascus-place-candidates.geojson \
   damascus-road-candidates.geojson \
   damascus-address-candidates.geojson \
-  damascus-amenity-candidates.geojson; do
+  damascus-amenity-candidates.geojson \\\n  damascus-building-candidates.geojson \\\n  damascus-landuse-candidates.geojson \\\n  damascus-water-candidates.geojson; do
   test -s "$candidate"
 done
 sha256sum \
@@ -144,7 +188,7 @@ sha256sum \
   damascus-place-candidates.geojson \
   damascus-road-candidates.geojson \
   damascus-address-candidates.geojson \
-  damascus-amenity-candidates.geojson > candidate-files.sha256
+  damascus-amenity-candidates.geojson \\\n  damascus-building-candidates.geojson \\\n  damascus-landuse-candidates.geojson \\\n  damascus-water-candidates.geojson > candidate-files.sha256
 {
   printf 'source=%s\n' "$SOURCE_DESCRIPTION"
   printf 'staging_bbox=36.15,33.42,36.42,33.62\n'
