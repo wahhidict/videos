@@ -572,6 +572,27 @@ class WaselApi {
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
+  Future<Map<String, dynamic>> updateDriverLocation({
+    required double lat,
+    required double lng,
+    required double accuracyMeters,
+  }) async {
+    return await _request(
+      '/driver/location',
+      method: 'POST',
+      body: {
+        'lat': lat,
+        'lng': lng,
+        'accuracyMeters': accuracyMeters,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getOrderDriverLocation(String orderId) async {
+    return await _request('/orders/$orderId/driver-location')
+        as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> getDrivingRoute({
     required double fromLat,
     required double fromLng,
