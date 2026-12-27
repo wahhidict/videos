@@ -55,7 +55,7 @@ jobs:
             data/osm/damascus/candidate-files.sha256
             data/osm/damascus/candidate-manifest.txt
             data/osm/damascus/damascus-staging.osm.pbf
-            data/osm/damascus/syria-latest.osm.pbf.sha256
+            data/osm/damascus/damascus-staging.osm.pbf.sha256
             data/osm/damascus/source-fileinfo.txt
             data/osm/damascus/staging-fileinfo.txt
           if-no-files-found: error
