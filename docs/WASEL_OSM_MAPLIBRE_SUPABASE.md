@@ -110,3 +110,19 @@ Do not shut down Neon/NestJS or cut traffic over until Supabase Auth/invitation,
 4. Complete end-to-end GPS/order authorization and stale-location tests; Realtime may replace polling only after authorization/reconnect tests pass.
 5. Complete Android on-device visual/performance QA and create a release-signed build only with an owner-controlled signing key.
 6. Complete Supabase Auth and backend migration, reconcile records and rehearse rollback before any cutover.
+
+
+## Latest routing performance update — 2026-12-28
+
+- Added `public.map_road_nodes`, a 130,856-row graph vertex table with GiST spatial index `map_road_nodes_geom_gix`.
+- `wasel_map_route` now snaps each endpoint through an indexed KNN query (`ORDER BY geom <-> point LIMIT 1`) rather than scanning both endpoints of all 142,711 road segments.
+- Live `EXPLAIN ANALYZE` confirmed an `Index Scan using map_road_nodes_geom_gix`; measured execution was about 21 ms on a warm database for nearest-node lookup (planning time about 270 ms in that run).
+- A two-way segment smoke test returned 9.75 m with zero snap offsets; the permitted direction of a one-way segment returned 22.48 m. The RPC still enforces a 100 m maximum snap and is executable only by `service_role`.
+- The service-role road import RPC now upserts corresponding endpoint nodes along with each future batch; a full refresh helper can reconcile/remove orphan vertices after a bulk graph replacement.
+- Source migration: `supabase/migrations/20261228000100_wasel_road_node_spatial_index.sql` (applied to the live Supabase project).
+
+## Android artifact verification — 2026-12-28
+
+- GitHub Actions mobile run `52170869823` passed formatting, Dart analysis, Flutter tests, Android debug APK build and artifact upload on branch commit `702de720a8d55c56291f95e8b9ee6a13188f234a`.
+- Artifact ID `18000556579` contains `app-debug.apk` (about 214 MiB). Extracted APK SHA-256: `02747e1bc0c8f7f4d8b2e51cbfa4192bcc66b20c0c0aeb6a766810fedc3d028b`.
+- This is a debug APK, not a release-signed production build. Physical-device visual/performance QA remains outstanding.
