@@ -1,4 +1,4 @@
--- Clearly labelled WASEL demo seed data for Al-Nabk. No real customers,
+-- Clearly labelled WASEL demo seed data for Damascus (approximate central-city test pins only). No real customers,
 -- orders, balances, payments, or personal data are created.
 INSERT INTO public.users
   (id,full_name,email,phone,password_hash,is_active,is_verified,two_factor_enabled,two_factor_secret_enc,created_at,updated_at)
@@ -23,16 +23,16 @@ INSERT INTO public.restaurants
    status,is_temporarily_closed,working_hours_json,holiday_notes,
    min_order_amount,delivery_fee,delivery_fee_paid_by,created_at)
 SELECT gen_random_uuid(),u.id,z.id,v.restaurant_name,v.description,v.address,
-       ST_SetSRID(ST_MakePoint(36.733 + v.lng_offset,34.020 + v.lat_offset),4326)::geography,
+       ST_SetSRID(ST_MakePoint(36.2765 + v.lng_offset,33.5138 + v.lat_offset),4326)::geography,
        'ACTIVE',false,
        '{"daily":{"open":"09:00","close":"23:00"},"note":"ساعات عمل تجريبية"}'::jsonb,
        'بيانات تجريبية — يمكن تعديلها لاحقاً',v.minimum,5000,'RESTAURANT',now()
 FROM (VALUES
- ('restaurant1@wasel-demo.test','مطبخ الشام','مأكولات شامية ووجبات بيتية — مطعم تجريبي ضمن واصل.','النبك، وسط المدينة',15000,0.000,0.000),
- ('restaurant2@wasel-demo.test','برغر هاوس النبك','برغر وسندويشات طازجة — مطعم تجريبي ضمن واصل.','النبك، الشارع العام',18000,0.002,0.001),
- ('restaurant3@wasel-demo.test','بيت الشاورما','شاورما ومشاوي وسندويشات — مطعم تجريبي ضمن واصل.','النبك، السوق',16000,-0.002,0.001),
- ('restaurant4@wasel-demo.test','بيتزا تايم','بيتزا مخبوزة طازجة — مطعم تجريبي ضمن واصل.','النبك، الحي الشرقي',20000,0.001,-0.002),
- ('restaurant5@wasel-demo.test','فلافل وحمص','فطور ومأكولات شعبية — مطعم تجريبي ضمن واصل.','النبك، ساحة البلدة',10000,-0.001,-0.002)
+ ('restaurant1@wasel-demo.test','مطبخ الشام','مأكولات شامية ووجبات بيتية — مطعم تجريبي ضمن واصل.','دمشق، موقع تجريبي',15000,0.000,0.000),
+ ('restaurant2@wasel-demo.test','برغر هاوس دمشق','برغر وسندويشات طازجة — مطعم تجريبي ضمن واصل.','دمشق، موقع تجريبي',18000,0.002,0.001),
+ ('restaurant3@wasel-demo.test','بيت الشاورما','شاورما ومشاوي وسندويشات — مطعم تجريبي ضمن واصل.','دمشق، موقع تجريبي',16000,-0.002,0.001),
+ ('restaurant4@wasel-demo.test','بيتزا تايم','بيتزا مخبوزة طازجة — مطعم تجريبي ضمن واصل.','دمشق، موقع تجريبي',20000,0.001,-0.002),
+ ('restaurant5@wasel-demo.test','فلافل وحمص','فطور ومأكولات شعبية — مطعم تجريبي ضمن واصل.','دمشق، موقع تجريبي',10000,-0.001,-0.002)
 ) AS v(email,restaurant_name,description,address,minimum,lng_offset,lat_offset)
 JOIN public.users u ON u.email=v.email
 JOIN public.service_zones z ON z.id='a8577721-f6f7-4272-92f1-e51b9f610cb6'
