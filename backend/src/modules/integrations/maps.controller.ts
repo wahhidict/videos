@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsNumber, Max, Min } from 'class-validator';
-import { EnvDrivenMapsAdapter } from '../integrations/adapters';
+import { EnvDrivenMapsAdapter } from './adapters';
 
 class RouteQueryDto {
   @Type(() => Number) @IsNumber() @Min(-90) @Max(90)
