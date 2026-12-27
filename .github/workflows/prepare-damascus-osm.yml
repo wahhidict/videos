@@ -1,0 +1,37 @@
+name: WASEL Prepare Damascus OSM Candidates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Osmium Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Prepare bounded Damascus staging extract
+        run: bash scripts/osm/prepare-damascus.sh data/osm/damascus
+
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          path: |
+            data/osm/damascus/damascus-admin-boundary-candidates.geojson
+            data/osm/damascus/damascus-place-candidates.geojson
+            data/osm/damascus/damascus-staging.osm.pbf
+            data/osm/damascus/syria-latest.osm.pbf.sha256
+            data/osm/damascus/source-fileinfo.txt
+            data/osm/damascus/staging-fileinfo.txt
+          if-no-files-found: error
+          retention-days: 7
