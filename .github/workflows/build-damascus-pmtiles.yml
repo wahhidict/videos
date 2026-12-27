@@ -44,11 +44,15 @@ jobs:
           sudo make -C /tmp/tippecanoe install
           tippecanoe --version
 
-      - name: Install PMTiles CLI
+      - name: Install verified PMTiles CLI
         run: |
-          go install github.com/protomaps/go-pmtiles@latest
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          "$(go env GOPATH)/bin/pmtiles" --help
+          curl -fL --retry 4 --retry-all-errors \
+            https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz \
+            -o /tmp/go-pmtiles.tar.gz
+          echo "3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  /tmp/go-pmtiles.tar.gz" | sha256sum --check -
+          tar -xzf /tmp/go-pmtiles.tar.gz -C /tmp
+          sudo install /tmp/pmtiles /usr/local/bin/pmtiles
+          pmtiles version
 
       - name: Normalize and clip OSM features to Damascus Governorate
         run: |
