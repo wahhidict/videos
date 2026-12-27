@@ -19,7 +19,8 @@
 
 إعداد مقترح لخدمة API:
 - Root/build context: جذر المستودع.
-- Build: `npm ci && npm run build:api` (إذا كان lockfile متاحاً ومتوافقاً؛ وإلا استخدم مدير الحزم والـlockfile المعتمدين بالمستودع).
+- Build: `npm install && npm run build:api`.
+- ملاحظة reproducibility: لا يوجد حالياً `package-lock.json` في جذر المستودع؛ أضف lockfile معتمداً وثبّت إصدارات Node/npm قبل اعتماد نشر إنتاجي متكرر، ثم حوّل الأمر إلى `npm ci`.
 - Start: `npm run start --workspace wasel-backend`.
 - Liveness health check (process only): `/api/v1/health/live`.
 - Readiness health check (requires Neon/PostgreSQL): `/api/v1/health`.
