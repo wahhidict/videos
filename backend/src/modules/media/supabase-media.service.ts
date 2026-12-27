@@ -129,6 +129,32 @@ export class SupabaseMediaService {
         !Number.isInteger(size) || size < 1 || size > MAX_IMAGE_BYTES) {
       throw new BadRequestException('نوع الصورة أو حجمها لا يطابق بيانات طلب الرفع.');
     }
+
+    // Verify the actual file signature; do not trust a client-supplied MIME header.
+    let sampleResponse: Response;
+    try {
+      sampleResponse = await fetch(this.objectUrl(url, 'authenticated', `${BUCKET}/${storagePath}`), {
+        method: 'GET',
+        headers: { ...this.headers(secret), Range: 'bytes=0-15' },
+      });
+    } catch {
+      throw new ServiceUnavailableException('تعذر فحص محتوى الصورة في Supabase.');
+    }
+    if (!sampleResponse.ok) {
+      throw new ServiceUnavailableException('تعذر فحص محتوى الصورة في Supabase.');
+    }
+    const sample = new Uint8Array(await sampleResponse.arrayBuffer());
+    const ascii = (start: number, end: number) =>
+      String.fromCharCode(...sample.slice(start, end));
+    const validSignature = expectedContentType === 'image/jpeg'
+      ? sample.length >= 3 && sample[0] === 0xff && sample[1] === 0xd8 && sample[2] === 0xff
+      : expectedContentType === 'image/png'
+        ? sample.length >= 8 && sample[0] === 0x89 && ascii(1, 4) === 'PNG' &&
+          sample[4] === 0x0d && sample[5] === 0x0a && sample[6] === 0x1a && sample[7] === 0x0a
+        : sample.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+    if (!validSignature) {
+      throw new BadRequestException('محتوى الملف لا يطابق صيغة الصورة المعلنة.');
+    }
     return {
       imageUrl: `supabase://${BUCKET}/${storagePath}`,
       storagePath,
@@ -147,7 +173,7 @@ export class SupabaseMediaService {
     if (slash < 1) return null;
     const bucket = reference.slice(0, slash);
     const path = reference.slice(slash + 1);
-    if (!/^[a-z0-9-]+$/.test(bucket) || !path || path.split('/').some((part) => !part || part === '.' || part === '..')) {
+    if (bucket !== BUCKET || !/^products\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(path)) {
       return null;
     }
     const endpoint = `${url}/storage/v1/object/sign/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
