@@ -25,6 +25,7 @@ sha256sum "$SOURCE_FILE" > "$SOURCE_FILE.sha256"
 osmium fileinfo -e "$SOURCE_FILE" > source-fileinfo.txt
 
 # Staging envelope only. It is not the final delivery coverage polygon.
+# This workflow reruns on each update to the dedicated unification branch.
 osmium extract \
   --bbox 36.15,33.42,36.42,33.62 \
   --strategy=complete_ways \
