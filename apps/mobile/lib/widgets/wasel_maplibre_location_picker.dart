@@ -36,13 +36,20 @@ class WaselSupabaseMapLookup {
   final String publishableKey;
   final http.Client _client;
 
-  Future<List<Map<String, dynamic>>> search(String query, Geographic center) {
-    return _rpcList('wasel_map_search_places', {
+  Future<List<Map<String, dynamic>>> search(String query, Geographic center) async {
+    final rows = await _rpcList('wasel_map_search_places', {
       'p_query': query.trim(),
       'p_center_lat': center.lat,
       'p_center_lng': center.lon,
       'p_limit': 8,
     });
+    // The SQL RPC deliberately names coordinate columns latitude/longitude.
+    // Normalize them for the picker UI without changing the database contract.
+    return rows.map((row) => {
+      ...row,
+      'lat': row['latitude'],
+      'lng': row['longitude'],
+    }).toList(growable: false);
   }
 
   Future<Map<String, dynamic>?> reverse(Geographic point) async {
