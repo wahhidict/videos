@@ -82,8 +82,8 @@ void main() {
         publishableKey: '',
       );
 
-      expect(
-        () => lookup.search(
+      await expectLater(
+        lookup.search(
           'المزة',
           const Geographic(lon: 36.2765, lat: 33.5138),
         ),
