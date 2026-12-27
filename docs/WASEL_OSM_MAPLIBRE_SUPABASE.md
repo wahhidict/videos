@@ -109,3 +109,13 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - Applied to Supabase as `wasel_damascus_pgrouting_rpc`; tested against the currently empty graph (zero route rows) and checked grants (anon=false, authenticated=false, service_role=true).
 - A synthetic two-edge route was also executed inside a transaction and rolled back: pgRouting returned the expected ordered LineString, 237.59 m graph distance, 300 s cost, and zero snap offsets. No test edges were retained in the database.
 - Routing costs are expected to represent seconds when the import pipeline is finalized; the OSM graph builder must encode one-way restrictions using `reverse_cost = -1` and validate turn restrictions before production routing is enabled.
+
+
+## Security hardening update (migration 024)
+
+- `public.map_places` now has one explicit SELECT-only RLS policy for `anon` and `authenticated`; it stores OSM-derived public reference data only.
+- `wasel_map_search_places` and `wasel_map_reverse_lookup` now run as SECURITY INVOKER, not SECURITY DEFINER. Both were tested as the `anon` role against a temporary Arabic test feature, then the transaction was rolled back.
+- `map_road_edges` remains RLS-enabled with no client policies or client SELECT grants.
+- `wasel_map_route` remains SECURITY DEFINER but EXECUTE is revoked from PUBLIC, anon and authenticated; only `service_role` can call it. Its function definition is now committed as migration source `202612270023_damascus_pgrouting_rpc.sql`.
+- Migration source `202612270024_public_map_places_read.sql` records the public read policy and invoker-function hardening.
+- Current live advisor result: the two WASEL place lookup RPCs no longer appear as public SECURITY DEFINER findings. Remaining SECURITY DEFINER warnings are three PostGIS `st_estimatedextent` overloads managed by the platform and the verified-email/one-time-token account-claim RPC.
