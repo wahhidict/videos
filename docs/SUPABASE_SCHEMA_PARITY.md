@@ -151,3 +151,15 @@ This is the migration map for the existing REST API. It is an inventory, not a c
 5. Implement Edge Functions for privileged workflows and contract-compatible API responses.
 6. Add isolated test data, run end-to-end contract tests, then execute a rehearsed data migration and reconciliation.
 7. Only then request an explicit production cutover decision.
+
+
+## Phase 2 update (2026-12-27)
+
+Phase 2 Auth/RLS implementation and demo data are documented in [SUPABASE_PHASE2_AUTH_RLS.md](./SUPABASE_PHASE2_AUTH_RLS.md).
+
+- Auth identity bridge and signup trigger installed; new signups default to CUSTOMER unless a pre-provisioned app profile is linked by email.
+- RLS is enabled on all 38 WASEL application tables with 39 actor/tenant policies.
+- Five demo restaurants, ten categories, twenty products, five menu options, five approved demo promotions, one demo driver profile, one demo customer profile, and one Al-Nabk service zone are provisioned in Supabase.
+- The five restaurant-owner profiles plus the driver/customer profiles are **not yet Supabase Auth users**. No passwords were created. The Auth Admin create-user operation is not exposed by the current connector, and direct writes to the managed auth schema were blocked; no bypass was attempted.
+- Flutter still uses the existing NestJS/Neon auth and API path. The Supabase demo catalogue is not yet visible in the installed app until the client/API cutover is implemented.
+- Current Supabase security advisor still reports critical RLS-disabled PostGIS table `public.spatial_ref_sys`, plus PostGIS SECURITY DEFINER and extension-in-public warnings. These remain open and are not represented as resolved.
