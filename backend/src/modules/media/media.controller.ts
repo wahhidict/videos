@@ -107,6 +107,9 @@ export class MediaController {
       [productId, confirmed.imageUrl],
     );
     if (!inserted.rows[0]) throw new BadRequestException('تعذر حفظ رابط الصورة.');
-    return inserted.rows[0];
+    return {
+      ...inserted.rows[0],
+      image_url: await this.media.resolveImageUrl(inserted.rows[0].image_url),
+    };
   }
 }
