@@ -121,3 +121,23 @@ These are source candidates only, not production-ready search or routing tables.
 - Candidate inventory from the successful artifact: 119 administrative relation polygons in the review-only layer; 55 place candidates; 21,879 road LineString ways; 503 address features; and 6,093 amenity features. The broader administrative export contains 275 mixed features because it includes relation members and other referenced features; use the filtered review layer for boundary analysis.
 - The review layer contains OSM relation `7328462`, `محافظة دمشق` / Damascus Governorate, `admin_level=4`, with valid MultiPolygon geometry and bounds `36.1971499,33.4586056,36.3559115,33.5718338`. This is a governorate boundary candidate, **not an approved WASEL delivery polygon**. Keep it as a map clipping/reference candidate only until the service area is explicitly approved.
 - No OSM features have been imported into `map_places` or `map_road_edges`; no PMTiles archive has been generated or uploaded. Candidate review and topology-aware road-graph generation remain required before routing is enabled.
+
+
+## Expanded basemap candidate snapshot (run 52047785775)
+
+The OSM preparation pipeline was expanded to include the cartographic context needed for a polished city map, not just routing and address search.
+
+- Artifact ID: `17951326633`, name `wasel-damascus-osm-candidates`, 16.88 MB ZIP.
+- Candidate GeoJSON counts before clipping/normalization:
+  - roads: 21,879 LineString ways (plus referenced nodes/areas in the raw export);
+  - buildings: 168,836 raw features (the normalized tile layer keeps only polygonal building features);
+  - landuse/leisure/natural: 9,573 raw features;
+  - water/natural waterway: 665 raw features;
+  - amenities: 6,093;
+  - addresses: 503;
+  - place candidates: 55;
+  - administrative review polygons: 119.
+- The new `scripts/osm/prepare-vector-layers.py` clips and normalizes these sources against the verified OSM Damascus Governorate relation 7328462. This boundary is used only to clip the basemap; it does not set WASEL delivery coverage.
+- The PMTiles builder uses Tippecanoe for zoom levels 8–16 and the Protomaps PMTiles CLI for archive conversion/verification. The build workflow is `.github/workflows/build-damascus-pmtiles.yml`.
+- A WASEL MapLibre style template is committed at `apps/mobile/assets/maps/wasel-damascus-style.json`. Its source URLs point to the public static map-assets bucket in Supabase. The style is not connected to Flutter yet, and its Arabic glyph PBF files have not been generated/uploaded.
+- Supabase bucket `wasel-map-assets` now exists as public-read, service-role-write static map storage, with a 100 MiB per-object limit and explicit PMTiles/JSON/protobuf MIME types. No archive or glyph files have been uploaded yet.
