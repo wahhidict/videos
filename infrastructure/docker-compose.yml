@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: wasel-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wasel_prod}
+      POSTGRES_USER: ${POSTGRES_USER:-wasel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - '5432:5432'
+    volumes:
+      - wasel_pg_data:/var/lib/postgresql/data
+      - ../database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-wasel} -d ${POSTGRES_DB:-wasel_prod}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.backend
+    container_name: wasel-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-wasel}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-wasel_prod}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+      BOOTSTRAP_ADMIN_SECRET: ${BOOTSTRAP_ADMIN_SECRET:?Set BOOTSTRAP_ADMIN_SECRET}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      MAPS_PROVIDER: ${MAPS_PROVIDER:-}
+      MAPS_API_KEY: ${MAPS_API_KEY:-}
+      OTP_PROVIDER: ${OTP_PROVIDER:-}
+      OTP_API_KEY: ${OTP_API_KEY:-}
+      OTP_GATEWAY_URL: ${OTP_GATEWAY_URL:-}
+      FCM_SERVER_KEY: ${FCM_SERVER_KEY:-}
+    ports:
+      - '3000:3000'
+
+volumes:
+  wasel_pg_data:

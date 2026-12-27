@@ -1,0 +1,559 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+class AuthSession {
+  const AuthSession({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.userId,
+    required this.email,
+    required this.roles,
+  });
+
+  final String accessToken;
+  final String refreshToken;
+  final String userId;
+  final String email;
+  final List<String> roles;
+
+  Map<String, dynamic> toJson() => {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'userId': userId,
+        'email': email,
+        'roles': roles,
+      };
+
+  factory AuthSession.fromJson(Map<String, dynamic> json) {
+    final rolesJson = json['roles'];
+    return AuthSession(
+      accessToken: json['accessToken'] as String,
+      refreshToken: json['refreshToken'] as String,
+      userId: json['userId'] as String,
+      email: json['email'] as String,
+      roles: rolesJson is List
+          ? rolesJson.map((value) => value.toString()).toList()
+          : const [],
+    );
+  }
+}
+
+class WaselApiException implements Exception {
+  const WaselApiException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+abstract class WaselSessionStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class _SecureWaselSessionStore implements WaselSessionStore {
+  const _SecureWaselSessionStore();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+class WaselApi {
+  static const _sessionStorageKey = 'wasel.auth.session.v1';
+
+  WaselApi({
+    String? baseUrl,
+    this.onSessionExpired,
+    http.Client? httpClient,
+    WaselSessionStore? sessionStore,
+  })  : _httpClient = httpClient ?? http.Client(),
+        _sessionStore = sessionStore ?? const _SecureWaselSessionStore(),
+        baseUrl = (baseUrl ??
+                const String.fromEnvironment(
+                  'API_BASE_URL',
+                  defaultValue: 'https://videos.ethiodeploy.app/api/v1',
+                ))
+            .replaceAll(RegExp(r'/+$'), '');
+
+  final String baseUrl;
+  final void Function()? onSessionExpired;
+  final http.Client _httpClient;
+  final WaselSessionStore _sessionStore;
+  AuthSession? session;
+  Future<AuthSession?>? _refreshInFlight;
+
+  Future<void> restoreSession() async {
+    try {
+      final stored = await _sessionStore.read(_sessionStorageKey);
+      if (stored == null || stored.isEmpty) return;
+      final decoded = jsonDecode(stored);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Stored session is invalid.');
+      }
+      session = AuthSession.fromJson(decoded);
+      try {
+        await _request('/auth/me');
+      } catch (_) {
+        // A temporary network/server failure must not discard a valid local session.
+      }
+    } catch (_) {
+      session = null;
+      await _clearStoredSession();
+    }
+  }
+
+  Future<void> _persistSession() async {
+    final current = session;
+    if (current == null) return;
+    await _sessionStore.write(_sessionStorageKey, jsonEncode(current.toJson()));
+  }
+
+  Future<void> _clearStoredSession() async {
+    try {
+      await _sessionStore.delete(_sessionStorageKey);
+    } catch (_) {
+      // Keep session recovery resilient if device storage is unavailable.
+    }
+  }
+
+  Future<AuthSession?> _refreshSession() async {
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+
+    final current = session;
+    if (current == null) return null;
+
+    final operation = _performRefresh(current);
+    _refreshInFlight = operation;
+    try {
+      return await operation;
+    } finally {
+      if (identical(_refreshInFlight, operation)) {
+        _refreshInFlight = null;
+      }
+    }
+  }
+
+  Future<AuthSession?> _performRefresh(AuthSession current) async {
+    late http.Response refreshed;
+    try {
+      refreshed = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/auth/refresh'),
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'refreshToken': current.refreshToken}),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw const WaselApiException(
+          'تعذر الاتصال بالخادم لتجديد الجلسة. تحقق من الإنترنت وحاول مجدداً.',
+          statusCode: 503);
+    }
+
+    if (refreshed.statusCode == 200) {
+      try {
+        session = AuthSession.fromJson(
+          jsonDecode(refreshed.body) as Map<String, dynamic>,
+        );
+        await _persistSession();
+        return session;
+      } catch (_) {
+        throw const WaselApiException(
+            'استجابة تجديد الجلسة غير مكتملة. حاول مجدداً.',
+            statusCode: 502);
+      }
+    }
+
+    if (refreshed.statusCode == 401 || refreshed.statusCode == 403) {
+      session = null;
+      await _clearStoredSession();
+      onSessionExpired?.call();
+    }
+    return null;
+  }
+
+  Future<dynamic> _request(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    bool retryWithRefresh = true,
+    Map<String, String>? extraHeaders,
+  }) async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      ...?extraHeaders,
+    };
+    if (session != null) {
+      headers['Authorization'] = 'Bearer ${session!.accessToken}';
+    }
+
+    final uri = Uri.parse('$baseUrl$path');
+    late http.Response response;
+    final encodedBody = body == null ? null : jsonEncode(body);
+    switch (method) {
+      case 'POST':
+        response = await _httpClient
+            .post(uri, headers: headers, body: encodedBody)
+            .timeout(const Duration(seconds: 20));
+        break;
+      case 'PATCH':
+        response = await _httpClient
+            .patch(uri, headers: headers, body: encodedBody)
+            .timeout(const Duration(seconds: 20));
+        break;
+      default:
+        response = await _httpClient
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 20));
+        break;
+    }
+
+    if (response.statusCode == 401 && retryWithRefresh && session != null) {
+      final refreshed = await _refreshSession();
+      if (refreshed != null) {
+        return _request(
+          path,
+          method: method,
+          body: body,
+          retryWithRefresh: false,
+          extraHeaders: extraHeaders,
+        );
+      }
+    }
+
+    dynamic decoded;
+    if (response.body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        decoded = null;
+      }
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final rawMessage =
+          decoded is Map<String, dynamic> ? decoded['message'] : null;
+      final message =
+          rawMessage is List ? rawMessage.join('، ') : rawMessage?.toString();
+      final fallback =
+          'تعذر الاتصال بالخادم (' + response.statusCode.toString() + ').';
+      throw WaselApiException(
+        message?.isNotEmpty == true ? message! : fallback,
+        statusCode: response.statusCode,
+      );
+    }
+    return decoded;
+  }
+
+  Future<AuthSession> login(String email, String password) async {
+    final data = await _request(
+      '/auth/login',
+      method: 'POST',
+      body: {'email': email.trim(), 'password': password},
+      retryWithRefresh: false,
+    ) as Map<String, dynamic>;
+    session = AuthSession.fromJson(data);
+    await _persistSession();
+    return session!;
+  }
+
+  Future<AuthSession> register({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+  }) async {
+    final data = await _request(
+      '/auth/register',
+      method: 'POST',
+      body: {
+        'fullName': fullName.trim(),
+        'email': email.trim(),
+        'phone': phone.trim(),
+        'password': password,
+        'role': role,
+      },
+      retryWithRefresh: false,
+    ) as Map<String, dynamic>;
+    session = AuthSession.fromJson(data);
+    await _persistSession();
+    return session!;
+  }
+
+  Future<List<Map<String, dynamic>>> listRestaurants() async {
+    final data = await _request('/restaurants') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>?> getMyRestaurant() async {
+    final data = await _request('/restaurants/mine');
+    return data is Map<String, dynamic> ? data : null;
+  }
+
+  Future<List<Map<String, dynamic>>> listServiceZones() async {
+    final data = await _request('/restaurants/service-zones') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> submitRestaurantApplication({
+    required String zoneId,
+    required String nameAr,
+    required String descriptionAr,
+    required String addressText,
+    required double lat,
+    required double lng,
+    required String minOrderAmount,
+    required String deliveryFee,
+    required String deliveryFeePaidBy,
+  }) async {
+    return await _request(
+      '/restaurants/applications',
+      method: 'POST',
+      body: {
+        'zoneId': zoneId,
+        'nameAr': nameAr,
+        'descriptionAr': descriptionAr,
+        'addressText': addressText,
+        'lat': lat,
+        'lng': lng,
+        'minOrderAmount': minOrderAmount,
+        'deliveryFee': deliveryFee,
+        'deliveryFeePaidBy': deliveryFeePaidBy,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateRestaurantAvailability({
+    required String restaurantId,
+    required bool isTemporarilyClosed,
+    required String opensAt,
+    required String closesAt,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/availability',
+      method: 'PATCH',
+      body: {
+        'isTemporarilyClosed': isTemporarilyClosed,
+        'workingHoursJson': {'open': opensAt, 'close': closesAt},
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getRestaurantManageMenu(
+      String restaurantId) async {
+    return await _request('/restaurants/$restaurantId/manage-menu')
+        as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createRestaurantCategory({
+    required String restaurantId,
+    required String nameAr,
+    int sortOrder = 0,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/categories',
+      method: 'POST',
+      body: {'nameAr': nameAr, 'sortOrder': sortOrder},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createRestaurantProduct({
+    required String restaurantId,
+    required String categoryId,
+    required String nameAr,
+    required String descriptionAr,
+    required double price,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/products',
+      method: 'POST',
+      body: {
+        'categoryId': categoryId,
+        'nameAr': nameAr,
+        'descriptionAr': descriptionAr,
+        'price': price,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createRestaurantProductOption({
+    required String restaurantId,
+    required String productId,
+    required String optionNameAr,
+    required String extraPrice,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/products/$productId/options',
+      method: 'POST',
+      body: {
+        'optionNameAr': optionNameAr,
+        'extraPrice': extraPrice,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setRestaurantProductAvailability({
+    required String restaurantId,
+    required String productId,
+    required bool isAvailable,
+  }) async {
+    return await _request(
+      '/restaurants/$restaurantId/products/$productId/availability',
+      method: 'PATCH',
+      body: {'isAvailable': isAvailable},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
+    return await _request('/restaurants/$restaurantId/menu')
+        as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createOrder({
+    required String restaurantId,
+    required String zoneId,
+    required String addressText,
+    required double lat,
+    required double lng,
+    required String phone,
+    String? deliveryNotes,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    return await _request(
+      '/orders',
+      method: 'POST',
+      body: {
+        'restaurantId': restaurantId,
+        'zoneId': zoneId,
+        'addressText': addressText,
+        'lat': lat,
+        'lng': lng,
+        'phone': phone,
+        'deliveryNotes': deliveryNotes,
+        'items': items,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> transitionOrder(
+    String orderId,
+    String targetStatus, {
+    String? reason,
+    int? prepMinutes,
+  }) async {
+    return await _request(
+      '/orders/$orderId/status',
+      method: 'PATCH',
+      body: {
+        'targetStatus': targetStatus,
+        if (reason != null) 'reason': reason,
+        if (prepMinutes != null) 'prepMinutes': prepMinutes,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> completeDelivery(
+      String orderId, String cashCollected) async {
+    return await _request(
+      '/orders/$orderId/complete-delivery',
+      method: 'POST',
+      body: {'cashCollected': cashCollected},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> declineDriverOffer(
+      String orderId, String reason) async {
+    return await _request(
+      '/orders/$orderId/decline-driver-offer',
+      method: 'POST',
+      body: {'reason': reason},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> submitTopup({
+    required String amount,
+    required String method,
+    required String proofReference,
+  }) async {
+    return await _request(
+      '/driver/topup-requests',
+      method: 'POST',
+      body: {
+        'amount': double.parse(amount),
+        'method': method,
+        'proofReference': proofReference,
+      },
+    ) as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> listAdminDrivers() async {
+    final data = await _request('/admin/drivers') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> listAdminRestaurants() async {
+    final data = await _request('/admin/restaurants') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> reviewRestaurantApplication(
+    String restaurantId,
+    String status,
+    String reason,
+  ) async {
+    return await _request(
+      '/admin/restaurants/$restaurantId/review',
+      method: 'PATCH',
+      body: {'status': status, 'reason': reason},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> assignDriver(
+      String orderId, String driverId) async {
+    return await _request(
+      '/orders/$orderId/assign-driver',
+      method: 'POST',
+      body: {'driverId': driverId},
+    ) as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> listOrders() async {
+    final data = await _request('/orders') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> getDriverWallet() async {
+    return await _request('/driver/wallet') as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setDriverOnline(bool online) async {
+    return await _request(
+      '/driver/online-status',
+      method: 'PATCH',
+      body: {'isOnline': online},
+    ) as Map<String, dynamic>;
+  }
+
+  void signOut() {
+    session = null;
+    unawaited(_clearStoredSession());
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "wasel-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web",
+    "backend"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace wasel-web",
+    "build:web": "npm run build --workspace wasel-web",
+    "dev:api": "npm run start:dev --workspace wasel-backend",
+    "build:api": "npm run build --workspace wasel-backend",
+    "test:domain": "node --test tests/wasel-domain.test.mjs"
+  },
+  "engines": {
+    "node": ">=22 <23",
+    "npm": ">=10"
+  },
+  "description": "WASEL multi-restaurant delivery platform — Nabk launch"
+}

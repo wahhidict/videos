@@ -1,0 +1,6 @@
+{
+  "name": "واصل | WASEL",
+  "description": "منصة توصيل المطاعم الإنتاجية في مدينة النبك — تطبيق موحد للزبون والسائق والمطعم والإدارة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

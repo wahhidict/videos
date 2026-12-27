@@ -1,0 +1,11 @@
+{
+  "name": "واصل | WASEL",
+  "short_name": "واصل",
+  "description": "منصة واصل الموحدة لتوصيل المطاعم — النبك وسوريا",
+  "dir": "rtl",
+  "lang": "ar",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F4",
+  "theme_color": "#C9431F"
+}
