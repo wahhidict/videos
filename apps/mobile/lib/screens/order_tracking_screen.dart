@@ -56,12 +56,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         const Duration(seconds: 15),
         (_) {
           _refreshOrder(silent: true);
-    _refreshDriverLocation();
           _refreshDriverLocation();
         },
       );
     }
     _refreshOrder(silent: true);
+    _refreshDriverLocation();
   }
 
   @override
