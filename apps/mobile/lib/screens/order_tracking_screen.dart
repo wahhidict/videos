@@ -150,7 +150,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   Future<void> _refreshDriverLocation() async {
     if (_isTerminal) return;
     try {
-      final result = await widget.api.getOrderDriverLocation(_order['id'].toString());
+      final result =
+          await widget.api.getOrderDriverLocation(_order['id'].toString());
       if (!mounted) return;
       setState(() => _driverLocation = result);
     } catch (_) {
@@ -169,8 +170,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final driverLng = (driver['lng'] as num?)?.toDouble();
     final destinationLat = (destination['lat'] as num?)?.toDouble();
     final destinationLng = (destination['lng'] as num?)?.toDouble();
-    if (driverLat == null || driverLng == null ||
-        destinationLat == null || destinationLng == null) {
+    if (driverLat == null ||
+        driverLng == null ||
+        destinationLat == null ||
+        destinationLng == null) {
       return const SizedBox.shrink();
     }
     final driverPoint = LatLng(driverLat, driverLng);
@@ -178,11 +181,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final route = data['route'] is Map ? data['route'] as Map : null;
     final rawCoordinates = route?['coordinates'];
     final routePoints = rawCoordinates is List
-        ? rawCoordinates.whereType<List>().where((point) => point.length >= 2)
+        ? rawCoordinates
+            .whereType<List>()
+            .where((point) => point.length >= 2)
             .map((point) => LatLng(
                   (point[1] as num).toDouble(),
                   (point[0] as num).toDouble(),
-                )).toList()
+                ))
+            .toList()
         : <LatLng>[];
     final isStale = data['stale'] == true;
     final distance = route?['distanceMeters'] is num
@@ -212,9 +218,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     style: TextStyle(color: _ink, fontWeight: FontWeight.w900)),
               ),
               if (isStale)
-                const Text('آخر موقع قديم', style: TextStyle(color: _orange, fontSize: 10))
+                const Text('آخر موقع قديم',
+                    style: TextStyle(color: _orange, fontSize: 10))
               else
-                const Text('تحديث مباشر', style: TextStyle(color: _green, fontSize: 10)),
+                const Text('تحديث مباشر',
+                    style: TextStyle(color: _green, fontSize: 10)),
             ],
           ),
           const SizedBox(height: 10),

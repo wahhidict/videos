@@ -95,8 +95,11 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     _driverLocationTimer?.cancel();
     _driverLocationTimer = null;
     final hasActiveDelivery = _orders.any((order) => const [
-      'DRIVER_ASSIGNED', 'DRIVER_ACCEPTED', 'PICKED_UP', 'ON_THE_WAY',
-    ].contains(order['status']?.toString()));
+          'DRIVER_ASSIGNED',
+          'DRIVER_ACCEPTED',
+          'PICKED_UP',
+          'ON_THE_WAY',
+        ].contains(order['status']?.toString()));
     if (!_isDriver || !_isOnline || !hasActiveDelivery) return;
     _sendDriverLocation();
     _driverLocationTimer = Timer.periodic(
