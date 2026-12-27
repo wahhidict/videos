@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 OUT_DIR="${1:-data/osm/damascus}"
 mkdir -p "$OUT_DIR"
 cd "$OUT_DIR"
@@ -99,7 +101,7 @@ osmium export \
 osmium fileinfo -e damascus-staging.osm.pbf > staging-fileinfo.txt
 
 # Produce a relation-only boundary review layer with stable OSM identities.
-python3 "$OLDPWD/../../scripts/osm/filter-boundaries.py" damascus-admin-boundary-candidates.geojson damascus-admin-boundary-review.geojson
+python3 "$REPO_ROOT/scripts/osm/filter-boundaries.py" damascus-admin-boundary-candidates.geojson damascus-admin-boundary-review.geojson
 
 # Fail closed if any expected candidate output is missing or empty.
 for candidate in \
