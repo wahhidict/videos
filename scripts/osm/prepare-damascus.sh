@@ -35,6 +35,7 @@ osmium tags-filter \
 
 osmium export \
   --add-unique-id=type_id \
+  --attributes=type,id \
   --overwrite \
   -o damascus-admin-boundary-candidates.geojson \
   damascus-admin-boundaries.osm.pbf
@@ -51,6 +52,7 @@ osmium tags-filter \
 
 osmium export \
   --add-unique-id=type_id \
+  --attributes=type,id \
   --overwrite \
   -o damascus-place-candidates.geojson \
   damascus-place-candidates.osm.pbf
@@ -65,6 +67,7 @@ osmium tags-filter \
 
 osmium export \
   --add-unique-id=type_id \
+  --attributes=type,id \
   --overwrite \
   -o damascus-road-candidates.geojson \
   damascus-road-candidates.osm.pbf
@@ -80,6 +83,7 @@ osmium tags-filter \
 
 osmium export \
   --add-unique-id=type_id \
+  --attributes=type,id \
   --overwrite \
   -o damascus-address-candidates.geojson \
   damascus-address-candidates.osm.pbf
@@ -94,6 +98,7 @@ osmium tags-filter \
 
 osmium export \
   --add-unique-id=type_id \
+  --attributes=type,id \
   --overwrite \
   -o damascus-amenity-candidates.geojson \
   damascus-amenity-candidates.osm.pbf
