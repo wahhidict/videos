@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:maplibre/maplibre.dart';
+import 'package:maplibre/maplibre.dart' hide ImageSource;
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
