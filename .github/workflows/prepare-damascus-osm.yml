@@ -5,8 +5,13 @@ on:
   push:
     branches:
       - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-damascus.sh"
+      - "scripts/osm/filter-boundaries.py"
+      - ".github/workflows/prepare-damascus-osm.yml"
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -17,12 +22,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download previously captured Damascus staging snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          repository: ${{ github.repository }}
+          run-id: 52046088503
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/osm/damascus-source
+
       - name: Install Osmium Tool
         run: |
           sudo apt-get update
           sudo apt-get install -y osmium-tool
 
       - name: Prepare bounded Damascus staging extract
+        env:
+          OSM_STAGING_PBF: data/osm/damascus-source/damascus-staging.osm.pbf
         run: bash scripts/osm/prepare-damascus.sh data/osm/damascus
 
       - name: Upload review artifacts
