@@ -26,7 +26,7 @@ MapLibre is the rendering/style engine; it does not supply map data or hosting b
 
 ## Map data and Supabase hosting
 
-1. Prepare a bounded OSM extract covering the active service areas only (start with Al-Nabk and its approved delivery-zone buffer; do not download the whole planet).
+1. Prepare a bounded OSM extract covering the Damascus metropolitan service area only for the initial launch (start with Damascus and its approved delivery-zone buffer; do not download the whole planet).
 2. Produce a vector-tile PMTiles archive and a matching MapLibre style.
 3. Store the archive in a dedicated Supabase Storage bucket, with public read only for the public OSM-derived map asset and no client write permission. Keep the style JSON bundled in the app or served from Supabase Storage.
 4. Verify HTTP byte-range requests, cache headers, archive size, Android memory use and Supabase Storage limits before switching production screens.
