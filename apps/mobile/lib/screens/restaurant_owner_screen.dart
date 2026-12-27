@@ -725,6 +725,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                               MaterialPageRoute(
                                 builder: (_) => WaselMapLibreLocationPicker(
                                   lookup: WaselSupabaseMapLookup.fromEnvironment(),
+                                  coveragePolygonGeoJson:
+                                      _selectedZone?['coverage_geojson']?.toString(),
                                   initialLatitude: _restaurantLat ??
                                       double.tryParse(
                                           _selectedZone?['center_lat']
