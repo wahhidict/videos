@@ -31,14 +31,24 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: data/osm/damascus-source
 
+      - name: Locate archived OSM PBF snapshot
+        id: locate-staging
+        shell: bash
+        run: |
+          find data/osm/damascus-source -maxdepth 4 -type f -printf '%p (%s bytes)\\n'
+          STAGING_PBF="$(find data/osm/damascus-source -maxdepth 4 -type f -name '*.pbf' -print -quit)"
+          if [[ -z "$STAGING_PBF" ]]; then
+            echo "No .pbf file was found in the archived candidate artifact." >&2
+            exit 1
+          fi
+          echo "OSM_STAGING_PBF=$PWD/$STAGING_PBF" >> "$GITHUB_ENV"
+
       - name: Install Osmium Tool
         run: |
           sudo apt-get update
           sudo apt-get install -y osmium-tool
 
       - name: Prepare bounded Damascus staging extract
-        env:
-          OSM_STAGING_PBF: data/osm/damascus-source/damascus-staging.osm.pbf
         run: bash scripts/osm/prepare-damascus.sh data/osm/damascus
 
       - name: Upload review artifacts
