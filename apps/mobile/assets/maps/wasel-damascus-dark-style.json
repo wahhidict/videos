@@ -2,9 +2,10 @@
   "version": 8,
   "name": "WASEL Damascus Dark",
   "metadata": {
-    "wasel:status": "build-template-not-yet-connected-to-mobile",
+    "wasel:status": "active-maplibre-mobile-style",
     "wasel:map-data-boundary": "OSM relation 7328462 (Damascus Governorate); map clipping only",
-    "wasel:delivery-coverage": "not-configured",
+    "wasel:runtime": "Flutter MapLibre 0.5.0",
+    "wasel:delivery-coverage": "not-configured; demo service-zone polygon is null",
     "wasel:attribution": "© OpenStreetMap contributors",
     "wasel:theme": "dark"
   },
