@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
-import '../widgets/wasel_location_picker.dart';
+import '../widgets/wasel_maplibre_location_picker.dart';
 
 class RestaurantOwnerScreen extends StatefulWidget {
   const RestaurantOwnerScreen({super.key, required this.api});
@@ -721,12 +721,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                         OutlinedButton.icon(
                           onPressed: () async {
                             final point =
-                                await Navigator.of(context).push<LatLng>(
+                                await Navigator.of(context).push<Geographic>(
                               MaterialPageRoute(
-                                builder: (_) => WaselLocationPicker(
-                                  coveragePolygonGeoJson:
-                                      _selectedZone?['coverage_geojson']
-                                          ?.toString(),
+                                builder: (_) => WaselMapLibreLocationPicker(
+                                  lookup: WaselSupabaseMapLookup.fromEnvironment(),
                                   initialLatitude: _restaurantLat ??
                                       double.tryParse(
                                           _selectedZone?['center_lat']
@@ -743,8 +741,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             );
                             if (point != null) {
                               setState(() {
-                                _restaurantLat = point.latitude;
-                                _restaurantLng = point.longitude;
+                                _restaurantLat = point.lat;
+                                _restaurantLng = point.lon;
                               });
                             }
                           },
