@@ -30,7 +30,7 @@ The following source files were fetched from `wasel-delivery` and applied in seq
 | 008 | `database/migrations/008_product_image_indexes.sql` | Product image lookup index |
 | 009 | `database/migrations/009_driver_location_tracking_index.sql` | Latest driver GPS lookup index |
 | 010 | `supabase/migrations/202612270010_enable_default_deny_rls.sql` | Enables RLS on WASEL application tables; no policies yet |
-| 011 | `supabase/migrations/202612270011_harden_postgis_public_surface.sql` | Pins `prevent_mutation()` search path; platform-owned PostGIS objects were deliberately left unchanged |
+| 011 | `supabase/migrations/202612270011_pin_prevent_mutation_search_path.sql` | Pins `prevent_mutation()` search path; platform-owned PostGIS objects were deliberately left unchanged |
 
 The existing private Storage bucket migration was already recorded in Supabase before this schema work.
 
