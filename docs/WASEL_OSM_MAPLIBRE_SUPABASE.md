@@ -98,3 +98,13 @@ Migration `202612270022_damascus_map_lookup_rpcs` is applied to Supabase:
 - Both RPCs were invoked successfully against the current empty dataset and returned zero rows as expected. They are not yet a working geocoder until the OSM place import is completed.
 
 No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutter screen has been deployed by this step.
+
+
+## Server-side routing RPC (migration 023)
+
+- `public.wasel_map_route(from_lat, from_lng, to_lat, to_lng, max_snap_m)` now delegates pathfinding to `extensions.pgr_dijkstra` over `public.map_road_edges`.
+- Execution is granted only to `service_role`; anon and authenticated clients cannot invoke the raw routing function.
+- Both endpoints are bounded to the Damascus staging envelope and snapped only to actual graph vertices within a capped distance.
+- The function returns no route when the graph is empty, the snap is too distant, or both endpoints resolve to the same vertex. It never substitutes a straight-line path.
+- Applied to Supabase as `wasel_damascus_pgrouting_rpc`; tested against the currently empty graph (zero route rows) and checked grants (anon=false, authenticated=false, service_role=true).
+- Routing costs are expected to represent seconds when the import pipeline is finalized; the OSM graph builder must encode one-way restrictions using `reverse_cost = -1` and validate turn restrictions before production routing is enabled.
