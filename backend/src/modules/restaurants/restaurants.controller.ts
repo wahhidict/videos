@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min, IsInt, IsObject } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
+import { SupabaseMediaService } from '../media/supabase-media.service';
 import {
   assertRestaurantIsolation,
   AuthenticatedPrincipal,
@@ -67,7 +68,10 @@ class CreateCategoryDto {
 
 @Controller('restaurants')
 export class RestaurantsController {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly media: SupabaseMediaService,
+  ) {}
 
   @Roles('RESTAURANT_OWNER', 'RESTAURANT_STAFF')
   @Get('mine')
@@ -230,10 +234,10 @@ export class RestaurantsController {
     }
     return {
       categories: categories.rows,
-      products: products.rows.map((product) => ({
+      products: await this.media.resolveProductImages(products.rows.map((product) => ({
         ...product,
         options: optionsByProduct.get(product.id) ?? [],
-      })),
+      }))),
     };
   }
 
@@ -338,10 +342,10 @@ export class RestaurantsController {
     return {
       restaurant: restRes.rows[0],
       categories: categories.rows,
-      products: products.rows.map((product) => ({
+      products: await this.media.resolveProductImages(products.rows.map((product) => ({
         ...product,
         options: optionsByProduct.get(product.id) ?? [],
-      })),
+      }))),
     };
   }
 
