@@ -1,0 +1,87 @@
+# WASEL Maps — OpenStreetMap + MapLibre + Supabase
+
+Status: architecture selected; database foundation applied. The mobile UI has **not** yet been migrated to MapLibre, and the OSM road/place datasets have not yet been imported.
+
+## Product decision
+
+- Geographic source: OpenStreetMap (OSM), with visible `© OpenStreetMap contributors` attribution.
+- Flutter renderer: MapLibre Flutter, replacing the current `flutter_map` renderer after a controlled migration.
+- Visual design: WASEL-owned MapLibre style JSON (Arabic-first labels where available), not a third-party branded map theme.
+- Runtime backend: Supabase only — Postgres/PostGIS, pgRouting, Edge Functions, Storage and Realtime.
+- No Google Maps, Mapbox, MapTiler, Photon, Komoot, OSRM-hosted API or external routing SaaS in the target runtime architecture.
+
+## How the map will look
+
+The WASEL style will define its own visual hierarchy:
+- warm off-white land, muted green parks, pale blue water;
+- thin local streets, stronger arterial roads and clearly differentiated highways;
+- legible Arabic-first labels, with English fallback when Arabic names are absent;
+- subdued administrative boundaries and neighbourhood labels;
+- custom WASEL restaurant, customer, driver, pickup and drop-off markers;
+- high-contrast route casing plus a WASEL green route line;
+- light and dark style variants;
+- persistent OSM attribution, never hidden behind controls.
+
+MapLibre is the rendering/style engine; it does not supply map data or hosting by itself. The style and map data remain separate assets.
+
+## Map data and Supabase hosting
+
+1. Prepare a bounded OSM extract covering the active service areas only (start with Al-Nabk and its approved delivery-zone buffer; do not download the whole planet).
+2. Produce a vector-tile PMTiles archive and a matching MapLibre style.
+3. Store the archive in a dedicated Supabase Storage bucket, with public read only for the public OSM-derived map asset and no client write permission. Keep the style JSON bundled in the app or served from Supabase Storage.
+4. Verify HTTP byte-range requests, cache headers, archive size, Android memory use and Supabase Storage limits before switching production screens.
+5. Keep an OSM data attribution and licence notice in the map UI and app legal/about screen. OSM data is ODbL-licensed; preserve required notices and assess share-alike obligations for any derived database.
+
+A Supabase-hosted PMTiles archive is the target to avoid a separate map-tile vendor. It is not yet uploaded, and range-request/CDN behavior must be tested before relying on it.
+
+## Search and reverse geocoding
+
+- Remove the current direct Photon calls from the Flutter location picker.
+- Import searchable OSM place, street and address features into `public.map_places`.
+- Expose narrowly scoped, read-only Supabase RPCs for text search and nearest-feature reverse lookup; enforce result limits and spatial bounds.
+- Cache normalized query results in Postgres. Do not send a request on every map pan; debounce and only reverse-lookup after the user pauses.
+- Search must degrade gracefully to manual address text + selected coordinates when OSM has no matching name.
+- No public Nominatim/Photon runtime dependency is planned.
+
+## Road routing and driver tracking
+
+- Enable pgRouting inside a non-exposed `extensions` schema.
+- Import routable OSM road segments into `public.map_road_edges`, with topology vertex IDs, one-way direction, road class and routing costs.
+- Build a server-only SQL routing function using pgRouting (for example, Dijkstra/A*) and return GeoJSON geometry, distance and estimated duration.
+- Keep the graph restricted to the configured delivery zones; never expose raw road-edge tables to anon/authenticated clients.
+- GPS points, assigned-order checks, stale-location logic and Realtime authorization remain in Supabase. Realtime is enabled only after RLS tests pass.
+- Do not display straight-line distance as a road ETA. Until a route graph is imported and validated, return route unavailable and continue showing driver/destination markers.
+
+## Database foundation already applied
+
+Migration `202612270020_osm_maps_pgrouting` was added to this branch and applied to Supabase:
+- `extensions.pgrouting` and `extensions.pg_trgm` are installed.
+- `public.map_road_edges` and `public.map_places` were created with RLS enabled and no client policies (default deny).
+- Spatial and graph/search indexes were added.
+- Both data tables are currently empty. No routing or geocoding result can be claimed yet.
+
+## Current code that still needs migration
+
+- `apps/mobile/lib/widgets/wasel_location_picker.dart` currently uses `flutter_map`, OSM raster tiles and direct `photon.komoot.io` search/reverse requests.
+- `apps/mobile/lib/screens/order_tracking_screen.dart` currently uses `flutter_map`, OSM raster tiles and a route response from the old API contract.
+- `apps/mobile/lib/api/wasel_api.dart` still calls NestJS endpoints for driver location and route.
+- The mobile package currently depends on `flutter_map`; MapLibre dependency and widgets have not yet been added.
+- No Supabase Edge Functions are deployed in the project yet.
+
+## OSM service policy and operational constraints
+
+- The public OSM standard raster tile service is best-effort, has no SLA and can block heavy/inappropriate use. It requires visible attribution, a clear application User-Agent, and compliant caching. It must not be treated as a guaranteed commercial tile CDN.
+- Public Nominatim is tightly rate-limited (maximum 1 request/second per application) and is not suitable as a high-volume production geocoder. This design therefore avoids it at runtime.
+- OSM data is open; OSM Foundation tile servers are not an unlimited hosting service. The preferred production direction is a bounded OSM extract with tiles hosted in WASEL's Supabase Storage.
+
+## Acceptance gates before enabling in the customer app
+
+1. MapLibre renders the local PMTiles archive on supported Android devices, including byte-range/cache tests.
+2. Arabic labels, road hierarchy, dark/light styles, attribution and custom markers pass visual review.
+3. OSM place search and reverse lookup work only through Supabase RPC and return bounded results.
+4. pgRouting graph import is complete; route tests cover one-way roads, disconnected streets, nearest-edge snapping and unreachable destinations.
+5. Driver/customer/admin authorization tests prove no cross-order location leakage.
+6. Realtime reconnect and missed-event recovery pass; polling remains a fallback until then.
+7. App tests and APK build pass; only then remove the legacy Photon and NestJS map calls.
+
+No Neon/NestJS shutdown or production cutover is implied by this design record.
