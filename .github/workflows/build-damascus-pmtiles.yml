@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/osm/prepare-vector-layers.py"
       - "scripts/osm/build-damascus-pmtiles.sh"
+      - "apps/mobile/assets/maps/wasel-damascus-style.json"
       - ".github/workflows/build-damascus-pmtiles.yml"
 
 permissions:
@@ -68,5 +69,6 @@ jobs:
             data/osm/damascus/pmtiles-metadata.json
             data/osm/damascus/tile-archive.sha256
             data/osm/damascus/tile-archive-manifest.txt
+            apps/mobile/assets/maps/wasel-damascus-style.json
           if-no-files-found: error
           retention-days: 7
