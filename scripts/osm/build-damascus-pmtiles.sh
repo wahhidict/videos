@@ -18,7 +18,6 @@ tippecanoe \
   --maximum-zoom=16 \
   --drop-densest-as-needed \
   --extend-zooms-if-still-dropping \
-  --no-tile-compression \
   -L roads:tile-roads.geojson \
   -L places:tile-places.geojson \
   -L addresses:tile-addresses.geojson \
