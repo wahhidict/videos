@@ -224,13 +224,13 @@ try {
   apiProcess.stdout.on('data', (chunk) => { apiOutput += chunk.toString(); });
   apiProcess.stderr.on('data', (chunk) => { apiOutput += chunk.toString(); });
 
-  let healthy = false;
+  let live = false;
   for (let attempt = 0; attempt < 60; attempt++) {
     if (apiProcess.exitCode !== null) break;
     try {
-      const health = await fetch(`${baseUrl}/health`);
+      const health = await fetch(`${baseUrl}/health/live`);
       if (health.ok) {
-        healthy = true;
+        live = true;
         break;
       }
     } catch {
@@ -238,7 +238,11 @@ try {
     }
     await delay(250);
   }
-  assert.ok(healthy, `API failed to start. Output: ${apiOutput}`);
+  assert.ok(live, `API liveness check failed. Output: ${apiOutput}`);
+  const readiness = await request('/health');
+  assert.equal(readiness.status, 200, 'API must also be ready with a reachable database');
+  assert.equal(readiness.data.database, 'connected');
+  logPass('liveness and database readiness are checked independently');
 
   const customerSession = await loginSession('customer-e2e@example.invalid');
   let customerToken = customerSession.accessToken;
