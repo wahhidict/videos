@@ -60,4 +60,4 @@ If implementing private Realtime channels with custom WASEL identities, first ch
 The SQL used to provision the buckets is stored at:
 `supabase/migrations/202612270001_create_wasel_storage_buckets.sql`
 
-The migration has been applied to the Supabase project and the resulting bucket rows were queried successfully.
+Supabase recorded the applied migration as version `20261227004424` (`create_private_wasel_storage_buckets`). The SQL source is retained in the repository path above. The resulting bucket rows were queried successfully. Security advisors returned no lints.
