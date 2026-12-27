@@ -100,3 +100,13 @@ A repeatable staging script is committed at `scripts/osm/prepare-damascus.sh`. I
 The manual GitHub Actions workflow is `.github/workflows/prepare-damascus-osm.yml`. It is also configured to run when the extraction script/workflow changes on `wasel-supabase-unification`, and uploads a short-lived review artifact. The workflow has been added to the branch; no successful run/artifact has yet been confirmed.
 
 Candidate boundary GeoJSON is for inspection only. It must not be used to activate delivery coverage without review and an explicitly approved polygon.
+
+
+### Expanded candidate outputs
+
+The preparation script now also exports separate review files for:
+- drivable-road candidates (major and local road classes);
+- OSM address features carrying `addr:housenumber`;
+- amenity features for map POIs.
+
+These are source candidates only, not production-ready search or routing tables. The road GeoJSON still needs a topology/turn-restriction-aware graph build; address/amenity imports need tag normalization and quality checks before upsert into `map_places`. The updated GitHub Actions run is queued for commit `4eb8dc4218e747f48c78c91bd977958a0b5ddd88`; do not treat artifacts as available until the run completes successfully.
