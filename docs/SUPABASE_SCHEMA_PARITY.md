@@ -37,7 +37,7 @@ The existing private Storage bucket migration was already recorded in Supabase b
 
 ### Neon source
 
-Exact `count(*)` queries were run for the 36 existing application tables. No row contents, credentials, password hashes, phone numbers, addresses, or location coordinates were exported.
+Exact `count(*)` queries were run for the 37 existing application tables. No row contents, credentials, password hashes, phone numbers, addresses, or location coordinates were exported.
 
 Non-zero exact counts:
 
@@ -65,7 +65,7 @@ All other queried existing application tables returned zero rows.
 
 ### Supabase target
 
-- Core application tables created from migration 001 plus 002–009.
+- 38 WASEL application tables created from migration 001 plus 002–009 (the 37 source tables plus `order_idempotency_keys`).
 - `order_idempotency_keys` exists.
 - Seeded static roles/configuration rows exist (six roles; singleton settings rows).
 - WASEL business tables otherwise have zero application rows; no Neon records were copied.
