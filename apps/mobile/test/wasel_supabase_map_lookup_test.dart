@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:maplibre/maplibre.dart';
 
-import '../lib/widgets/wasel_maplibre_location_picker.dart';
+import 'package:wasel_mobile/widgets/wasel_maplibre_location_picker.dart';
 
 void main() {
   group('WaselSupabaseMapLookup', () {
