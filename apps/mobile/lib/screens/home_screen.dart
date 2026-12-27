@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
@@ -29,6 +31,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool _isLoading = true;
   bool _isOnline = false;
   String? _error;
+  Timer? _driverLocationTimer;
 
   bool get _isDriver => widget.session.roles.contains('DRIVER');
   bool get _isRestaurant => widget.session.roles.any(
@@ -78,6 +81,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         _walletData = walletData;
         _isOnline = online;
       });
+      _syncDriverLocationTracking();
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -85,6 +89,51 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _syncDriverLocationTracking() {
+    _driverLocationTimer?.cancel();
+    _driverLocationTimer = null;
+    if (!_isDriver || !_isOnline) return;
+    _sendDriverLocation();
+    _driverLocationTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _sendDriverLocation(),
+    );
+  }
+
+  Future<void> _sendDriverLocation() async {
+    if (!mounted || !_isOnline) return;
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) return;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) return;
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      if (!mounted || !_isOnline || position.accuracy > 100) return;
+      await widget.api.updateDriverLocation(
+        lat: position.latitude,
+        lng: position.longitude,
+        accuracyMeters: position.accuracy,
+      );
+    } catch (_) {
+      // Location reporting is retried on the next foreground interval.
+    }
+  }
+
+  @override
+  void dispose() {
+    _driverLocationTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _toggleOnline(bool online) async {
