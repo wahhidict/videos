@@ -145,3 +145,13 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - The latest PMTiles build also includes 11 Noto Sans Regular glyph PBF ranges for Latin and Arabic and their upstream SIL Open Font License 1.1 file.
 - The upload workflow now needs only one repository Actions secret: SUPABASE_SECRET_KEY. The project URL is fixed to this Supabase project in the workflow; the key value is never printed or committed.
 - If the secret is absent, assets remain available as a GitHub artifact and no Supabase Storage object is created. Current live bucket object count remains zero.
+
+
+## MapLibre picker implementation staged (2026-12-27)
+
+- Added `apps/mobile/lib/widgets/wasel_maplibre_location_picker.dart` as a separate implementation; the existing `wasel_location_picker.dart` and order tracking screen remain unchanged as the rollback path.
+- The new widget uses the bundled WASEL light/dark MapLibre styles, Damascus camera defaults, fixed-center selection pin, current-location control, and debounced address lookup.
+- Search and reverse lookup call only the bounded Supabase RPCs `wasel_map_search_places` and `wasel_map_reverse_lookup`, using a client publishable key supplied by the app configuration. No service-role key is used in Flutter.
+- The new widget is not wired into production screens yet. This is deliberate: the Storage bucket currently has zero map objects, and `map_places` is empty. The widget cannot display the intended Damascus basemap or meaningful address labels until the PMTiles/style/glyph assets and OSM place data are imported.
+- Latest Supabase read-only verification: `auth.users=0`, `map_places=0`, `map_road_edges=0`, and `wasel-map-assets` object count = 0.
+- CI is being rerun against the new widget before any screen wiring. Do not remove the legacy picker until the new APK is installed and visually checked on a physical Android device.
