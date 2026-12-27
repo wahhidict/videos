@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
@@ -31,6 +33,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   bool _refreshing = false;
   String? _error;
   DateTime? _lastUpdated;
+  Map<String, dynamic>? _driverLocation;
+
+  static const _tileUrl = String.fromEnvironment(
+    'MAP_TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
 
   static const _steps = [
     ('تم استلام الطلب', Icons.receipt_long_rounded),
@@ -46,7 +54,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     if (!_isTerminal) {
       _refreshTimer = Timer.periodic(
         const Duration(seconds: 15),
-        (_) => _refreshOrder(silent: true),
+        (_) {
+          _refreshOrder(silent: true);
+    _refreshDriverLocation();
+          _refreshDriverLocation();
+        },
       );
     }
     _refreshOrder(silent: true);
@@ -133,6 +145,136 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       _refreshing = false;
       if (mounted && !silent) setState(() {});
     }
+  }
+
+  Future<void> _refreshDriverLocation() async {
+    if (_isTerminal) return;
+    try {
+      final result = await widget.api.getOrderDriverLocation(_order['id'].toString());
+      if (!mounted) return;
+      setState(() => _driverLocation = result);
+    } catch (_) {
+      // Order status remains usable if GPS or routing is temporarily unavailable.
+    }
+  }
+
+  Widget _driverMapCard() {
+    final data = _driverLocation;
+    if (data == null || data['driver'] is! Map || data['destination'] is! Map) {
+      return const SizedBox.shrink();
+    }
+    final driver = data['driver'] as Map;
+    final destination = data['destination'] as Map;
+    final driverLat = (driver['lat'] as num?)?.toDouble();
+    final driverLng = (driver['lng'] as num?)?.toDouble();
+    final destinationLat = (destination['lat'] as num?)?.toDouble();
+    final destinationLng = (destination['lng'] as num?)?.toDouble();
+    if (driverLat == null || driverLng == null ||
+        destinationLat == null || destinationLng == null) {
+      return const SizedBox.shrink();
+    }
+    final driverPoint = LatLng(driverLat, driverLng);
+    final destinationPoint = LatLng(destinationLat, destinationLng);
+    final route = data['route'] is Map ? data['route'] as Map : null;
+    final rawCoordinates = route?['coordinates'];
+    final routePoints = rawCoordinates is List
+        ? rawCoordinates.whereType<List>().where((point) => point.length >= 2)
+            .map((point) => LatLng(
+                  (point[1] as num).toDouble(),
+                  (point[0] as num).toDouble(),
+                )).toList()
+        : <LatLng>[];
+    final isStale = data['stale'] == true;
+    final distance = route?['distanceMeters'] is num
+        ? ((route!['distanceMeters'] as num) / 1000).toStringAsFixed(1)
+        : null;
+    final minutes = route?['durationSeconds'] is num
+        ? ((route!['durationSeconds'] as num) / 60).ceil()
+        : null;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: const Color(0xFFEDE8E1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.location_searching_rounded, color: _green),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('موقع كابتن التوصيل',
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w900)),
+              ),
+              if (isStale)
+                const Text('آخر موقع قديم', style: TextStyle(color: _orange, fontSize: 10))
+              else
+                const Text('تحديث مباشر', style: TextStyle(color: _green, fontSize: 10)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              height: 230,
+              child: FlutterMap(
+                key: ValueKey(data['ageSeconds']?.toString() ?? 'driver-map'),
+                options: MapOptions(
+                  initialCenter: LatLng(
+                    (driverLat + destinationLat) / 2,
+                    (driverLng + destinationLng) / 2,
+                  ),
+                  initialZoom: 12,
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: _tileUrl,
+                    userAgentPackageName: 'com.wasel.platform.wasel_mobile',
+                  ),
+                  if (routePoints.length >= 2)
+                    PolylineLayer(polylines: [
+                      Polyline(
+                        points: routePoints,
+                        strokeWidth: 4,
+                        color: _green,
+                      ),
+                    ]),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: driverPoint,
+                      width: 42,
+                      height: 42,
+                      child: const Icon(Icons.delivery_dining_rounded,
+                          color: _orange, size: 34),
+                    ),
+                    Marker(
+                      point: destinationPoint,
+                      width: 42,
+                      height: 42,
+                      child: const Icon(Icons.location_on_rounded,
+                          color: _green, size: 34),
+                    ),
+                  ]),
+                  RichAttributionWidget(attributions: [
+                    TextSourceAttribution('© OpenStreetMap contributors'),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+          if (distance != null && minutes != null) ...[
+            const SizedBox(height: 10),
+            Text('المسافة التقريبية: $distance كم • زمن الطريق: $minutes دقيقة',
+                style: const TextStyle(color: _muted, fontSize: 11)),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _statusHero() {
@@ -504,6 +646,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           padding: const EdgeInsets.only(bottom: 26),
           children: [
             _statusHero(),
+            _driverMapCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
               child: _progressCard(),
