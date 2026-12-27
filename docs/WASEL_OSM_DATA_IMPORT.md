@@ -148,3 +148,9 @@ The OSM preparation pipeline was expanded to include the cartographic context ne
 - Self-hosted glyph ranges are generated from the pinned MapLibre demotiles Noto Sans Regular stack (SIL Open Font License 1.1), covering Latin and Arabic codepoint ranges needed by Damascus labels.
 - Both light and dark WASEL styles reference the same glyph path in Supabase Storage.
 - The PMTiles workflow has an optional upload step using GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY. It uploads the 7.2 MB PMTiles archive, styles and glyph PBFs into the public-read wasel-map-assets bucket and validates byte-range access. Missing secrets cause a clear skip, not a build failure.
+
+
+## Noto Sans licensing and map asset publication
+- The glyph preparation script downloads the Noto Sans Regular license text from the same pinned MapLibre demotiles commit as the glyph PBFs.
+- The PMTiles artifact includes the license file alongside all 11 glyph ranges.
+- Automatic upload now requires only the GitHub Actions secret SUPABASE_SECRET_KEY; the Supabase project URL is configured as a non-secret constant in the workflow.

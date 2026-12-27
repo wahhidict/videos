@@ -115,6 +115,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Commit resolved lockfile to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp apps/mobile/pubspec.lock /tmp/wasel-pubspec.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$PR_HEAD_REF"
+          git checkout -B "$PR_HEAD_REF" "origin/$PR_HEAD_REF"
+          cp /tmp/wasel-pubspec.lock apps/mobile/pubspec.lock
+          git add apps/mobile/pubspec.lock
+          if git diff --cached --quiet; then
+            echo "Flutter lockfile is already current."
+          else
+            git commit -m "chore(wasel-mobile): lock MapLibre dependencies"
+            git push origin HEAD:"$PR_HEAD_REF"
+          fi
+
       - name: Commit generated Android project and lockfile
         if: github.event_name == 'push'
         shell: bash

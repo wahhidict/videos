@@ -43,10 +43,7 @@
       "source-layer": "water",
       "filter": [
         "has",
-        [
-          "get",
-          "waterway"
-        ]
+        "waterway"
       ],
       "layout": {
         "line-cap": "round",

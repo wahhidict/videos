@@ -139,3 +139,9 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - If GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY are configured, the workflow uploads PMTiles, both styles and glyph files to wasel-map-assets, then verifies an HTTP Range read. If secrets are absent, it skips upload safely and preserves the artifact.
 - MapLibre Flutter 0.5.0 dependency resolution, Dart analysis and tests passed; the Android debug APK build also succeeded. Android minimum SDK is now set to API 24 as required by MapLibre.
 - The map widget is still not wired to the new style; current Flutter location picker remains on the legacy map until storage assets are uploaded and visual QA passes.
+
+
+## Upload and license gate
+- The latest PMTiles build also includes 11 Noto Sans Regular glyph PBF ranges for Latin and Arabic and their upstream SIL Open Font License 1.1 file.
+- The upload workflow now needs only one repository Actions secret: SUPABASE_SECRET_KEY. The project URL is fixed to this Supabase project in the workflow; the key value is never printed or committed.
+- If the secret is absent, assets remain available as a GitHub artifact and no Supabase Storage object is created. Current live bucket object count remains zero.

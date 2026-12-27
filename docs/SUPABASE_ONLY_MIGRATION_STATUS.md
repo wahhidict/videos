@@ -113,3 +113,10 @@ Third-party libraries such as Flutter, Leaflet, and map rendering packages are c
 - Do not change the agreed finance rules.
 - Do not delete Cloudinary objects or old image URLs before a verified migration and rollback.
 - Do not claim the app is Supabase-only until Flutter, React, Auth, media, business operations, notifications and all production API routes have passed live tests.
+
+
+## Current map asset bucket and mobile build
+- Migration 025 created public-read bucket wasel-map-assets (100 MiB per object, PMTiles/JSON/protobuf/octet-stream types). It currently contains zero objects because the GitHub Actions secret SUPABASE_SECRET_KEY is not configured.
+- Supabase Auth currently has zero users. The seven demo records are application profiles only; no passwords or login identities exist yet.
+- MapLibre Flutter 0.5.0 resolves against Flutter 3.50.4 / Dart 3.13.4. The Android minSdk is 24; formatting, analysis, tests and Android debug build passed on the current PR head.
+- The two OSM lookup RPCs are SECURITY INVOKER; route RPC remains service_role-only. No map data has been imported into map_places or map_road_edges.

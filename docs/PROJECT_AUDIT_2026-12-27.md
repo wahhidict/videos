@@ -133,3 +133,10 @@
 - PMTiles artifact 17950598859 contains a verified 7.2 MiB archive with roads, buildings, landuse, water, amenities, addresses, places and administrative boundaries.
 - Arabic glyphs are self-hosted from pinned Noto Sans Regular PBF ranges; optional GitHub Actions upload publishes map assets to Supabase Storage when the repository secrets are configured.
 - The Flutter map widget itself is not migrated yet; no external runtime provider has been removed from the current location picker.
+
+
+## Addendum — asset publication and mobile constraints
+- Added Noto Sans Regular glyph PBFs for Latin/Arabic plus the upstream SIL OFL 1.1 license file.
+- PMTiles upload workflow now needs only the GitHub Actions secret SUPABASE_SECRET_KEY; the Supabase URL is configured in the workflow.
+- Flutter SDK constraints are explicit (Dart >=3.13, Flutter >=3.47), MapLibre minimum Android SDK is 24, and PR workflow commits the resolved pubspec.lock back to the PR branch.
+- Current Supabase Storage bucket exists but has zero map objects until the repository secret is added.

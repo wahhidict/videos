@@ -20,7 +20,7 @@
 
 ### Supabase live
 - المشروع wasel-storage، id tvylfueqtysgwroeoanm، حالته ACTIVE_HEALTHY.
-- طبّقت migrations 001–009، 010–014، 016–017، 018–019، 020–022، 023، و024 وفق سجل المشروع؛ يوجد gap في أرقام المصدر التاريخية، لذا يجب مطابقة ملفات المصدر وسجل migrations قبل أي reset/إعادة تشغيل.
+- طبّقت migrations 001–009، 010–014، 016–017، 018–019، 020–022، 023، 024، و025 وفق سجل المشروع؛ يوجد gap في أرقام المصدر التاريخية، لذا يجب مطابقة ملفات المصدر وسجل migrations قبل أي reset/إعادة تشغيل.
 - 40 جدولاً عاماً مرجعياً/تطبيقياً (38 جدول WASEL أساسي + map_places وmap_road_edges) و42 RLS policies.
 - كل الجداول الأساسية مفعّل عليها RLS. جداول الإدارة/المال/السجلات/الجلسات/الرسم الطرقي التي لا تحتاج وصول العميل بقيت default-deny. map_places فقط حصل على SELECT عام لأنه بيانات OSM مرجعية؛ map_road_edges لا يملك وصول عميل.
 - RPC البحث والعكس الجغرافي يعملان SECURITY INVOKER، وتم اختبارهُما كـanon ببيانات عربية مؤقتة ثم rollback.
@@ -174,3 +174,8 @@
 - Light and dark map styles use the same Noto Sans Regular font stack and Supabase Storage glyph path.
 - The PMTiles workflow optionally uploads archive, styles and glyphs to Supabase Storage when GitHub Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY are present; otherwise the artifact remains downloadable.
 - MapLibre Flutter dependency was resolved and Android debug build succeeded. Minimum SDK set to API 24; location-picker integration remains gated on uploaded map assets and on-device visual QA.
+
+
+- The latest PMTiles archive is verified (artifact 17951532722) and the self-hosted glyph bundle contains 11 Noto Sans Regular PBF ranges plus the SIL OFL license. The Supabase Storage upload was skipped because SUPABASE_SECRET_KEY is not configured in GitHub Actions.
+- MapLibre Flutter dependency, Dart analysis, tests and Android debug build passed. The app map screen is not yet migrated; existing Photon/OSM raster map remains active.
+- Supabase Auth has zero users and map tables have zero imported OSM rows. Demo records remain application profiles only.

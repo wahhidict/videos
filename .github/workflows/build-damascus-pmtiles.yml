@@ -80,6 +80,7 @@ jobs:
             data/osm/damascus/tile-archive-manifest.txt
             data/osm/damascus/glyphs/Noto Sans Regular/*.pbf
             data/osm/damascus/glyphs/glyph-manifest.txt
+            data/osm/damascus/glyphs/LICENSE.md
             apps/mobile/assets/maps/wasel-damascus-style.json
             apps/mobile/assets/maps/wasel-damascus-dark-style.json
           if-no-files-found: error
@@ -87,13 +88,13 @@ jobs:
 
       - name: Publish map assets to Supabase Storage when credentials are configured
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${SUPABASE_URL:-}" || -z "${SUPABASE_SECRET_KEY:-}" ]]; then
-            echo "::warning::Automatic Supabase upload skipped. Configure Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY."
+          if [[ -z "${SUPABASE_SECRET_KEY:-}" ]]; then
+            echo "::warning::Automatic Supabase upload skipped. Configure the GitHub Actions secret SUPABASE_SECRET_KEY."
             exit 0
           fi
           BASE_URL="${SUPABASE_URL%/}"
@@ -110,6 +111,7 @@ jobs:
               --data-binary "@${file_path}" >/dev/null
           }
           upload_object "damascus/wasel-damascus.pmtiles" "application/vnd.pmtiles" "data/osm/damascus/wasel-damascus.pmtiles"
+          upload_object "glyphs/LICENSE.md" "application/octet-stream" "data/osm/damascus/glyphs/LICENSE.md"
           upload_object "damascus/wasel-damascus-style.json" "application/json" "apps/mobile/assets/maps/wasel-damascus-style.json"
           upload_object "damascus/wasel-damascus-dark-style.json" "application/json" "apps/mobile/assets/maps/wasel-damascus-dark-style.json"
           for glyph in data/osm/damascus/glyphs/Noto\ Sans\ Regular/*.pbf; do
