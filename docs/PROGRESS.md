@@ -1,9 +1,53 @@
 # سجل تقدم مشروع واصل
 
-**آخر تحديث:** 5 ديسمبر 2026  
+**آخر تحديث:** 27 ديسمبر 2026  
 **مستودع العمل:** `wahhidict/videos`  
-**فرع العمل:** `wasel-delivery`  
+**فرع التشغيل الأساسي:** `wasel-delivery`  
+**فرع توحيد Supabase الجاري:** `wasel-supabase-unification`  
 **الفرع الأصلي المحفوظ دون تعديل:** `vibe/motion-studio-ai-pro-4e7d27`
+
+
+## 0A. تحديث تنفيذي — توحيد Supabase وخرائط دمشق (27 ديسمبر 2026)
+
+> هذا القسم هو الحالة الأحدث ويعلو على أي وصف تاريخي لاحق في هذا السجل. لم يتم دمج فرع التوحيد أو قطع التطبيق إلى Supabase بعد.
+
+### المستودع والفروع
+- مستودع العمل: wahhidict/videos.
+- فرع التشغيل الأساسي wasel-delivery لم يُعدّل في هذه المرحلة.
+- فرع التوحيد wasel-supabase-unification، آخر commit عند التحديث: 5f50d76f9fff19f958ae357ec87a40acc999684c.
+- PR #3 مفتوح كـDraft باتجاه wasel-delivery، ولم يُدمج. لم يتم لمس main أو الفرع الافتراضي.
+- رابط PR: https://github.com/wahhidict/videos/pull/3
+
+### Supabase live
+- المشروع wasel-storage، id tvylfueqtysgwroeoanm، حالته ACTIVE_HEALTHY.
+- طبّقت migrations 001–009، 010–014، 016–017، 018–019، 020–022، 023، و024 وفق سجل المشروع؛ يوجد gap في أرقام المصدر التاريخية، لذا يجب مطابقة ملفات المصدر وسجل migrations قبل أي reset/إعادة تشغيل.
+- 40 جدولاً عاماً مرجعياً/تطبيقياً (38 جدول WASEL أساسي + map_places وmap_road_edges) و42 RLS policies.
+- كل الجداول الأساسية مفعّل عليها RLS. جداول الإدارة/المال/السجلات/الجلسات/الرسم الطرقي التي لا تحتاج وصول العميل بقيت default-deny. map_places فقط حصل على SELECT عام لأنه بيانات OSM مرجعية؛ map_road_edges لا يملك وصول عميل.
+- RPC البحث والعكس الجغرافي يعملان SECURITY INVOKER، وتم اختبارهُما كـanon ببيانات عربية مؤقتة ثم rollback.
+- RPC التوجيه wasel_map_route محصور بـservice_role. اختبار pgRouting اصطناعي نجح ثم rollback؛ جدول الطرق الحقيقي ما زال فارغاً.
+- Auth claim آمن: لا يوجد ربط حساب مميز بالبريد وحده؛ المطالبة تتطلب بريداً مؤكداً ورمز دعوة أحادي الاستخدام مخزناً hash. لا يوجد Auth invitation issuer أو واجهة claim منشورة بعد.
+- Edge Functions المنشورة حالياً: صفر. ملف demo seeder القديم الذي احتوى كلمات مرور تجريبية ثابتة وبيانات النبك حُذف من فرع التوحيد؛ حسابات المطاعم/السائق/العميل الموجودة هي application profiles وليست حسابات Auth بكلمات مرور.
+
+### خرائط دمشق وOSM
+- MapLibre هو اتجاه العرض المستهدف؛ OpenStreetMap مصدر البيانات، وSupabase Storage هدف استضافة ملفات الخرائط. لا Google Maps/Mapbox/Photon/OSRM-hosted services في التصميم النهائي.
+- Workflow 52047251639 اكتمل بنجاح؛ artifact 17950513762 بحجم 7.63 MB ZIP.
+- مخرجات الـartifact: 119 مضلع علاقة إدارية للمراجعة، 55 معلم/مكان، 21,879 طريقاً LineString، 503 عناصر عنوان، و6,093 amenity.
+- تم العثور على relation 7328462 باسم محافظة دمشق، admin_level=4، هندسته MultiPolygon صحيحة وحدودها: 36.1971499,33.4586056 إلى 36.3559115,33.5718338. هذا مرشح حدود محافظة وليس مضلع توصيل معتمداً؛ لا تعتمد coverage تلقائياً.
+- لم تُستورد الطرق أو الأماكن إلى Supabase بعد، ولم يُبنَ PMTiles أو يُرفع إلى Storage. لا يوجد MapLibre في Flutter بعد؛ شاشة اختيار الموقع لا تزال على flutter_map/Photon/بلاطات OSM العامة.
+
+### ما لا يزال يمنع قطع التطبيق
+- Flutter وReact ما زالا يستخدمان NestJS/Neon في المسار الحالي؛ Supabase demo catalogue غير ظاهر في APK الحالي.
+- لا توجد Edge Functions إنتاجية بعد، ولا نقل Auth أو business RPCs أو Realtime للعميل.
+- Storage buckets خاصة وموجودة، لكن اختبار upload/read end-to-end ودمج Flutter المباشر لم يكتمل.
+- لم تُنقل بيانات Neon إلى Supabase ولم تُجرَ reconciliation أو rollback rehearsal. Neon وNestJS لا يزالان authoritative.
+- لا يوجد APK جديد ناتج عن هذا الفرع، ولا Release signed.
+- لا تغيير على ثوابت المال: شحن السائق مسبقاً، top-up تسجله الإدارة، عمولة المنصة على أجرة التوصيل فقط بعد إتمام الطلب، والمطعم يدفع أجرة السائق كاملة.
+
+### آخر إجراءات التحقق
+- تشغيل OSM corrected extraction نجح.
+- Supabase security advisor بعد hardening: 12 public tables + private invite table default-deny بلا policies؛ spatial_ref_sys وPostGIS platform-managed findings لا تزال قائمة؛ ثلاثة PostGIS st_estimatedextent SECURITY DEFINER overloads ما زالت تحذيرات منصة. Map lookup RPC لم تعد تظهر كـSECURITY DEFINER.
+- التوجيه التجريبي والبحث العربي التجريبي تم rollback لهما؛ لا توجد صفوف اختبار متبقية في جداول الخرائط.
+
 
 ## 0. موثوقية إنشاء الطلبات — 5 ديسمبر 2026
 
