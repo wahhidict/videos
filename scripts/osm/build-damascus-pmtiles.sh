@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="${1:-data/osm/damascus}"
 cd "$ROOT"
 
-for layer in roads places addresses amenities boundaries; do
+for layer in roads places addresses amenities buildings landuse water boundaries; do
   test -s "tile-$layer.geojson"
 done
 
@@ -23,6 +23,9 @@ tippecanoe \
   -L places:tile-places.geojson \
   -L addresses:tile-addresses.geojson \
   -L amenities:tile-amenities.geojson \
+  -L buildings:tile-buildings.geojson \
+  -L landuse:tile-landuse.geojson \
+  -L water:tile-water.geojson \
   -L boundaries:tile-boundaries.geojson
 
 pmtiles convert wasel-damascus.mbtiles wasel-damascus.pmtiles
