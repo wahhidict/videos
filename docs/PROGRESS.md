@@ -179,3 +179,7 @@
 - The latest PMTiles archive is verified (artifact 17951532722) and the self-hosted glyph bundle contains 11 Noto Sans Regular PBF ranges plus the SIL OFL license. The Supabase Storage upload was skipped because SUPABASE_SECRET_KEY is not configured in GitHub Actions.
 - MapLibre Flutter dependency, Dart analysis, tests and Android debug build passed. The app map screen is not yet migrated; existing Photon/OSM raster map remains active.
 - Supabase Auth has zero users and map tables have zero imported OSM rows. Demo records remain application profiles only.
+
+
+- Supabase migration source files now mirror the exact live migration-history timestamps, including the previously missing Auth/restaurant/promotion migrations.
+- Fixed an authenticated RLS gap for promotions: approved active promotions are now visible to signed-in customers; restaurant members/admins can read their workflow records. Smoke test returned 5 rows.

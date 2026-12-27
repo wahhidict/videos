@@ -140,3 +140,10 @@
 - PMTiles upload workflow now needs only the GitHub Actions secret SUPABASE_SECRET_KEY; the Supabase URL is configured in the workflow.
 - Flutter SDK constraints are explicit (Dart >=3.13, Flutter >=3.47), MapLibre minimum Android SDK is 24, and PR workflow commits the resolved pubspec.lock back to the PR branch.
 - Current Supabase Storage bucket exists but has zero map objects until the repository secret is added.
+
+
+## Addendum — Supabase migration source integrity
+- All migration versions recorded by Supabase are now represented by timestamp-matched files under supabase/migrations.
+- Core migrations 001–009 are mirrored from database/migrations; NestJS retains its original migration directory.
+- Missing historical Auth/restaurant/promotion migration sources were reconstructed from the live database. The reconstructed Auth trigger source is hardened against email-only identity linking.
+- Migration 027 adds authenticated approved-promotion visibility; authenticated-role smoke test returned the five approved demo promotions.

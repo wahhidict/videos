@@ -120,3 +120,11 @@ Third-party libraries such as Flutter, Leaflet, and map rendering packages are c
 - Supabase Auth currently has zero users. The seven demo records are application profiles only; no passwords or login identities exist yet.
 - MapLibre Flutter 0.5.0 resolves against Flutter 3.50.4 / Dart 3.13.4. The Android minSdk is 24; formatting, analysis, tests and Android debug build passed on the current PR head.
 - The two OSM lookup RPCs are SECURITY INVOKER; route RPC remains service_role-only. No map data has been imported into map_places or map_road_edges.
+
+
+## Migration source reconciliation (27 Dec 2026)
+
+- Supabase migration history versions are now mirrored under supabase/migrations using the exact recorded timestamps.
+- Legacy database/migrations/001–009 are retained for NestJS and copied into timestamped Supabase migration files.
+- Historical 013, 014, 016 and 017 source files were missing from the repository despite being applied in Supabase. Their current-state source has been reconstructed; the 014/017 Auth trigger source is intentionally hardened to avoid email-only profile linking.
+- Migration 027 (version 20261227032508) fixes authenticated promotion visibility: customers see approved active promotions, while restaurant members/admins can read workflow records. Live smoke test returned 5 approved promotions for authenticated role.
