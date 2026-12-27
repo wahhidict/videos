@@ -1,0 +1,94 @@
+name: WASEL Import Damascus Map Places
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-map-place-import.py"
+      - ".github/workflows/import-damascus-map-places.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download reviewed Damascus OSM place/address candidates
+        uses: actions/download-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          repository: ${{ github.repository }}
+          run-id: 52047785775
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/osm/damascus
+
+      - name: Normalize, deduplicate and privacy-filter OSM place/address records
+        run: |
+          python3 scripts/osm/prepare-map-place-import.py \
+            --input-dir data/osm/damascus \
+            --output-dir data/osm/import \
+            --batch-size 250
+          cat data/osm/import/manifest.json
+
+      - name: Upload normalized import evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-damascus-map-place-import
+          path: |
+            data/osm/import/manifest.json
+            data/osm/import/batches/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Import OSM place/address batches into Supabase
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_SECRET_KEY:-}" ]]; then
+            echo "::error::SUPABASE_SECRET_KEY is required for the service-role import RPC."
+            exit 1
+          fi
+          base="${SUPABASE_URL%/}"
+          for batch in data/osm/import/batches/batch-*.json; do
+            result="$(curl --fail --silent --show-error --retry 3 --retry-all-errors \
+              -X POST "${base}/rest/v1/rpc/wasel_import_map_places" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Content-Type: application/json" \
+              --data-binary "@${batch}")"
+            echo "Imported ${batch}: RPC rows=${result}"
+          done
+
+      - name: Verify Arabic search through the public Supabase RPC
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${SUPABASE_URL%/}"
+          curl --fail --silent --show-error \
+            -X POST "${base}/rest/v1/rpc/wasel_map_search_places" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            -H "Content-Type: application/json" \
+            --data '{"p_query":"كازية الفيلات الغربية","p_center_lat":33.5138,"p_center_lng":36.2765,"p_limit":10}' \
+            -o /tmp/wasel-map-search.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path("/tmp/wasel-map-search.json").read_text(encoding="utf-8"))
+          if not rows:
+              raise SystemExit("Arabic search smoke test returned no imported OSM place.")
+          print("Arabic search verified:", json.dumps(rows[0], ensure_ascii=False))
+          PY
+          echo "Supabase OSM place/address import and public lookup verified."
