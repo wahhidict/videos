@@ -572,6 +572,21 @@ class WaselApi {
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
+  Future<Map<String, dynamic>> getDrivingRoute({
+    required double fromLat,
+    required double fromLng,
+    required double toLat,
+    required double toLng,
+  }) async {
+    final query = Uri(queryParameters: {
+      'fromLat': fromLat.toString(),
+      'fromLng': fromLng.toString(),
+      'toLat': toLat.toString(),
+      'toLng': toLng.toString(),
+    }).query;
+    return await _request('/maps/route?$query') as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> createOrder({
     required String restaurantId,
     required String zoneId,
