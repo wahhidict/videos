@@ -30,6 +30,7 @@ The following source files were fetched from `wasel-delivery` and applied in seq
 | 008 | `database/migrations/008_product_image_indexes.sql` | Product image lookup index |
 | 009 | `database/migrations/009_driver_location_tracking_index.sql` | Latest driver GPS lookup index |
 | 010 | `supabase/migrations/202612270010_enable_default_deny_rls.sql` | Enables RLS on WASEL application tables; no policies yet |
+| 011 | `supabase/migrations/202612270011_harden_postgis_public_surface.sql` | Pins `prevent_mutation()` search path; platform-owned PostGIS objects were deliberately left unchanged |
 
 The existing private Storage bucket migration was already recorded in Supabase before this schema work.
 
@@ -78,7 +79,7 @@ All other queried existing application tables returned zero rows.
 - Policy count is currently zero for each such table. This is intentional default-deny protection, **not a completed authorization model**.
 - `spatial_ref_sys` remains a PostGIS system table and was excluded from the RLS loop.
 - The immutable triggers for `audit_logs` and `financial_ledger` are present.
-- Security advisor returned no lints at the time checked. This does not substitute for role-level authorization tests.
+- Latest security advisor findings: 38 INFO findings for the intentional RLS-enabled/no-policy default-deny state; one ERROR for PostGIS system table `spatial_ref_sys` (platform-managed ownership prevented enabling RLS); WARN for PostGIS installed in `public` and three exposed `st_estimatedextent` SECURITY DEFINER overloads. The app-owned `prevent_mutation()` trigger function search path has been pinned. These remaining PostGIS findings are open and must be addressed or explicitly accepted before public launch.
 - Performance advisor reports missing indexes on several foreign-key columns and unused indexes on an empty/new target. Do not remove indexes solely because they are currently unused; add/adjust FK indexes after workload review.
 
 ## Current migration state in Supabase
@@ -95,6 +96,7 @@ Recorded migrations:
 - `wasel_008_product_image_indexes`
 - `wasel_009_driver_location_tracking_index`
 - `wasel_enable_default_deny_rls`
+- `wasel_pin_prevent_mutation_search_path`
 
 ## Backend capability map (NestJS baseline)
 
@@ -114,7 +116,7 @@ This is the migration map for the existing REST API. It is an inventory, not a c
 ## Hard blockers before cutover
 
 1. **RLS policies:** design and test policies per actor and ownership for customer, driver, restaurant owner/staff, admin and service-role workflows. Do not create broad `USING (true)` policies.
-2. **Auth migration:** current `users` contains password hashes, encrypted 2FA material and refresh-session hashes. Supabase Auth migration needs a verified hash-algorithm compatibility plan, user-ID preservation, recovery/OTP design, session invalidation/rotation policy, and a tested rollback. Never expose these fields through client APIs.
+2. **Auth migration:** current NestJS uses Argon2id password hashes, custom JWT access/refresh tokens, SHA-256 hashed refresh-session records, and encrypted 2FA material. Supabase Auth migration needs a verified Argon2id compatibility/import strategy (or forced reset flow), user-ID preservation, recovery/OTP design, session invalidation/rotation policy, and a tested rollback. Never expose these fields through client APIs.
 3. **Data transfer:** prepare a consistent snapshot/export/import and reconciliation plan for all source rows, PostGIS geography, sequences, foreign keys, financial ledger totals, order state history and audit logs. Preserve IDs and financial precision.
 4. **Schema drift:** investigate missing Neon `order_idempotency_keys` and migration history. Also compare all deployed columns, constraints, indexes, functions and grants against source migrations.
 5. **Application replacement:** Flutter and React currently rely on the NestJS REST contract. Implement and contract-test the replacement API before changing clients.
