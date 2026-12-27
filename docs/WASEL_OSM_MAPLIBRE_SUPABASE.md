@@ -107,4 +107,5 @@ No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutt
 - Both endpoints are bounded to the Damascus staging envelope and snapped only to actual graph vertices within a capped distance.
 - The function returns no route when the graph is empty, the snap is too distant, or both endpoints resolve to the same vertex. It never substitutes a straight-line path.
 - Applied to Supabase as `wasel_damascus_pgrouting_rpc`; tested against the currently empty graph (zero route rows) and checked grants (anon=false, authenticated=false, service_role=true).
+- A synthetic two-edge route was also executed inside a transaction and rolled back: pgRouting returned the expected ordered LineString, 237.59 m graph distance, 300 s cost, and zero snap offsets. No test edges were retained in the database.
 - Routing costs are expected to represent seconds when the import pipeline is finalized; the OSM graph builder must encode one-way restrictions using `reverse_cost = -1` and validate turn restrictions before production routing is enabled.
