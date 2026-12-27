@@ -7,7 +7,6 @@ on:
       - wasel-supabase-unification
     paths:
       - "scripts/osm/prepare-damascus-road-graph.py"
-      - ".github/workflows/import-damascus-road-graph.yml"
       - "supabase/migrations/**"
 
 permissions:
@@ -85,6 +84,26 @@ jobs:
             rm -f "${response_file}"
           done
           echo "Imported edge rows: ${imported}" | tee data/osm/road-graph/import-result.txt
+
+      - name: Refresh spatially indexed road nodes
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${SUPABASE_URL%/}"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors \
+            -X POST "${base}/rest/v1/rpc/wasel_refresh_map_road_nodes" \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Content-Type: application/json" \
+            --data '{}')"
+          echo "Refreshed indexed OSM road nodes: ${response}"
+          nodes="${response//[^0-9]/}"
+          if [[ ! "${nodes}" =~ ^[0-9]+$ || "${nodes}" -lt 10000 ]]; then
+            echo "::error::Unexpectedly small road-node set: ${response}"
+            exit 1
+          fi
 
       - name: Verify service-role road-edge count
         env:
