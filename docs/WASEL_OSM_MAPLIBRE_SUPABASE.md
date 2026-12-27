@@ -85,3 +85,16 @@ Migration `202612270020_osm_maps_pgrouting` was added to this branch and applied
 7. App tests and APK build pass; only then remove the legacy Photon and NestJS map calls.
 
 No Neon/NestJS shutdown or production cutover is implied by this design record.
+
+
+## Damascus data intake and lookup RPCs
+
+The reproducible source preparation workflow is documented in `docs/WASEL_OSM_DATA_IMPORT.md`. It uses a single public Geofabrik Syria PBF snapshot as an offline source, then clips it to an approved Damascus delivery polygon before import. The temporary rectangular envelope is only for staging and must not be used as the production delivery boundary.
+
+Migration `202612270022_damascus_map_lookup_rpcs` is applied to Supabase:
+- `wasel_map_search_places`: bounded, read-only search returning at most 10 place records near a Damascus map centre.
+- `wasel_map_reverse_lookup`: bounded nearest-feature lookup with a maximum 1 km radius.
+- Both functions are SECURITY DEFINER with a fixed search path and explicit EXECUTE grants to anon/authenticated. Direct reads of `map_places` and `map_road_edges` remain blocked by RLS with no client policies.
+- Both RPCs were invoked successfully against the current empty dataset and returned zero rows as expected. They are not yet a working geocoder until the OSM place import is completed.
+
+No road graph, PMTiles archive, Storage bucket, Edge Function, or MapLibre Flutter screen has been deployed by this step.
