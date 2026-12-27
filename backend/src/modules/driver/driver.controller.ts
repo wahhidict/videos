@@ -1,10 +1,16 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Post, Patch, Req } from '@nestjs/common';
-import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { DatabaseService } from '../../common/database.service';
 import { AuthenticatedPrincipal, Roles } from '../../common/guards/jwt-rbac.guard';
 
 class DriverOnlineDto {
   @IsBoolean() isOnline!: boolean;
+}
+
+class DriverLocationDto {
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
+  @IsNumber() @Min(0) @Max(100) accuracyMeters!: number;
 }
 
 class SubmitTopupDto {
@@ -101,6 +107,32 @@ export class DriverController {
     );
     if (!res.rows[0]) throw new NotFoundException('ملف السائق غير موجود.');
     return res.rows[0];
+  }
+
+  @Post('location')
+  async updateLocation(
+    @Req() req: { user: AuthenticatedPrincipal },
+    @Body() body: DriverLocationDto,
+  ) {
+    const profile = await this.db.query<{ is_online: boolean }>(
+      'SELECT is_online FROM driver_profiles WHERE user_id = $1',
+      [req.user.userId],
+    );
+    if (!profile.rows[0]?.is_online) {
+      throw new ForbiddenException('فعّل حالة الاتصال قبل إرسال موقعك.');
+    }
+    const result = await this.db.query(
+      `INSERT INTO driver_locations (driver_id, location, recorded_at)
+       SELECT $1, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, NOW()
+        WHERE NOT EXISTS (
+          SELECT 1 FROM driver_locations
+           WHERE driver_id = $1 AND recorded_at > NOW() - INTERVAL '5 seconds'
+        )
+       RETURNING id, recorded_at`,
+      [req.user.userId, body.lng, body.lat],
+    );
+    if (!result.rows[0]) return { accepted: false, throttled: true };
+    return { accepted: true, recordedAt: result.rows[0].recorded_at };
   }
 
   @Post('topup-requests')
