@@ -34,7 +34,7 @@ export function App() {
   const [settlementNotes, setSettlementNotes] = useState<Record<string, string>>({});
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
-  const [zoneCity, setZoneCity] = useState('النبك');
+  const [zoneCity, setZoneCity] = useState('دمشق');
   const [zoneName, setZoneName] = useState('');
   const [zoneBaseFee, setZoneBaseFee] = useState('');
   const [zoneCenterLat, setZoneCenterLat] = useState('');
@@ -202,7 +202,7 @@ export function App() {
             </div>
 
             <form onSubmit={handleAuthSubmit}>
-              {mode !== 'LOGIN' && (
+              {mode === 'REGISTER' && (
                 <>
                   <input
                     className="wasel-input"
@@ -222,15 +222,18 @@ export function App() {
               )}
 
               {mode === 'BOOTSTRAP' && (
-                <input
-                  className="wasel-input"
-                  type="password"
-                  placeholder="سر تهيئة المدير (المحفوظ على الخادم)"
-                  value={bootstrapSecret}
-                  onChange={(e) => setBootstrapSecret(e.target.value)}
-                  minLength={32}
-                  required
-                />
+                <>
+                  <p className="wasel-badge">استخدم حسابك الحالي الموثّق في واصل. لن يتم إنشاء حساب جديد في هذه الخطوة.</p>
+                  <input
+                    className="wasel-input"
+                    type="password"
+                    placeholder="رمز التهيئة لمرة واحدة"
+                    value={bootstrapSecret}
+                    onChange={(e) => setBootstrapSecret(e.target.value)}
+                    minLength={32}
+                    required
+                  />
+                </>
               )}
 
               <input
