@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 
+import '../services/wasel_supabase.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -77,6 +79,48 @@ class _SecureWaselSessionStore implements WaselSessionStore {
 
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
+  static const bool _useSupabaseBackend =
+      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
+
+  AuthSession _sessionFromSupabase(dynamic value) {
+    final user = value.user;
+    final metadata = user.appMetadata as Map<String, dynamic>? ?? const {};
+    final rawRoles = metadata['roles'];
+    final roles = rawRoles is List
+        ? rawRoles.map((role) => role.toString()).toList(growable: false)
+        : const <String>[];
+    return AuthSession(
+      accessToken: value.accessToken.toString(),
+      refreshToken: value.refreshToken.toString(),
+      userId: (metadata['app_user_id'] ?? user.id).toString(),
+      email: (user.email ?? '').toString(),
+      roles: roles,
+    );
+  }
+
+  Future<dynamic> _supabaseRpc(String name, Map<String, dynamic> params) async {
+    try {
+      return await WaselSupabase.client.rpc(name, params: params);
+    } catch (error) {
+      throw WaselApiException(_supabaseErrorMessage(error));
+    }
+  }
+
+  String _supabaseErrorMessage(Object error) {
+    final raw = error.toString();
+    if (raw.contains('DELIVERY_ADDRESS_OUTSIDE_SERVICE_ZONE')) {
+      return 'عنوان التوصيل خارج نطاق الخدمة المعتمد حالياً.';
+    }
+    if (raw.contains('RESTAURANT_UNAVAILABLE')) return 'المطعم مغلق حالياً.';
+    if (raw.contains('MINIMUM_ORDER_NOT_MET')) return 'قيمة الطلب أقل من الحد الأدنى للمطعم.';
+    if (raw.contains('CUSTOMER_AUTH_REQUIRED') || raw.contains('AUTH_REQUIRED')) {
+      return 'سجّل الدخول بحساب زبون موثّق للمتابعة.';
+    }
+    if (raw.contains('VERIFIED_EMAIL_REQUIRED')) {
+      return 'يجب تأكيد البريد الإلكتروني قبل استخدام الحساب.';
+    }
+    return 'تعذرت العملية على Supabase. تحقق من البيانات والصلاحيات ثم حاول مجدداً.';
+  }
 
   WaselApi({
     String? baseUrl,
@@ -100,6 +144,14 @@ class WaselApi {
   Future<AuthSession?>? _refreshInFlight;
 
   Future<void> restoreSession() async {
+    if (_useSupabaseBackend) {
+      if (!WaselSupabase.isInitialized) {
+        throw const WaselApiException('إعداد Supabase غير مكتمل في هذه النسخة.');
+      }
+      final current = WaselSupabase.session;
+      session = current == null ? null : _sessionFromSupabase(current);
+      return;
+    }
     String? stored;
     try {
       stored = await _sessionStore.read(_sessionStorageKey);
@@ -295,6 +347,18 @@ class WaselApi {
   }
 
   Future<AuthSession> login(String email, String password) async {
+    if (_useSupabaseBackend) {
+      try {
+        final response = await WaselSupabase.signIn(email: email, password: password);
+        final current = response.session ?? WaselSupabase.session;
+        if (current == null) throw const WaselApiException('لم يتم إنشاء جلسة دخول صالحة.');
+        session = _sessionFromSupabase(current);
+        return session!;
+      } catch (error) {
+        if (error is WaselApiException) rethrow;
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
     final data = await _request(
       '/auth/login',
       method: 'POST',
@@ -314,6 +378,24 @@ class WaselApi {
     required String password,
     required String role,
   }) async {
+    if (_useSupabaseBackend) {
+      if (role != 'CUSTOMER') {
+        throw const WaselApiException('إنشاء الحسابات العامة متاح للزبائن فقط. حسابات السائقين والمطاعم تُفعّل بدعوة إدارية.');
+      }
+      try {
+        final response = await WaselSupabase.signUpCustomer(
+          email: email, password: password, fullName: fullName, phone: phone);
+        final current = response.session;
+        if (current == null) {
+          throw const WaselApiException('تم إنشاء الحساب. افتح بريدك الإلكتروني وأكّد الحساب، ثم سجّل الدخول.');
+        }
+        session = _sessionFromSupabase(current);
+        return session!;
+      } catch (error) {
+        if (error is WaselApiException) rethrow;
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
     final data = await _request(
       '/auth/register',
       method: 'POST',
@@ -360,17 +442,41 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listRestaurants() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('restaurants')
+            .select('id,zone_id,name_ar,description_ar,address_text,logo_url,cover_image_url,status,is_temporarily_closed,working_hours_json,min_order_amount,delivery_fee,delivery_fee_paid_by,location')
+            .eq('status', 'ACTIVE').isFilter('deleted_at', null)
+            .order('created_at', ascending: false);
+        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data =
         await _request('/restaurants', requiresAuth: false) as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
   Future<Map<String, dynamic>?> getMyRestaurant() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('restaurants').select('*')
+            .eq('owner_user_id', session?.userId ?? '').isFilter('deleted_at', null).maybeSingle();
+        return data == null ? null : Map<String, dynamic>.from(data);
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data = await _request('/restaurants/mine');
     return data is Map<String, dynamic> ? data : null;
   }
 
   Future<List<Map<String, dynamic>>> listServiceZones() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('service_zones')
+            .select('id,city_name,name_ar,base_delivery_fee,is_active,coverage_polygon')
+            .eq('is_active', true).order('city_name');
+        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data =
         await _request('/restaurants/service-zones', requiresAuth: false)
             as List<dynamic>;
@@ -487,8 +593,33 @@ class WaselApi {
   }
 
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/menu',
-        requiresAuth: false) as Map<String, dynamic>;
+    if (_useSupabaseBackend) {
+      try {
+        final client = WaselSupabase.client;
+        final categories = await client.from('categories').select('id,restaurant_id,name_ar,sort_order')
+            .eq('restaurant_id', restaurantId).order('sort_order');
+        final products = await client.from('products').select('id,restaurant_id,category_id,name_ar,description_ar,price,is_available,is_deleted')
+            .eq('restaurant_id', restaurantId).eq('is_available', true).eq('is_deleted', false).order('name_ar');
+        final ids = (products as List).map((p) => p['id'].toString()).toList();
+        final options = ids.isEmpty ? <dynamic>[] : await client.from('product_options')
+            .select('id,product_id,option_name_ar,extra_price').inFilter('product_id', ids);
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final option in options as List) {
+          final row = Map<String, dynamic>.from(option as Map);
+          (grouped[row['product_id'].toString()] ??= []).add({
+            'id': row['id'], 'option_name_ar': row['option_name_ar'], 'extra_price': row['extra_price']});
+        }
+        return {
+          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row as Map)).toList(),
+          'products': (products as List).map((row) {
+            final product = Map<String, dynamic>.from(row as Map);
+            product['options'] = grouped[product['id'].toString()] ?? <Map<String, dynamic>>[];
+            return product;
+          }).toList(),
+        };
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
+    return await _request('/restaurants/$restaurantId/menu', requiresAuth: false) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> uploadRestaurantProductImage({
@@ -577,6 +708,12 @@ class WaselApi {
     required double lng,
     required double accuracyMeters,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_record_driver_location', {
+        'p_lat': lat, 'p_lng': lng,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/driver/location',
       method: 'POST',
@@ -589,8 +726,11 @@ class WaselApi {
   }
 
   Future<Map<String, dynamic>> getOrderDriverLocation(String orderId) async {
-    return await _request('/orders/$orderId/driver-location')
-        as Map<String, dynamic>;
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_order_driver_location', {'p_order_id': orderId});
+      return Map<String, dynamic>.from(result as Map);
+    }
+    return await _request('/orders/$orderId/driver-location') as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> getDrivingRoute({
@@ -599,6 +739,15 @@ class WaselApi {
     required double toLat,
     required double toLng,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_client_map_route', {
+        'p_from_lat': fromLat, 'p_from_lng': fromLng,
+        'p_to_lat': toLat, 'p_to_lng': toLng,
+      });
+      final rows = result is List ? result : const [];
+      if (rows.isEmpty) throw const WaselApiException('لا يوجد مسار طرق صالح بين الموقعين.');
+      return Map<String, dynamic>.from(rows.first as Map);
+    }
     final query = Uri(queryParameters: {
       'fromLat': fromLat.toString(),
       'fromLng': fromLng.toString(),
@@ -660,6 +809,34 @@ class WaselApi {
           'payload': payloadFingerprint,
         }));
 
+    if (_useSupabaseBackend) {
+      try {
+        final response = await _supabaseRpc('wasel_create_order', {
+          'p_restaurant_id': restaurantId,
+          'p_zone_id': zoneId,
+          'p_address_text': addressText,
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_phone': phone,
+          'p_delivery_notes': deliveryNotes,
+          'p_items': items,
+          'p_idempotency_key': idempotencyKey,
+        });
+        final latestPendingRaw = await _sessionStore.read(storageKey);
+        if (latestPendingRaw != null) {
+          try {
+            final latestPending = jsonDecode(latestPendingRaw);
+            if (latestPending is Map<String, dynamic> && latestPending['key'] == idempotencyKey) {
+              await _sessionStore.delete(storageKey);
+            }
+          } catch (_) { await _sessionStore.delete(storageKey); }
+        }
+        return Map<String, dynamic>.from(response as Map);
+      } catch (error) {
+        if (error is WaselApiException) rethrow;
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
     final response = await _request(
       '/orders',
       method: 'POST',
@@ -688,6 +865,13 @@ class WaselApi {
     String? reason,
     int? prepMinutes,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_transition_order_status', {
+        'p_order_id': orderId, 'p_target_status': targetStatus,
+        'p_reason': reason, 'p_prep_minutes': prepMinutes,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/orders/$orderId/status',
       method: 'PATCH',
@@ -701,6 +885,12 @@ class WaselApi {
 
   Future<Map<String, dynamic>> completeDelivery(
       String orderId, String cashCollected) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_complete_delivery', {
+        'p_order_id': orderId, 'p_cash_collected': cashCollected,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/orders/$orderId/complete-delivery',
       method: 'POST',
@@ -710,6 +900,12 @@ class WaselApi {
 
   Future<Map<String, dynamic>> declineDriverOffer(
       String orderId, String reason) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_decline_driver_offer', {
+        'p_order_id': orderId, 'p_reason': reason,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/orders/$orderId/decline-driver-offer',
       method: 'POST',
@@ -765,15 +961,41 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listOrders() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('orders')
+            .select('*,order_items(*),order_status_history(*)')
+            .order('created_at', ascending: false);
+        return (data as List).map((row) {
+          final order = Map<String, dynamic>.from(row as Map);
+          order['status_history'] = order.remove('order_status_history') ?? [];
+          return order;
+        }).toList();
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data = await _request('/orders') as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
   Future<Map<String, dynamic>> getDriverWallet() async {
+    if (_useSupabaseBackend) {
+      try {
+        final driverId = session?.userId ?? '';
+        final client = WaselSupabase.client;
+        final wallet = await client.from('driver_wallets').select('*').eq('driver_id', driverId).maybeSingle();
+        final transactions = await client.from('wallet_transactions').select('*').eq('driver_id', driverId).order('created_at', ascending: false).limit(100);
+        final receivables = await client.from('driver_receivables').select('*').eq('driver_id', driverId).order('created_at', ascending: false).limit(100);
+        return {'wallet': wallet ?? {}, 'transactions': transactions, 'receivables': receivables};
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     return await _request('/driver/wallet') as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> setDriverOnline(bool online) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_set_driver_online', {'p_is_online': online});
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/driver/online-status',
       method: 'PATCH',
@@ -782,6 +1004,9 @@ class WaselApi {
   }
 
   void signOut() {
+    if (_useSupabaseBackend && WaselSupabase.isInitialized) {
+      unawaited(WaselSupabase.signOut());
+    }
     session = null;
     unawaited(_clearStoredSession());
   }
