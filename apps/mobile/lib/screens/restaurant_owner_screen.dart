@@ -18,6 +18,7 @@ class RestaurantOwnerScreen extends StatefulWidget {
 
 class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   final _description = TextEditingController();
   final _address = TextEditingController();
   final _minimum = TextEditingController();
@@ -53,6 +54,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     _description.dispose();
     _address.dispose();
     _minimum.dispose();
@@ -66,6 +68,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     try {
       final restaurant = await widget.api.getMyRestaurant();
       final zones = await widget.api.listServiceZones();
+      final phone = await widget.api.getMyPhone();
       List<Map<String, dynamic>> categories = [];
       List<Map<String, dynamic>> products = [];
       if (restaurant != null && restaurant['status'] == 'ACTIVE') {
@@ -81,6 +84,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       if (!mounted) return;
       setState(() {
         _restaurant = restaurant;
+        if (_phone.text.isEmpty) _phone.text = phone;
         _temporarilyClosed = restaurant?['is_temporarily_closed'] == true;
         final hours = restaurant?['working_hours_json'];
         if (hours is Map) {
@@ -135,7 +139,9 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         _restaurantLng == null ||
         _zoneId == null ||
         _name.text.trim().isEmpty ||
-        _address.text.trim().isEmpty ||
+        _address.text.trim().length < 8 ||
+        _phone.text.replaceAll(RegExp(r'\\D'), '').length < 7 ||
+        _phone.text.replaceAll(RegExp(r'\\D'), '').length > 15 ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
       setState(() =>
@@ -147,6 +153,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       _error = null;
     });
     try {
+      await widget.api.updateMyPhone(_phone.text.trim());
       await widget.api.submitRestaurantApplication(
         zoneId: _zoneId!,
         nameAr: _name.text.trim(),
@@ -688,6 +695,15 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             decoration: const InputDecoration(
                                 labelText: 'وصف المطعم',
                                 prefixIcon: Icon(Icons.description_outlined))),
+                        const SizedBox(height: 10),
+                        TextField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            decoration: const InputDecoration(
+                                labelText: 'رقم هاتف المطعم للتواصل',
+                                helperText: 'رقم حقيقي يمكن للإدارة التواصل معك عبره',
+                                prefixIcon: Icon(Icons.phone_outlined))),
                         const SizedBox(height: 10),
                         TextField(
                             controller: _address,
