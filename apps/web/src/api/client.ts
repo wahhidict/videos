@@ -1,3 +1,6 @@
+import { SupabaseWaselApiClient } from './supabase-client';
+import { waselSupabaseDataSourceEnabled } from './supabase';
+
 export type UserRole =
   | 'CUSTOMER'
   | 'DRIVER'
@@ -71,6 +74,10 @@ class WaselApiClient {
   }
 
   getSession(): AuthSession | null {
+    return this.session;
+  }
+
+  async restoreSession(): Promise<AuthSession | null> {
     return this.session;
   }
 
@@ -328,4 +335,7 @@ class WaselApiClient {
   }
 }
 
-export const waselApi = new WaselApiClient();
+const legacyWaselApi = new WaselApiClient();
+export const waselApi = waselSupabaseDataSourceEnabled
+  ? new SupabaseWaselApiClient()
+  : legacyWaselApi;
