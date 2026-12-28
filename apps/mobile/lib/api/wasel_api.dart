@@ -157,6 +157,10 @@ class WaselApi {
       } catch (_) {
         session = _sessionFromSupabase(current);
       }
+      if (session?.roles.isEmpty ?? false) {
+        await WaselSupabase.signOut();
+        session = null;
+      }
       return;
     }
     String? stored;
@@ -356,7 +360,11 @@ class WaselApi {
     return decoded;
   }
 
-  Future<AuthSession> login(String email, String password) async {
+  Future<AuthSession> login(
+    String email,
+    String password, {
+    String? inviteToken,
+  }) async {
     if (_useSupabaseBackend) {
       try {
         final response = await WaselSupabase.signIn(email: email, password: password);
@@ -366,8 +374,18 @@ class WaselApi {
           final refreshed = await WaselSupabase.client.auth.refreshSession();
           current = refreshed.session ?? current;
         } catch (_) {}
-        session = _sessionFromSupabase(current);
-        return session!;
+        var mapped = _sessionFromSupabase(current);
+        if (inviteToken != null && inviteToken.trim().isNotEmpty) {
+          return await claimProfileInvite(inviteToken.trim());
+        }
+        if (mapped.roles.isEmpty) {
+          await WaselSupabase.signOut();
+          throw const WaselApiException(
+            'هذا الحساب غير مربوط بملف واصل. أدخل رمز دعوة الإدارة ثم سجّل الدخول.',
+          );
+        }
+        session = mapped;
+        return mapped;
       } catch (error) {
         if (error is WaselApiException) rethrow;
         throw WaselApiException(_supabaseErrorMessage(error));
@@ -391,6 +409,7 @@ class WaselApi {
     required String phone,
     required String password,
     required String role,
+    String? inviteToken,
   }) async {
     if (_useSupabaseBackend) {
       if (role != 'CUSTOMER') {
@@ -408,6 +427,14 @@ class WaselApi {
           current = refreshed.session ?? current;
         } catch (_) {}
         session = _sessionFromSupabase(current);
+        if (inviteToken != null && inviteToken.trim().isNotEmpty) {
+          return await claimProfileInvite(inviteToken.trim());
+        }
+        if (session!.roles.isEmpty) {
+          await WaselSupabase.signOut();
+          session = null;
+          throw const WaselApiException('الحساب غير مربوط بملف واصل. استخدم رمز الدعوة عند التسجيل أو بعد تأكيد البريد.');
+        }
         return session!;
       } catch (error) {
         if (error is WaselApiException) rethrow;
@@ -430,6 +457,46 @@ class WaselApi {
     session = AuthSession.fromJson(data);
     await _persistSession();
     return session!;
+  }
+
+  Future<AuthSession> claimProfileInvite(String inviteToken) async {
+    if (!_useSupabaseBackend) {
+      throw const WaselApiException('ربط دعوات الحساب متاح عبر Supabase فقط.');
+    }
+    if (inviteToken.trim().length < 32 || inviteToken.trim().length > 512) {
+      throw const WaselApiException('رمز دعوة ربط الحساب غير صالح.');
+    }
+    try {
+      await WaselSupabase.claimPreprovisionedProfile(inviteToken.trim());
+      final refreshed = await WaselSupabase.client.auth.refreshSession();
+      final current = refreshed.session ?? WaselSupabase.session;
+      if (current == null) {
+        throw const WaselApiException('تم ربط الحساب. سجّل الدخول مجدداً لتحديث الجلسة.');
+      }
+      final mapped = _sessionFromSupabase(current);
+      if (mapped.roles.isEmpty) {
+        throw const WaselApiException('تمت محاولة ربط الحساب لكن لم يظهر الدور. سجّل الخروج ثم الدخول.');
+      }
+      session = mapped;
+      return mapped;
+    } catch (error) {
+      if (error is WaselApiException) rethrow;
+      throw WaselApiException(_supabaseErrorMessage(error));
+    }
+  }
+
+  Future<void> requestPasswordReset(String email) async {
+    if (!_useSupabaseBackend) {
+      throw const WaselApiException('استعادة كلمة المرور غير متاحة في هذا الخادم.');
+    }
+    try {
+      final result = await WaselSupabase.client.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+      );
+      return result;
+    } catch (error) {
+      throw WaselApiException(_supabaseErrorMessage(error));
+    }
   }
 
   Future<AuthSession> bootstrapSuperAdmin({
