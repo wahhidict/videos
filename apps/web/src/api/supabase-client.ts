@@ -168,23 +168,16 @@ export class SupabaseWaselApiClient {
   }
 
   async bootstrapSuperAdmin(input: {
-    fullName: string; email: string; phone: string; password: string;
+    email: string; password: string;
   }, bootstrapSecret: string): Promise<AuthSession> {
-    let signIn = await client().auth.signInWithPassword({
-      email: input.email.trim().toLowerCase(), password: input.password,
+    // First-admin setup must use the existing, verified Auth account.
+    // Never auto-sign-up here: that could create a duplicate identity/profile.
+    const { data: signIn, error: signInError } = await client().auth.signInWithPassword({
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
     });
-
-    if (signIn.error || !signIn.data.session) {
-      const signUp = await client().auth.signUp({
-        email: input.email.trim().toLowerCase(),
-        password: input.password,
-        options: { data: { full_name: input.fullName.trim(), phone: input.phone.trim() } },
-      });
-      if (signUp.error) fail(signUp.error, 'تعذر إنشاء حساب المدير الأول.');
-      if (!signUp.data.session) {
-        throw new Error('تم إنشاء الحساب أو أنه موجود مسبقاً. أكّد البريد الإلكتروني، ثم أعد إدخال البريد وكلمة المرور ورمز التهيئة لتفعيل المدير الأعلى.');
-      }
-      signIn = { data: signUp.data, error: null } as any;
+    if (signInError || !signIn.session) {
+      fail(signInError || new Error('تعذر فتح جلسة الحساب الحالي.'), 'سجّل الدخول ببيانات حسابك الحالي الموثّق قبل تهيئة المدير.');
     }
 
     const { error: claimError } = await client().functions.invoke(
