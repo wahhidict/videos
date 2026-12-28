@@ -241,17 +241,37 @@ export class SupabaseWaselApiClient {
 
   async getAdminKpis() {
     requireAdmin(this.snapshot);
-    const [orders, commission] = await Promise.all([
-      rows('orders',q=>q.select('food_amount_f,delivery_fee_d,commission_amount_c,status,is_commission_deducted').eq('status','DELIVERED').limit(10000)),
+    const [aggregate, commission] = await Promise.all([
+      invokeRpc('wasel_admin_dashboard_kpis', {}),
       one('commission_settings',q=>q.select('commission_rate_percent').eq('id',1).maybeSingle()),
     ]);
-    const sum = (key: string) => orders.reduce((total,row)=>total+numberOf(row[key]),0);
     return {
-      total_orders: orders.length,
-      food_gmv: sum('food_amount_f'),
-      total_delivery_fees: sum('delivery_fee_d'),
-      platform_commission_revenue: sum('commission_amount_c'),
+      ...(aggregate || {}),
       commissionRatePercent: commission?.commission_rate_percent ?? null,
+    };
+  }
+
+  async listUnlinkedProfiles() {
+    requireAdmin(this.snapshot);
+    return invokeRpc('wasel_admin_list_unlinked_profiles', {}) as Promise<Row[]>;
+  }
+
+  async issueProfileInvite(appUserId: string) {
+    requireAdmin(this.snapshot);
+    const { data, error } = await client().functions.invoke(
+      'wasel-issue-profile-invite',
+      { body: { appUserId } },
+    );
+    if (error) fail(error, 'تعذر إصدار دعوة ربط الحساب.');
+    if (!data || data.issued !== true || typeof data.inviteToken !== 'string') {
+      throw new Error('استجابة دعوة الحساب غير صالحة.');
+    }
+    return data as {
+      issued: true;
+      appUserId: string;
+      email: string;
+      expiresAt: string;
+      inviteToken: string;
     };
   }
 
@@ -334,11 +354,22 @@ export class SupabaseWaselApiClient {
       rows('topup_proofs',q=>q.select('*').in('topup_request_id',ids)),
       rows('users',q=>q.select('id,full_name,phone,email').in('id',drivers)),
     ]);
-    return topups.map(t=>{
+    return Promise.all(topups.map(async t=>{
       const proof=proofs.find(x=>x.topup_request_id===t.id)||{};
       const driver=users.find(x=>x.id===t.driver_id)||{};
-      return {...t,...driver,driver_id:t.driver_id,driver_name:driver.full_name,proof_reference:proof.proof_reference,proof_file_url:proof.proof_file_url};
-    });
+      let proofUrl: string | null = null;
+      const path = proof.proof_file_url as string | null;
+      if (path && !/^https?:\\/\\//i.test(path)) {
+        const { data, error } = await client().storage
+          .from('wasel-user-attachments')
+          .createSignedUrl(path, 3600);
+        if (!error) proofUrl = data?.signedUrl ?? null;
+      } else if (path) {
+        proofUrl = path;
+      }
+      return {...t,...driver,driver_id:t.driver_id,driver_name:driver.full_name,
+        proof_reference:proof.proof_reference,proof_file_url:proofUrl};
+    }));
   }
 
   async reviewAdminTopup(topupId:string,approve:boolean,reason:string){
