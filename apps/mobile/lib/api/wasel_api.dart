@@ -78,6 +78,14 @@ class _SecureWaselSessionStore implements WaselSessionStore {
   Future<void> delete(String key) => _storage.delete(key: key);
 }
 
+String _stripTrailingSlashes(String value) {
+  var result = value;
+  while (result.endsWith('/')) {
+    result = result.substring(0, result.length - 1);
+  }
+  return result;
+}
+
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
   // The Android CI artifact explicitly enables Supabase with --dart-define;
@@ -158,7 +166,7 @@ class WaselApi {
     WaselSessionStore? sessionStore,
   })  : _httpClient = httpClient ?? http.Client(),
         _sessionStore = sessionStore ?? const _SecureWaselSessionStore(),
-        baseUrl = (baseUrl ?? '').replaceAll(RegExp(r'/+
+        baseUrl = _stripTrailingSlashes(baseUrl ?? '');
 
   final String baseUrl;
   final void Function()? onSessionExpired;
