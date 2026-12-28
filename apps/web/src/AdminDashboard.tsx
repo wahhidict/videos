@@ -527,7 +527,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <div className="wa-panel-head"><div><h3>السائقون</h3><p>لا يُعتمد السائق إلا بعد اختيار منطقة خدمة نشطة.</p></div><span className="wa-count">{rows.length} سائق</span></div>
       {rows.length === 0 ? <EmptyState title="لا توجد حسابات سائقين" description="ستظهر الحسابات المسجلة هنا بعد إنشاء أول حساب سائق." /> :
         <div className="wa-record-list">{rows.map((driver) => <article className="wa-record" key={driver.id}>
-          <div className="wa-record-top"><div><h4>{showValue(driver.full_name)}</h4><p>{showValue(driver.phone)} · {showValue(driver.email)}</p></div><Status value={driver.is_verified ? 'ACTIVE' : 'PENDING_REVIEW'} /></div>
+          <div className="wa-record-top"><div><h4>{showValue(driver.full_name)}{driver.is_test_account ? ' · حساب اختبار' : ''}</h4><p>{showValue(driver.phone)} · {showValue(driver.email)}</p></div><Status value={driver.is_verified ? 'ACTIVE' : 'PENDING_REVIEW'} /></div>
           <div className="wa-facts"><span>الاتصال: <b>{driver.is_online ? 'متصل' : 'غير متصل'}</b></span><span>التوفر: <b>{driver.is_available_for_dispatch ? 'متاح' : 'غير متاح'}</b></span><span>المنطقة: <b>{showValue(driver.zone_name_ar)}</b></span><span>رصيد العمولات: <b>{showValue(driver.prepaid_balance_p)}</b></span></div>
           <div className="wa-review-actions">
             <select className="wa-select" value={driverZones[driver.id] ?? driver.zone_id ?? ''} onChange={(event) => setDriverZones((old) => ({ ...old, [driver.id]: event.target.value }))}>
