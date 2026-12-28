@@ -25,7 +25,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  static const bool _supabaseBackend = bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
+  static const bool _supabaseBackend = bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
   static const _cream = Color(0xFFFAF8F5);
   static const _emerald = Color(0xFF0E4D3B);
   static const _orange = Color(0xFFF25C2A);
@@ -41,6 +41,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   final _bootstrapToken = TextEditingController();
   final _inviteToken = TextEditingController();
+  final _restaurantName = TextEditingController();
+  final _restaurantAddress = TextEditingController();
 
   bool _isRegister = false;
   bool _isBootstrap = false;
@@ -58,6 +60,8 @@ class _AuthScreenState extends State<AuthScreen> {
     _password.dispose();
     _bootstrapToken.dispose();
     _inviteToken.dispose();
+    _restaurantName.dispose();
+    _restaurantAddress.dispose();
     super.dispose();
   }
 
@@ -84,6 +88,8 @@ class _AuthScreenState extends State<AuthScreen> {
               phone: _phone.text.trim(),
               password: _password.text,
               role: _role,
+              restaurantName: _restaurantName.text.trim(),
+              restaurantAddress: _restaurantAddress.text.trim(),
               inviteToken: _inviteToken.text.trim().isEmpty ? null : _inviteToken.text.trim(),
             )
           : await widget.api.login(
@@ -682,15 +688,29 @@ class _AuthScreenState extends State<AuthScreen> {
                     SizedBox(height: 12.h),
                     _buildPhoneField(),
                     SizedBox(height: 12.h),
-                    if (!_supabaseBackend) ...[
-                      _buildRoleField(),
+                    _buildRoleField(),
+                    SizedBox(height: 12.h),
+                    if (_role == 'RESTAURANT_OWNER') ...[
+                      TextFormField(
+                        controller: _restaurantName,
+                        textInputAction: TextInputAction.next,
+                        decoration: _fieldDecoration(hint: 'اسم المطعم', icon: LucideIcons.utensils),
+                        validator: (value) => _role == 'RESTAURANT_OWNER' && (value == null || value.trim().isEmpty) ? 'اسم المطعم مطلوب' : null,
+                      ),
+                      SizedBox(height: 12.h),
+                      TextFormField(
+                        controller: _restaurantAddress,
+                        textInputAction: TextInputAction.next,
+                        decoration: _fieldDecoration(hint: 'عنوان المطعم في دمشق', icon: LucideIcons.mapPin),
+                        validator: (value) => _role == 'RESTAURANT_OWNER' && (value == null || value.trim().isEmpty) ? 'عنوان المطعم مطلوب' : null,
+                      ),
                       SizedBox(height: 12.h),
                     ],
                   ],
                   _buildEmailField(),
                   SizedBox(height: 12.h),
                   _buildPasswordField(),
-                  if (_supabaseBackend && !_isBootstrap) ...[
+                  if (_supabaseBackend && !_isBootstrap && !_isRegister) ...[
                     SizedBox(height: 12.h),
                     TextFormField(
                       controller: _inviteToken,
