@@ -120,7 +120,9 @@ export async function waselSupabaseUploadMenuImage(input: {
   file: File;
 }) {
   const client = requireClient();
-  if (!client.auth.currentUser) throw new Error('يجب تسجيل الدخول أولاً.');
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user) throw new Error('يجب تسجيل الدخول أولاً.');
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(input.file.type)) {
     throw new Error('صيغة الصورة غير مدعومة.');
   }
