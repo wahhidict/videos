@@ -81,7 +81,7 @@ class _SecureWaselSessionStore implements WaselSessionStore {
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
   static const bool _useSupabaseBackend =
-      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
+      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
 
   AuthSession _sessionFromSupabase(dynamic value) {
     final user = value.user;
