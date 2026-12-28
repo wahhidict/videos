@@ -660,6 +660,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>نسبة عمولة المنصة</h3><p>العمولة تُحسب من أجرة التوصيل D فقط، ولا تُحسب من قيمة الطعام F.</p></div><Status value={configuredRate == null ? 'PENDING_REVIEW' : 'ACTIVE'} /></div>
         <div className="wa-current-rate"><span>النسبة الحالية</span><strong>{configuredRate == null ? 'غير محددة' : String(configuredRate) + '%'}</strong><small>لا توجد نسبة افتراضية. لن يُسجل خصم وهمي قبل ضبط النسبة.</small></div>
+        {configuredRate == null && <div className="wa-note">إجراء مطلوب قبل التشغيل: يجب أن يحدد المدير نسبة العمولة. سيمنع النظام إنشاء طلب جديد حتى تُحفظ النسبة، ثم يثبتها على الطلب لحظة إنشائه حتى لا تتغير حساباته لاحقاً.</div>}
         <div className="wa-form-grid wa-form-compact">
           <label>النسبة الجديدة %<input className="wa-input" inputMode="decimal" value={commissionRate} onChange={(event) => setCommissionRate(event.target.value)} placeholder="مثال: 10" /></label>
           <label className="wa-form-wide">سبب التعديل<input className="wa-input" value={commissionReason} onChange={(event) => setCommissionReason(event.target.value)} placeholder="سبب واضح لتوثيق تغيير النسبة" /></label>
