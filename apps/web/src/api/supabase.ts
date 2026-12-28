@@ -17,8 +17,9 @@ export const waselSupabaseConfigured =
   publishableKey.length > 0 &&
   !publishableKey.startsWith('sb_secret_');
 
-export const waselSupabaseDataSourceEnabled =
-  env.VITE_WASEL_DATA_SOURCE?.trim().toLowerCase() === 'supabase' && waselSupabaseConfigured;
+// WASEL's browser client is Supabase-only. Missing public configuration fails closed;
+// it must never silently fall back to the retired NestJS API.
+export const waselSupabaseDataSourceEnabled = true;
 
 export const waselSupabase: SupabaseClient<Database> | null = waselSupabaseConfigured
   ? createClient<Database>(supabaseUrl, publishableKey, {
@@ -51,30 +52,39 @@ export async function waselSupabaseSignIn(email: string, password: string) {
   return data;
 }
 
-/// All public registrations are customer accounts. Driver and restaurant roles
-/// must be claimed from an admin-issued invitation, never from client input.
-export async function waselSupabaseSignUpCustomer(input: {
+/// Public test onboarding uses a server-side Auth Admin call so accounts
+/// are confirmed without sending OTP or confirmation email. The Edge Function
+/// enforces the non-privileged role allow-list and the database trigger assigns
+/// server-managed app_metadata roles.
+export async function waselSupabaseSignUpAccount(input: {
   email: string;
   password: string;
   fullName: string;
   phone: string;
+  role: 'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER';
+  restaurantName?: string;
+  restaurantAddress?: string;
 }) {
-  const { data, error } = await requireClient().auth.signUp({
-    email: input.email.trim().toLowerCase(),
-    password: input.password,
-    options: {
-      data: {
-        full_name: input.fullName.trim(),
-        phone: input.phone.trim(),
-      },
+  const client = requireClient();
+  const { data, error } = await client.functions.invoke('wasel-public-signup', {
+    body: {
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
+      fullName: input.fullName.trim(),
+      phone: input.phone.trim(),
+      role: input.role,
+      restaurantName: input.restaurantName?.trim(),
+      restaurantAddress: input.restaurantAddress?.trim(),
     },
   });
   if (error) throw error;
-  return {
-    user: data.user,
-    session: data.session,
-    emailConfirmationRequired: data.user !== null && data.session === null,
-  };
+  if (!data || data.created !== true) throw new Error('تعذر إنشاء حساب واصل.');
+  const signedIn = await client.auth.signInWithPassword({
+    email: input.email.trim().toLowerCase(),
+    password: input.password,
+  });
+  if (signedIn.error) throw signedIn.error;
+  return signedIn.data;
 }
 
 export async function waselSupabaseClaimFirstSuperAdmin(bootstrapToken: string) {
