@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 
 type ViteSupabaseEnv = {
   VITE_SUPABASE_URL?: string;
@@ -15,8 +16,8 @@ export const waselSupabaseConfigured =
   publishableKey.length > 0 &&
   !publishableKey.startsWith('sb_secret_');
 
-export const waselSupabase: SupabaseClient | null = waselSupabaseConfigured
-  ? createClient(supabaseUrl, publishableKey, {
+export const waselSupabase: SupabaseClient<Database> | null = waselSupabaseConfigured
+  ? createClient<Database>(supabaseUrl, publishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
