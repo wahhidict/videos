@@ -7,6 +7,7 @@ export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => waselApi.getSession());
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'BOOTSTRAP'>('LOGIN');
   const [error, setError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [healthText, setHealthText] = useState<string>('جاري فحص اتصال الخادم...');
 
   // Form states
@@ -48,7 +49,7 @@ export function App() {
     waselApi
       .health()
       .then((h) => setHealthText(`الخادم متصل (${h.database})`))
-      .catch(() => setHealthText('تعذر الاتصال بخادم /api/v1 — تأكد من تشغيل PostgreSQL و NestJS'));
+      .catch(() => setHealthText('تعذر الاتصال بقاعدة Supabase — تحقق من إعدادات الاتصال'));
   }, []);
 
   async function loadPortalData(activeSession: AuthSession) {
@@ -272,6 +273,30 @@ export function App() {
               <button className="wasel-btn" type="submit" style={{ width: '100%' }}>
                 {mode === 'LOGIN' ? 'دخول' : mode === 'REGISTER' ? 'تسجيل' : 'تفعيل المدير العام'}
               </button>
+              {mode === 'LOGIN' && waselSupabaseDataSourceEnabled && (
+                <button
+                  className="wasel-btn wasel-btn-outline"
+                  type="button"
+                  style={{ width: '100%', marginTop: 8 }}
+                  onClick={async () => {
+                    setError(null);
+                    setResetNotice(null);
+                    if (!email.trim()) {
+                      setError('أدخل بريدك الإلكتروني أولاً ثم اطلب رابط إعادة التعيين.');
+                      return;
+                    }
+                    try {
+                      await waselApi.requestPasswordReset(email);
+                      setResetNotice('إذا كان البريد مسجلاً، سيصلك رابط إعادة تعيين كلمة المرور. افحص الوارد والرسائل غير المرغوبة.');
+                    } catch (e: any) {
+                      setError(e.message);
+                    }
+                  }}
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              )}
+              {resetNotice && <p className="wasel-badge">{resetNotice}</p>}
             </form>
           </section>
         ) : (
