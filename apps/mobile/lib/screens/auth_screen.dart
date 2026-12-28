@@ -38,6 +38,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _bootstrapToken = TextEditingController();
+  final _inviteToken = TextEditingController();
 
   bool _isRegister = false;
   bool _isBootstrap = false;
@@ -45,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscure = true;
   String _role = 'CUSTOMER';
   String? _error;
+  String? _notice;
 
   @override
   void dispose() {
@@ -53,6 +55,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _email.dispose();
     _password.dispose();
     _bootstrapToken.dispose();
+    _inviteToken.dispose();
     super.dispose();
   }
 
@@ -62,6 +65,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _notice = null;
     });
 
     try {
@@ -78,8 +82,13 @@ class _AuthScreenState extends State<AuthScreen> {
               phone: _phone.text.trim(),
               password: _password.text,
               role: _role,
+              inviteToken: _inviteToken.text.trim().isEmpty ? null : _inviteToken.text.trim(),
             )
-          : await widget.api.login(_email.text.trim(), _password.text);
+          : await widget.api.login(
+              _email.text.trim(),
+              _password.text,
+              inviteToken: _inviteToken.text.trim().isEmpty ? null : _inviteToken.text.trim(),
+            );
 
       if (!mounted) return;
       widget.onAuthenticated(session);
@@ -91,6 +100,33 @@ class _AuthScreenState extends State<AuthScreen> {
           () => _error = 'تعذر الاتصال بالخادم. تحقق من عنوان API والشبكة.',
         );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() {
+        _error = 'أدخل بريدك الإلكتروني أولاً.';
+        _notice = null;
+      });
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await widget.api.requestPasswordReset(email);
+      if (!mounted) return;
+      setState(() => _notice = 'إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوبة.');
+    } on WaselApiException catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر طلب استعادة كلمة المرور. حاول مجدداً.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -652,6 +688,32 @@ class _AuthScreenState extends State<AuthScreen> {
                   _buildEmailField(),
                   SizedBox(height: 12.h),
                   _buildPasswordField(),
+                  if (_supabaseBackend && !_isBootstrap) ...[
+                    SizedBox(height: 12.h),
+                    TextFormField(
+                      controller: _inviteToken,
+                      keyboardType: TextInputType.visiblePassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      minLines: 1,
+                      maxLines: 2,
+                      decoration: _fieldDecoration(
+                        hint: 'رمز دعوة ربط الحساب (اختياري)',
+                        icon: LucideIcons.ticketCheck,
+                      ),
+                    ),
+                    if (!_isRegister) Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _isLoading ? null : _sendPasswordReset,
+                        child: const Text('نسيت كلمة المرور؟'),
+                      ),
+                    ),
+                  ],
+                  if (_notice != null) ...[
+                    SizedBox(height: 8.h),
+                    Text(_notice!, style: TextStyle(color: _emerald, fontSize: 11.sp, height: 1.5)),
+                  ],
                   if (_isBootstrap) ...[
                     SizedBox(height: 12.h),
                     TextFormField(
