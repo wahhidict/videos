@@ -1084,7 +1084,10 @@ class WaselApi {
         final ids = (profiles as List).map((row) => row['user_id'].toString()).toList();
         if (ids.isEmpty) return [];
         final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
-        final zones = await WaselSupabase.client.from('service_zones').select('id,name_ar').inFilter('id', (profiles as List).map((row) => row['zone_id']).whereType<String>().toList());
+        final zoneIds = (profiles as List).map((row) => row['zone_id']).whereType<String>().toList();
+        final zones = zoneIds.isEmpty
+            ? <dynamic>[]
+            : await WaselSupabase.client.from('service_zones').select('id,name_ar').inFilter('id', zoneIds);
         final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row)};
         final zoneById = {for (final row in zones as List) row['id'].toString(): row['name_ar']};
         return profiles.map((row) {
