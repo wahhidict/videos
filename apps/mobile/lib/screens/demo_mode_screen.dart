@@ -33,11 +33,10 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
   String _role = 'CUSTOMER';
   String _stage = 'BROWSE';
   String _restaurantName = 'مطعم النبك';
-  String _dish = 'وجبة شاورما عربي';
+  final String _dish = 'وجبة شاورما عربي';
   int _quantity = 1;
   int _stageIndex = 0;
   int _routeIndex = 0;
-  bool _mapLoaded = false;
 
   static const _stages = [
     ('تم إرسال الطلب', 'وصل طلبك للمطعم التجريبي'),
