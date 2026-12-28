@@ -541,6 +541,17 @@ class WaselApi {
   }
 
   Future<Set<String>> loadFavoriteRestaurantIds() async {
+    if (_useSupabaseBackend && session != null) {
+      try {
+        final rows = await WaselSupabase.client.from('favorites')
+            .select('restaurant_id').eq('user_id', session!.userId);
+        return (rows as List)
+            .map((row) => row['restaurant_id'].toString())
+            .toSet();
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
     const key = 'wasel.favorite-restaurants';
     try {
       final stored = await _sessionStore.read(key);
@@ -558,13 +569,37 @@ class WaselApi {
   }
 
   Future<void> saveFavoriteRestaurantIds(Set<String> restaurantIds) async {
-    const key = 'wasel.favorite-restaurants';
     final normalized = restaurantIds
         .map((value) => value.trim())
         .where((value) => value.isNotEmpty)
-        .toList()
-      ..sort();
-    await _sessionStore.write(key, jsonEncode(normalized));
+        .toSet();
+    if (_useSupabaseBackend && session != null) {
+      try {
+        final client = WaselSupabase.client;
+        final userId = session!.userId;
+        final existingRows = await client.from('favorites')
+            .select('restaurant_id').eq('user_id', userId);
+        final existing = (existingRows as List)
+            .map((row) => row['restaurant_id'].toString()).toSet();
+        final additions = normalized.difference(existing);
+        final removals = existing.difference(normalized);
+        if (additions.isNotEmpty) {
+          await client.from('favorites').insert(additions.map((id) => {
+            'user_id': userId, 'restaurant_id': id,
+          }).toList());
+        }
+        for (final id in removals) {
+          await client.from('favorites').delete()
+              .eq('user_id', userId).eq('restaurant_id', id);
+        }
+        return;
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
+    const key = 'wasel.favorite-restaurants';
+    final sorted = normalized.toList()..sort();
+    await _sessionStore.write(key, jsonEncode(sorted));
   }
 
   Future<List<Map<String, dynamic>>> listRestaurants() async {
