@@ -102,6 +102,19 @@ function statusClass(status: string): string {
   return 'is-neutral';
 }
 
+function restaurantApprovalIssue(restaurant: Row): string {
+  const phone = String(restaurant.owner_phone ?? '');
+  const digits = phone.replace(/\\D/g, '');
+  if (digits.length < 7 || digits.length > 15 || /(demo|test|placeholder|غير متوفر|تجريبي)/i.test(phone)) {
+    return 'رقم هاتف المالك غير صالح أو تجريبي؛ حدّث رقم الهاتف أولاً.';
+  }
+  const address = String(restaurant.address_text ?? '').trim();
+  if (address.length < 8 || /(demo|test|placeholder|موقع تجريبي|غير محدد|عنوان تجريبي)/i.test(address)) {
+    return 'عنوان المطعم ناقص أو تجريبي؛ أدخل عنواناً حقيقياً وواضحاً.';
+  }
+  return '';
+}
+
 function Status({ value }: { value: string }) {
   return <span className={'wa-status ' + statusClass(value)}>{statusLabels[value] || value || '—'}</span>;
 }
@@ -460,8 +473,9 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
               }}>حفظ موقع المطعم</button>
             </div>}
             {restaurant.status === 'PENDING_REVIEW' && !restaurant.deleted_at && <div className="wa-review-actions">
+              {restaurantApprovalIssue(restaurant) && <small className="wa-cell-note">{restaurantApprovalIssue(restaurant)}</small>}
               <input className="wa-input" placeholder="سبب القرار — مطلوب" value={restaurantReasons[restaurant.id] || ''} onChange={(event) => setRestaurantReasons((old) => ({ ...old, [restaurant.id]: event.target.value }))} />
-              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
+              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id || Boolean(restaurantApprovalIssue(restaurant))} onClick={() => {
                 const reason = restaurantReasons[restaurant.id] || '';
                 if (reason.trim().length < 3) { setError('اكتب سبب اعتماد واضحاً من 3 أحرف على الأقل.'); return; }
                 void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'ACTIVE', reason), 'تم اعتماد المطعم.');
