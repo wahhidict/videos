@@ -81,7 +81,7 @@ class _SecureWaselSessionStore implements WaselSessionStore {
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
   static const bool _useSupabaseBackend =
-      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
+      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
 
   AuthSession _sessionFromSupabase(dynamic value) {
     final user = value.user;
@@ -428,31 +428,40 @@ class WaselApi {
     required String phone,
     required String password,
     required String role,
+    String? restaurantName,
+    String? restaurantAddress,
     String? inviteToken,
   }) async {
     if (_useSupabaseBackend) {
-      if (role != 'CUSTOMER') {
-        throw const WaselApiException('إنشاء الحسابات العامة متاح للزبائن فقط. حسابات السائقين والمطاعم تُفعّل بدعوة إدارية.');
+      const allowedRoles = {'CUSTOMER', 'DRIVER', 'RESTAURANT_OWNER'};
+      if (!allowedRoles.contains(role)) {
+        throw const WaselApiException('نوع الحساب غير مدعوم.');
       }
       try {
-        final response = await WaselSupabase.signUpCustomer(
-          email: email, password: password, fullName: fullName, phone: phone);
+        final response = await WaselSupabase.signUpAccount(
+          email: email,
+          password: password,
+          fullName: fullName,
+          phone: phone,
+          role: role,
+          restaurantName: restaurantName,
+          restaurantAddress: restaurantAddress,
+        );
         var current = response.session;
         if (current == null) {
-          throw const WaselApiException('تم إنشاء الحساب. افتح بريدك الإلكتروني وأكّد الحساب، ثم سجّل الدخول.');
+          throw const WaselApiException(
+            'تم إنشاء الحساب لكن Supabase لم يُصدر جلسة دخول. إعداد تأكيد البريد ما زال مفعّلاً؛ عطّله لبيئة الاختبار فقط من إعدادات Auth.',
+          );
         }
         try {
           final refreshed = await WaselSupabase.client.auth.refreshSession();
           current = refreshed.session ?? current;
         } catch (_) {}
         session = _sessionFromSupabase(current);
-        if (inviteToken != null && inviteToken.trim().isNotEmpty) {
-          return await claimProfileInvite(inviteToken.trim());
-        }
         if (session!.roles.isEmpty) {
           await WaselSupabase.signOut();
           session = null;
-          throw const WaselApiException('الحساب غير مربوط بملف واصل. استخدم رمز الدعوة عند التسجيل أو بعد تأكيد البريد.');
+          throw const WaselApiException('تم إنشاء الحساب لكن لم يصل دور واصل من قاعدة البيانات. راجع إعداد التسجيل.');
         }
         return session!;
       } catch (error) {
