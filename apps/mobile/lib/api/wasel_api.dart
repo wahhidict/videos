@@ -490,10 +490,9 @@ class WaselApi {
       throw const WaselApiException('استعادة كلمة المرور غير متاحة في هذا الخادم.');
     }
     try {
-      final result = await WaselSupabase.client.auth.resetPasswordForEmail(
+      await WaselSupabase.client.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
       );
-      return result;
     } catch (error) {
       throw WaselApiException(_supabaseErrorMessage(error));
     }
