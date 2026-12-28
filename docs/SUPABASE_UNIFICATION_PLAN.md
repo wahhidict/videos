@@ -163,3 +163,56 @@ These rules must be encoded and tested in database transactions, not trusted to 
 8. CI workflow that validates migrations and tests against an isolated Supabase branch/project before any production application.
 
 This document is a migration control plan, not a claim that the migration or production cutover is complete.
+
+
+---
+
+## 8. Execution ledger — verified 2026-12-28
+
+The sections above preserve the original migration-control plan and its initial observations. The following is the current execution record and supersedes any earlier statement that the target still has no application schema or that no data copy has occurred.
+
+### Completed in Supabase
+
+- Target project is ACTIVE_HEALTHY in `eu-central-1`.
+- Core application schema, RLS policies and application RPCs have been established in Supabase.
+- Legacy Neon data copy was executed transactionally and is restart-safe:
+  - 8 legacy user profiles and 8 role assignments copied with original app UUIDs.
+  - 2 service zones, 2 restaurant records, 2 customer profiles, 1 category, 1 product and 6 audit events copied.
+  - 2 legacy READY orders, their line items and 8 status events stored in the private archive table `private.neon_legacy_order_archive`; they were not inserted into live dispatch.
+  - Reconciliation showed 15 users, 15 role assignments, 7 restaurants, 3 service zones, 11 categories and 21 products, with zero checked orphan references. There were no legacy wallet or ledger rows to migrate.
+- Legacy password hashes were not imported into Supabase Auth. Users must establish new credentials and claim their existing app profiles through a verified-email invitation.
+- Map data, the PMTiles basemap, directed road graph, and the authenticated order-route Edge Function have been provisioned and smoke-tested. Routing still has known detour-quality and turn-restriction gaps; do not treat it as production navigation yet.
+- `wasel-order-route`, `wasel-bootstrap-admin` and `wasel-issue-profile-invite` are deployed and ACTIVE with JWT verification enabled.
+
+### Identity and invitation flow
+
+- `private.auth_claim_invites` stores only SHA-256 token hashes, expiry and claim state; raw invitation tokens are generated once by the Edge Function and returned only to an authenticated administrator.
+- `public.wasel_issue_profile_claim_invite` is executable only by `service_role`; its Edge Function validates the administrator JWT and calls it with the secret key server-side.
+- `public.claim_preprovisioned_wasel_profile` is executable by authenticated users only. It requires a verified email, a matching unexpired single-use invitation, the same email as the pre-provisioned profile, and an unclaimed identity/profile mapping. It updates server-controlled `app_metadata` with the app profile ID and roles.
+- Mobile Supabase service already exposes the profile-claim RPC. The React Supabase client now also exposes `claimPreprovisionedProfile()`, validates the token shape, performs the claim, refreshes the Auth session so updated server-controlled roles are loaded, and verifies the returned app profile ID.
+- Current live state at the last verification: 0 Supabase Auth users, 0 identity links and 0 active claim invitations. Therefore no real-user invitation or end-to-end claim test has yet been possible.
+- Current ACL check: anon cannot execute the claim or invitation-issuer RPCs; authenticated can execute the claim RPC only; authenticated cannot execute the invitation-issuer RPC; service_role can execute the issuer RPC.
+
+### Current operational boundary
+
+- Neon project `orange-shadow-62654585` and NestJS remain the production runtime. Flutter's `WaselApi` still uses the deployed NestJS API. The mobile Supabase service is intentionally a separate boundary until all workflows are migrated.
+- The web Supabase adapter is feature-flagged and partial. It is not safe to enable globally yet.
+- The last confirmed CI runs before the newest web profile-claim helper passed the quality gate, Flutter Android build, and map import workflow on commit `9e381c243eacdecc9d6d2f4d0a8b473574ea1cfe`. The later helper commit `9a6de1b3f04e09e0557752e0b08b5c0d9bef116d` still requires a fresh CI run; do not represent that latest commit as tested.
+- PR #3 remains Draft, base `wasel-delivery`, head `wasel-supabase-unification`; it has not been merged.
+
+### Security advisor snapshot
+
+- Private RLS-enabled tables without client policies are intentionally default-deny (including identity maps, invitation records and the legacy order archive); review their server-side grants separately rather than adding broad policies just to silence the advisor.
+- `public.spatial_ref_sys` still triggers the public-schema RLS finding; PostGIS remains installed in `public`. Do not enable RLS or relocate/drop PostGIS without validating extension behavior and ownership first.
+- Three extension-owned `st_estimatedextent` overloads remain executable by anon/authenticated and are an unresolved warning; the current SQL role cannot change their owner-managed ACLs.
+- The advisor also flags application SECURITY DEFINER RPCs for authenticated execution. A catalog review confirmed the current application RPCs deny anon execution and include an `auth.uid()` check, but each function still needs role/ownership predicate review and positive/negative actor tests. The advisor warning is not itself proof of a vulnerability, nor proof that every RPC is safe.
+
+### Remaining cutover blockers — do not delete Neon
+
+1. Complete and test all customer, driver, restaurant and admin API contracts against Supabase, including the full mobile app path.
+2. Finish Auth onboarding, password recovery, account claim UI and real-user identity linking; test each role and cross-tenant denial.
+3. Review every SECURITY DEFINER function's actor/role/ownership predicates; resolve extension-owned advisor findings with a supported owner-level plan.
+4. Validate service coverage polygons, route quality and turn restrictions; test map/GPS/realtime on physical Android devices.
+5. Reconcile all source/target tables and finance invariants; run end-to-end order, delivery, top-up, settlement and commission concurrency tests.
+6. Move every deployed service and client off Neon/NestJS, run shadow validation, freeze writes for final delta sync, verify rollback and observe stable production behavior.
+7. Only then delete the Neon project and retire NestJS. Until those gates pass, Neon must remain available.
