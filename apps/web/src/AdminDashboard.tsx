@@ -115,7 +115,8 @@ function MapResizeInvalidator() {
     const observer = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(refreshSize)
       : null;
-    if (observer && map.getContainer().parentElement) observer.observe(map.getContainer().parentElement);
+    const parent = map.getContainer().parentElement;
+    if (observer && parent) observer.observe(parent);
     window.addEventListener('resize', refreshSize);
     return () => {
       window.clearTimeout(first);
