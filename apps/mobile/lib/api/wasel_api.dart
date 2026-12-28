@@ -114,6 +114,10 @@ class WaselApi {
     }
     if (raw.contains('RESTAURANT_UNAVAILABLE')) return 'المطعم مغلق حالياً.';
     if (raw.contains('MINIMUM_ORDER_NOT_MET')) return 'قيمة الطلب أقل من الحد الأدنى للمطعم.';
+    if (raw.contains('RESTAURANT_CLOSED_BY_HOURS')) return 'المطعم خارج ساعات العمل المحددة حالياً.';
+    if (raw.contains('COMMISSION_RATE_NOT_CONFIGURED')) return 'لم تحدد الإدارة نسبة عمولة المنصة بعد؛ لا يمكن استقبال طلبات جديدة قبل ضبطها.';
+    if (raw.contains('COMMISSION_RATE_CONFIGURATION_INVALID')) return 'إعداد نسبة العمولة غير صالح. راجع لوحة الإدارة.';
+    if (raw.contains('CASH_AMOUNT_MISMATCH')) return 'المبلغ المحصّل لا يطابق إجمالي المبلغ المطلوب من الزبون.';
     if (raw.contains('CUSTOMER_AUTH_REQUIRED') || raw.contains('AUTH_REQUIRED')) {
       return 'سجّل الدخول بحساب زبون موثّق للمتابعة.';
     }
