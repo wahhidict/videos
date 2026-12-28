@@ -452,7 +452,7 @@ export class SupabaseWaselApiClient {
     });
   }
 
-  async getAdminSettings(){
+  async getAdminSettings(): Promise<Row> {
     requireAdmin(this.snapshot);
     const [settings,commission]=await Promise.all([
       one('platform_settings',q=>q.select('*').eq('id',1).maybeSingle()),
