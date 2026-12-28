@@ -466,7 +466,7 @@ class WaselApi {
             .select('id,zone_id,name_ar,description_ar,address_text,logo_url,cover_image_url,status,is_temporarily_closed,working_hours_json,min_order_amount,delivery_fee,delivery_fee_paid_by,location')
             .eq('status', 'ACTIVE').isFilter('deleted_at', null)
             .order('created_at', ascending: false);
-        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data =
@@ -492,7 +492,7 @@ class WaselApi {
         final data = await WaselSupabase.client.from('service_zones')
             .select('id,city_name,name_ar,base_delivery_fee,is_active,coverage_polygon')
             .eq('is_active', true).order('city_name');
-        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data =
@@ -519,7 +519,7 @@ class WaselApi {
         'p_min_order_amount': minOrderAmount, 'p_delivery_fee': deliveryFee,
         'p_delivery_fee_paid_by': deliveryFeePaidBy,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/restaurants/applications',
@@ -549,7 +549,7 @@ class WaselApi {
         'p_restaurant_id': restaurantId,
         'p_is_temporarily_closed': isTemporarilyClosed,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/restaurants/$restaurantId/availability',
@@ -574,11 +574,11 @@ class WaselApi {
         final optionsByProduct = <String, List<Map<String, dynamic>>>{};
         final imagesByProduct = <String, List<Map<String, dynamic>>>{};
         for (final item in options as List) {
-          final row = Map<String, dynamic>.from(item as Map);
+          final row = Map<String, dynamic>.from(item);
           (optionsByProduct[row['product_id'].toString()] ??= []).add(row);
         }
         for (final item in images as List) {
-          final row = Map<String, dynamic>.from(item as Map);
+          final row = Map<String, dynamic>.from(item);
           final storedPath = row['image_url']?.toString() ?? '';
           if (storedPath.startsWith('http')) {
             (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
@@ -590,9 +590,9 @@ class WaselApi {
           }
         }
         return {
-          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row as Map)).toList(),
+          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row)).toList(),
           'products': (products as List).map((item) {
-            final row = Map<String, dynamic>.from(item as Map);
+            final row = Map<String, dynamic>.from(item);
             row['options'] = optionsByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
             row['images'] = imagesByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
             return row;
@@ -710,7 +710,7 @@ class WaselApi {
         final images = ids.isEmpty ? <dynamic>[] : await client.from('product_images').select('*').inFilter('product_id', ids).order('sort_order');
         final imagesByProduct = <String, List<Map<String, dynamic>>>{};
         for (final item in images as List) {
-          final row = Map<String, dynamic>.from(item as Map);
+          final row = Map<String, dynamic>.from(item);
           final storedPath = row['image_url']?.toString() ?? '';
           if (storedPath.startsWith('http')) {
             (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
@@ -723,14 +723,14 @@ class WaselApi {
         }
         final grouped = <String, List<Map<String, dynamic>>>{};
         for (final option in options as List) {
-          final row = Map<String, dynamic>.from(option as Map);
+          final row = Map<String, dynamic>.from(option);
           (grouped[row['product_id'].toString()] ??= []).add({
             'id': row['id'], 'option_name_ar': row['option_name_ar'], 'extra_price': row['extra_price']});
         }
         return {
-          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row as Map)).toList(),
+          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row)).toList(),
           'products': (products as List).map((row) {
-            final product = Map<String, dynamic>.from(row as Map);
+            final product = Map<String, dynamic>.from(row);
             product['options'] = grouped[product['id'].toString()] ?? <Map<String, dynamic>>[];
             product['images'] = imagesByProduct[product['id'].toString()] ?? <Map<String, dynamic>>[];
             return product;
@@ -853,7 +853,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_record_driver_location', {
         'p_lat': lat, 'p_lng': lng,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/driver/location',
@@ -869,7 +869,7 @@ class WaselApi {
   Future<Map<String, dynamic>> getOrderDriverLocation(String orderId) async {
     if (_useSupabaseBackend) {
       final result = await _supabaseRpc('wasel_order_tracking_snapshot', {'p_order_id': orderId});
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request('/orders/$orderId/driver-location') as Map<String, dynamic>;
   }
@@ -887,7 +887,7 @@ class WaselApi {
       });
       final rows = result is List ? result : const [];
       if (rows.isEmpty) throw const WaselApiException('لا يوجد مسار طرق صالح بين الموقعين.');
-      return Map<String, dynamic>.from(rows.first as Map);
+      return Map<String, dynamic>.from(rows.first);
     }
     final query = Uri(queryParameters: {
       'fromLat': fromLat.toString(),
@@ -972,7 +972,7 @@ class WaselApi {
             }
           } catch (_) { await _sessionStore.delete(storageKey); }
         }
-        return Map<String, dynamic>.from(response as Map);
+        return Map<String, dynamic>.from(response);
       } catch (error) {
         if (error is WaselApiException) rethrow;
         throw WaselApiException(_supabaseErrorMessage(error));
@@ -1011,7 +1011,7 @@ class WaselApi {
         'p_order_id': orderId, 'p_target_status': targetStatus,
         'p_reason': reason, 'p_prep_minutes': prepMinutes,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/orders/$orderId/status',
@@ -1030,7 +1030,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_complete_delivery', {
         'p_order_id': orderId, 'p_cash_collected': cashCollected,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/orders/$orderId/complete-delivery',
@@ -1045,7 +1045,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_decline_driver_offer', {
         'p_order_id': orderId, 'p_reason': reason,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/orders/$orderId/decline-driver-offer',
@@ -1064,7 +1064,7 @@ class WaselApi {
         'p_amount': amount, 'p_method': method,
         'p_proof_reference': proofReference, 'p_proof_file_url': null,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/driver/topup-requests',
@@ -1084,8 +1084,8 @@ class WaselApi {
         final ids = (profiles as List).map((row) => row['user_id'].toString()).toList();
         if (ids.isEmpty) return [];
         final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
-        final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row as Map)};
-        return profiles.map((row) => {...Map<String, dynamic>.from(row as Map), ...?byId[row['user_id'].toString()]}).toList();
+        final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row)};
+        return profiles.map((row) => {...Map<String, dynamic>.from(row), ...?byId[row['user_id'].toString()]}).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data = await _request('/admin/drivers') as List<dynamic>;
@@ -1096,7 +1096,7 @@ class WaselApi {
     if (_useSupabaseBackend) {
       try {
         final data = await WaselSupabase.client.from('restaurants').select('*').isFilter('deleted_at', null).order('created_at', ascending: false);
-        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data = await _request('/admin/restaurants') as List<dynamic>;
@@ -1112,7 +1112,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_admin_review_restaurant', {
         'p_restaurant_id': restaurantId, 'p_decision': status, 'p_reason': reason,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/admin/restaurants/$restaurantId/review',
@@ -1127,7 +1127,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_assign_driver', {
         'p_order_id': orderId, 'p_driver_id': driverId,
       });
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/orders/$orderId/assign-driver',
@@ -1143,7 +1143,7 @@ class WaselApi {
             .select('*,order_items(*),order_status_history(*)')
             .order('created_at', ascending: false);
         return (data as List).map((row) {
-          final order = Map<String, dynamic>.from(row as Map);
+          final order = Map<String, dynamic>.from(row);
           order['status_history'] = order.remove('order_status_history') ?? [];
           return order;
         }).toList();
@@ -1170,7 +1170,7 @@ class WaselApi {
   Future<Map<String, dynamic>> setDriverOnline(bool online) async {
     if (_useSupabaseBackend) {
       final result = await _supabaseRpc('wasel_set_driver_online', {'p_is_online': online});
-      return Map<String, dynamic>.from(result as Map);
+      return Map<String, dynamic>.from(result);
     }
     return await _request(
       '/driver/online-status',
