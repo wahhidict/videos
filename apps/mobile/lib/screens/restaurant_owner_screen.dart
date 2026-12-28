@@ -140,12 +140,12 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         _zoneId == null ||
         _name.text.trim().isEmpty ||
         _address.text.trim().length < 8 ||
-        _phone.text.replaceAll(RegExp(r'\\D'), '').length < 7 ||
-        _phone.text.replaceAll(RegExp(r'\\D'), '').length > 15 ||
+        _phone.text.replaceAll(RegExp(r'\D'), '').length < 7 ||
+        _phone.text.replaceAll(RegExp(r'\D'), '').length > 15 ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
       setState(() =>
-          _error = 'أكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
+          _error = 'أدخل رقم هاتف صحيحاً وعنواناً واضحاً، وأكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
       return;
     }
     setState(() {
