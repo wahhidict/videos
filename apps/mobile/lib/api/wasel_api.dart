@@ -120,6 +120,21 @@ class WaselApi {
     if (raw.contains('VERIFIED_EMAIL_REQUIRED')) {
       return 'يجب تأكيد البريد الإلكتروني قبل استخدام الحساب.';
     }
+    if (raw.toLowerCase().contains('invalid login credentials')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (raw.contains('INVALID_OR_EXPIRED_INVITE') || raw.contains('INVALID_INVITE')) {
+      return 'رمز الدعوة غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً من الإدارة.';
+    }
+    if (raw.contains('PROFILE_ALREADY_CLAIMED')) {
+      return 'ملف واصل مربوط بحساب آخر بالفعل. تواصل مع الإدارة.';
+    }
+    if (raw.contains('AUTH_IDENTITY_ALREADY_LINKED')) {
+      return 'حساب الدخول مربوط بملف واصل مختلف. تواصل مع الإدارة.';
+    }
+    if (raw.contains('PHONE_ALREADY_REGISTERED')) {
+      return 'رقم الهاتف مسجّل مسبقاً في واصل.';
+    }
     return 'تعذرت العملية على Supabase. تحقق من البيانات والصلاحيات ثم حاول مجدداً.';
   }
 
