@@ -4,6 +4,7 @@ import type { Database } from './database.types';
 type ViteSupabaseEnv = {
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  VITE_WASEL_DATA_SOURCE?: string;
 };
 
 const env = (import.meta as unknown as { env?: ViteSupabaseEnv }).env ?? {};
@@ -15,6 +16,9 @@ export const waselSupabaseConfigured =
   supabaseUrl.endsWith('.supabase.co') &&
   publishableKey.length > 0 &&
   !publishableKey.startsWith('sb_secret_');
+
+export const waselSupabaseDataSourceEnabled =
+  env.VITE_WASEL_DATA_SOURCE?.trim().toLowerCase() === 'supabase' && waselSupabaseConfigured;
 
 export const waselSupabase: SupabaseClient<Database> | null = waselSupabaseConfigured
   ? createClient<Database>(supabaseUrl, publishableKey, {
