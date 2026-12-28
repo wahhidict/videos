@@ -147,12 +147,12 @@ class WaselSupabase {
     required String restaurantId,
     required String productId,
     required Uint8List bytes,
-    required String extension,
+    required String fileExtension,
     required String contentType,
   }) async {
-    final safeExtension = extension.toLowerCase().replaceAll('.', '');
+    final safeExtension = fileExtension.toLowerCase().replaceAll('.', '');
     if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(safeExtension)) {
-      throw ArgumentError.value(extension, 'extension', 'Unsupported image type');
+      throw ArgumentError.value(fileExtension, 'extension', 'Unsupported image type');
     }
     if (!const {'image/jpeg', 'image/png', 'image/webp'}.contains(contentType)) {
       throw ArgumentError.value(contentType, 'contentType', 'Unsupported image MIME');
