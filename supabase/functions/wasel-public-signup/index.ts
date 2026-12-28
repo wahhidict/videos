@@ -1,3 +1,5 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -16,10 +18,19 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function getServiceRoleKey(): string | null {
-  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (legacy) return legacy;
-  return null;
+function getAdminApiKey(): string | null {
+  // Prefer the modern Supabase secret API key. The legacy service-role JWT is
+  // retained temporarily for projects that have not completed key migration.
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, unknown>;
+    const candidate = keys.default;
+    if (typeof candidate === "string" && candidate.startsWith("sb_secret_")) {
+      return candidate;
+    }
+  } catch {
+    // Fall through to the legacy key only when the new key dictionary is absent.
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? null;
 }
 
 function getPublishableKey(req: Request): string | null {
@@ -42,9 +53,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
-  const serviceRoleKey = getServiceRoleKey();
+  const adminApiKey = getAdminApiKey();
   const publishableKey = getPublishableKey(req);
-  if (!supabaseUrl || !serviceRoleKey || !publishableKey) {
+  if (!supabaseUrl || !adminApiKey || !publishableKey) {
     return jsonResponse({ error: "signup_service_not_configured" }, 503);
   }
 
@@ -86,54 +97,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse({ error: "restaurant_details_required" }, 400);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
-      method: "POST",
-      headers: {
-        "apikey": serviceRoleKey,
-        "Authorization": `Bearer ${serviceRoleKey}`,
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          full_name: fullName,
-          phone,
-          wasel_role: role,
-          signup_channel: "public_test",
-          ...(role === "RESTAURANT_OWNER"
-            ? { restaurant_name: restaurantName, restaurant_address: restaurantAddress }
-            : {}),
-        },
-      }),
-    });
-  } catch {
-    return jsonResponse({ error: "auth_service_unavailable" }, 503);
-  }
+  const admin = createClient(supabaseUrl, adminApiKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 
-  const result = await response.json().catch(() => null) as
-    | { id?: unknown; email?: unknown; msg?: unknown; message?: unknown; code?: unknown }
-    | null;
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: fullName,
+      phone,
+      wasel_role: role,
+      signup_channel: "public_test",
+      ...(role === "RESTAURANT_OWNER"
+        ? { restaurant_name: restaurantName, restaurant_address: restaurantAddress }
+        : {}),
+    },
+  });
 
-  if (!response.ok) {
-    const raw = String(result?.msg ?? result?.message ?? result?.code ?? "");
-    if (response.status === 422 || /already|registered|duplicate|exists/i.test(raw)) {
+  if (error) {
+    const message = error.message ?? "";
+    if (/already registered|already exists|email exists/i.test(message)) {
       return jsonResponse({ error: "email_or_phone_already_registered" }, 409);
     }
-    return jsonResponse({ error: "account_creation_failed" }, response.status >= 500 ? 503 : 400);
+    return jsonResponse({ error: "account_creation_failed" }, 400);
   }
 
-  if (!result || typeof result.id !== "string") {
+  if (!data.user?.id) {
     return jsonResponse({ error: "account_creation_failed" }, 502);
   }
 
   return jsonResponse({
     created: true,
-    userId: result.id,
+    userId: data.user.id,
     role,
     emailConfirmed: true,
   }, 201);
