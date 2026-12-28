@@ -432,6 +432,48 @@ class WaselApi {
     return session!;
   }
 
+  Future<AuthSession> bootstrapSuperAdmin({
+    required String email,
+    required String password,
+    required String bootstrapToken,
+  }) async {
+    if (!_useSupabaseBackend) {
+      throw const WaselApiException(
+        'تهيئة المدير الأول متاحة فقط عند استخدام Supabase.',
+      );
+    }
+    if (bootstrapToken.trim().length != 64) {
+      throw const WaselApiException('رمز تهيئة المدير غير صالح.');
+    }
+    try {
+      await WaselSupabase.signIn(email: email, password: password);
+      final result = await WaselSupabase.claimFirstSuperAdmin(
+        bootstrapToken.trim(),
+      );
+      if (result['claimed'] != true) {
+        throw const WaselApiException('لم يتم قبول تهيئة المدير الأول.');
+      }
+      final refreshed = await WaselSupabase.client.auth.refreshSession();
+      final current = refreshed.session ?? WaselSupabase.session;
+      if (current == null) {
+        throw const WaselApiException(
+          'تمت التهيئة، لكن تعذر تحديث جلسة الدخول. سجّل الدخول مجدداً.',
+        );
+      }
+      final mapped = _sessionFromSupabase(current);
+      if (!mapped.roles.contains('SUPER_ADMIN')) {
+        throw const WaselApiException(
+          'لم يظهر دور المدير الأعلى بعد التهيئة. سجّل الخروج ثم الدخول.',
+        );
+      }
+      session = mapped;
+      return mapped;
+    } catch (error) {
+      if (error is WaselApiException) rethrow;
+      throw WaselApiException(_supabaseErrorMessage(error));
+    }
+  }
+
   Future<Set<String>> loadFavoriteRestaurantIds() async {
     const key = 'wasel.favorite-restaurants';
     try {
