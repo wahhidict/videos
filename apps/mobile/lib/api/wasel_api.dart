@@ -1084,8 +1084,18 @@ class WaselApi {
         final ids = (profiles as List).map((row) => row['user_id'].toString()).toList();
         if (ids.isEmpty) return [];
         final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
+        final zones = await WaselSupabase.client.from('service_zones').select('id,name_ar').inFilter('id', (profiles as List).map((row) => row['zone_id']).whereType<String>().toList());
         final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row)};
-        return profiles.map((row) => {...Map<String, dynamic>.from(row), ...?byId[row['user_id'].toString()]}).toList();
+        final zoneById = {for (final row in zones as List) row['id'].toString(): row['name_ar']};
+        return profiles.map((row) {
+          final profile = Map<String, dynamic>.from(row);
+          final user = byId[profile['user_id'].toString()] ?? <String, dynamic>{};
+          return {
+            ...profile, ...user,
+            'id': profile['user_id'],
+            'zone_name_ar': zoneById[profile['zone_id']?.toString()],
+          };
+        }).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data = await _request('/admin/drivers') as List<dynamic>;
@@ -1159,9 +1169,18 @@ class WaselApi {
         final driverId = session?.userId ?? '';
         final client = WaselSupabase.client;
         final wallet = await client.from('driver_wallets').select('*').eq('driver_id', driverId).maybeSingle();
+        final profile = await client.from('driver_profiles').select('*,users!inner(full_name,is_verified,is_active),service_zones(name_ar)').eq('user_id', driverId).maybeSingle();
         final transactions = await client.from('wallet_transactions').select('*').eq('driver_id', driverId).order('created_at', ascending: false).limit(100);
         final receivables = await client.from('driver_receivables').select('*').eq('driver_id', driverId).order('created_at', ascending: false).limit(100);
-        return {'wallet': wallet ?? {}, 'transactions': transactions, 'receivables': receivables};
+        final topups = await client.from('topup_requests').select('*').eq('driver_id', driverId).order('created_at', ascending: false).limit(100);
+        final profileData = profile == null ? <String, dynamic>{} : Map<String, dynamic>.from(profile);
+        final userData = profileData.remove('users');
+        final zoneData = profileData.remove('service_zones');
+        profileData['is_verified'] = userData is Map ? userData['is_verified'] == true : false;
+        profileData['is_active'] = userData is Map ? userData['is_active'] == true : false;
+        profileData['full_name'] = userData is Map ? userData['full_name'] : null;
+        profileData['zone_name_ar'] = zoneData is Map ? zoneData['name_ar'] : null;
+        return {'profile': profileData, 'wallet': wallet ?? {}, 'transactions': transactions, 'receivables': receivables, 'topupRequests': topups};
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     return await _request('/driver/wallet') as Map<String, dynamic>;
