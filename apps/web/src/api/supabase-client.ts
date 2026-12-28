@@ -275,6 +275,33 @@ export class SupabaseWaselApiClient {
     };
   }
 
+  async claimPreprovisionedProfile(inviteToken: string) {
+    if (!/^[0-9a-f]{64}$/i.test(inviteToken.trim())) {
+      throw new Error('رمز دعوة ربط الحساب غير صالح.');
+    }
+    const result = await invokeRpc('claim_preprovisioned_wasel_profile', {
+      p_invite_token: inviteToken.trim(),
+    }) as Row;
+    if (result?.claimed !== true || typeof result.app_user_id !== 'string') {
+      throw new Error('لم يتم ربط ملف المستخدم.');
+    }
+
+    // The database updates server-controlled app_metadata during the claim.
+    // Refresh the JWT before the client relies on the newly assigned roles.
+    const { data, error } = await client().auth.refreshSession();
+    if (error) fail(error, 'تم ربط الحساب لكن تعذر تحديث جلسة الدخول. سجّل الدخول مجدداً.');
+    const mapped = sessionFrom(data.session);
+    if (!mapped || mapped.userId !== result.app_user_id) {
+      throw new Error('تم تنفيذ الربط، لكن تعذر تأكيد هوية ملف المستخدم بعد تحديث الجلسة.');
+    }
+    const returnedRoles = Array.isArray(result.roles) ? result.roles : [];
+    if (!returnedRoles.every((role: unknown) => mapped.roles.includes(role as UserRole))) {
+      throw new Error('تم ربط الحساب لكن صلاحيات الجلسة لم تتحدث بشكل صحيح.');
+    }
+    this.snapshot = mapped;
+    return { ...result, session: mapped };
+  }
+
   async getAdminServiceZones() {
     requireAdmin(this.snapshot);
     return rows('service_zones',q=>q.select('id,city_name,name_ar,base_delivery_fee,is_active,coverage_polygon').order('city_name'))
