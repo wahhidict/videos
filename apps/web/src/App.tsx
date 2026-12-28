@@ -103,6 +103,7 @@ export function App() {
     });
 
     const handleExpiredSession = () => {
+      setRecoveryMode(false);
       setSession(null);
       setOrders([]);
       setDriverData(null);
@@ -174,6 +175,7 @@ export function App() {
   }
 
   function handleLogout() {
+    setRecoveryMode(false);
     waselApi.setSession(null);
     setSession(null);
     setOrders([]);
