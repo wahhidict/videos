@@ -349,7 +349,7 @@ export class SupabaseWaselApiClient {
     const ids = profiles.map(x=>x.user_id);
     if (!ids.length) return [];
     const [users,wallets,zones] = await Promise.all([
-      rows('users',q=>q.select('id,full_name,email,phone,is_active,is_verified').in('id',ids)),
+      rows('users',q=>q.select('id,full_name,email,phone,is_active,is_verified,is_test_account').in('id',ids)),
       rows('driver_wallets',q=>q.select('driver_id,prepaid_balance_p,total_cash_collected,total_commissions_deducted').in('driver_id',ids)),
       rows('service_zones',q=>q.select('id,name_ar,city_name').in('id',profiles.map(x=>x.zone_id).filter(Boolean))),
     ]);
