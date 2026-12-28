@@ -116,6 +116,10 @@ export class SupabaseWaselApiClient {
       const session = data.session;
       this.snapshot = sessionFrom({ ...session, user });
     }
+    if (this.snapshot && this.snapshot.roles.length === 0) {
+      await client().auth.signOut();
+      this.snapshot = null;
+    }
     return this.snapshot;
   }
 
