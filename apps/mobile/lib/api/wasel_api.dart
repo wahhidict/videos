@@ -83,7 +83,7 @@ class WaselApi {
   // The Android CI artifact explicitly enables Supabase with --dart-define;
   // keeping the default off lets isolated widget tests run without network config.
   static const bool _useSupabaseBackend =
-      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
+      bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
 
   AuthSession _sessionFromSupabase(dynamic value) {
     final user = value.user;
