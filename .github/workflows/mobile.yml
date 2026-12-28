@@ -105,7 +105,11 @@ jobs:
 
       - name: Build debug APK
         working-directory: apps/mobile
-        run: flutter build apk --debug --dart-define=API_BASE_URL=https://videos.ethiodeploy.app/api/v1
+        run: >-
+          flutter build apk --debug
+          --dart-define=WASEL_USE_SUPABASE=true
+          --dart-define=SUPABASE_URL=https://tvylfueqtysgwroeoanm.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
