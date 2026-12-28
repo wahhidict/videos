@@ -132,6 +132,7 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
+            onDemo: _openDemo,
           ),
         ),
         (route) => false,
