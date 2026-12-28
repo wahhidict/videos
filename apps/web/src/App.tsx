@@ -270,7 +270,7 @@ export function App() {
               )}
 
               <button className="wasel-btn" type="submit" style={{ width: '100%' }}>
-                {mode === 'LOGIN' ? 'دخول' : mode === 'REGISTER' ? 'تسجيل' : 'إنشاء المدير العام'}
+                {mode === 'LOGIN' ? 'دخول' : mode === 'REGISTER' ? 'تسجيل' : 'تفعيل المدير العام'}
               </button>
             </form>
           </section>
