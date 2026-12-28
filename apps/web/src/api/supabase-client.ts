@@ -85,9 +85,12 @@ export class SupabaseWaselApiClient {
 
   constructor() {
     if (waselSupabase) {
-      waselSupabase.auth.onAuthStateChange((_event, session) => {
+      waselSupabase.auth.onAuthStateChange((event, session) => {
         this.snapshot = sessionFrom(session);
         if (typeof window !== 'undefined') {
+          if (event === 'PASSWORD_RECOVERY') {
+            window.dispatchEvent(new Event('wasel:password-recovery'));
+          }
           window.dispatchEvent(new Event('wasel:auth-state'));
           if (!session) window.dispatchEvent(new Event('wasel:session-expired'));
         }
@@ -134,6 +137,12 @@ export class SupabaseWaselApiClient {
   async requestPasswordReset(email: string): Promise<void> {
     const { error } = await client().auth.resetPasswordForEmail(email.trim().toLowerCase());
     if (error) fail(error, 'تعذر إرسال رابط إعادة تعيين كلمة المرور.');
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    if (password.length < 8) throw new Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
+    const { error } = await client().auth.updateUser({ password });
+    if (error) fail(error, 'تعذر تحديث كلمة المرور.');
   }
 
   async login(email: string, password: string): Promise<AuthSession> {
