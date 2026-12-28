@@ -103,7 +103,7 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: apps/mobile
-        run: flutter test
+        run: flutter test --dart-define=WASEL_USE_SUPABASE=false
 
       - name: Build debug APK
         working-directory: apps/mobile
