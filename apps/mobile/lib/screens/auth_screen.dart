@@ -12,11 +12,13 @@ class AuthScreen extends StatefulWidget {
     required this.api,
     required this.onAuthenticated,
     required this.onBrowseAsGuest,
+    this.onDemo,
   });
 
   final WaselApi api;
   final ValueChanged<AuthSession> onAuthenticated;
   final VoidCallback onBrowseAsGuest;
+  final VoidCallback? onDemo;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -757,6 +759,21 @@ class _AuthScreenState extends State<AuthScreen> {
                   _buildPrimaryButton(),
                   SizedBox(height: 11.h),
                   _buildGuestButton(),
+                  if (widget.onDemo != null) ...[
+                    SizedBox(height: 9.h),
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : widget.onDemo,
+                      icon: const Icon(Icons.play_circle_outline_rounded),
+                      label: const Text('جرّب واصل بالكامل — وضع تجريبي'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size.fromHeight(48.h),
+                        foregroundColor: _orange,
+                        backgroundColor: const Color(0xFFFFF1EA),
+                        side: const BorderSide(color: Color(0xFFF6C9B8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                      ),
+                    ),
+                  ],
                   SizedBox(height: 12.h),
                   _buildAccountSwitch(),
                   SizedBox(height: 14.h),
