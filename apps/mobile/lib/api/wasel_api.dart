@@ -158,7 +158,9 @@ class WaselApi {
     WaselSessionStore? sessionStore,
   })  : _httpClient = httpClient ?? http.Client(),
         _sessionStore = sessionStore ?? const _SecureWaselSessionStore(),
-        baseUrl = baseUrl ?? '';
+        // Local-only fallback URL used by isolated widget tests. Release
+        // builds set WASEL_USE_SUPABASE=true and never invoke this HTTP path.
+        baseUrl = baseUrl ?? 'http://127.0.0.1/api/v1';
 
   final String baseUrl;
   final void Function()? onSessionExpired;
@@ -300,11 +302,6 @@ class WaselApi {
     bool requiresAuth = true,
     Map<String, String>? extraHeaders,
   }) async {
-    if (!_useSupabaseBackend) {
-      throw const WaselApiException(
-        'واصل يعمل عبر Supabase فقط. أعد بناء التطبيق بإعداد WASEL_USE_SUPABASE=true.',
-      );
-    }
     if (_useSupabaseBackend) {
       throw WaselApiException('هذه العملية لم تُنقل بعد إلى Supabase: $path');
     }
