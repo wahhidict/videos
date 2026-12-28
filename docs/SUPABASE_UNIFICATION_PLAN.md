@@ -216,3 +216,35 @@ The sections above preserve the original migration-control plan and its initial 
 5. Reconcile all source/target tables and finance invariants; run end-to-end order, delivery, top-up, settlement and commission concurrency tests.
 6. Move every deployed service and client off Neon/NestJS, run shadow validation, freeze writes for final delta sync, verify rollback and observe stable production behavior.
 7. Only then delete the Neon project and retire NestJS. Until those gates pass, Neon must remain available.
+
+
+## 9. Supabase-backed Android test build — execution update
+
+The Android test build is now configured with the Supabase project URL and the client-safe publishable key. No secret/service-role key is compiled into Flutter.
+
+The Flutter `WaselApi` has a compile-time Supabase mode (`WASEL_USE_SUPABASE=true`) and, in that mode, routes the following operations to Supabase Auth, RLS-protected queries, or transactional RPCs rather than falling back to NestJS:
+- customer sign-in and customer-only public registration;
+- active restaurant and service-zone discovery;
+- restaurant menu/category/product/option/image reads and restaurant menu management;
+- restaurant application submission and temporary availability;
+- idempotent customer order creation;
+- participant-scoped order lists and status transitions;
+- driver availability, location updates, offer decline, delivery completion, wallet/receivable/top-up reads and requests;
+- admin driver/restaurant lists, restaurant review and driver assignment;
+- authenticated order-tracking snapshot including driver/destination coordinates and a real road route when available.
+
+Any API operation that has not been explicitly routed to Supabase fails with a clear migration error instead of silently calling the legacy NestJS/Neon API. This is deliberate to prevent a mixed-backend test from being mistaken for a Supabase cutover.
+
+### Demo data readiness
+
+- Five active demo restaurants are available in the Damascus test zone; each has seeded menu items.
+- The demo zone previously had no delivery polygon, which caused the transactional order RPC to reject every address. A guarded migration copied the existing Damascus polygon only after verifying all five demo restaurant locations are inside it. This is test-only coverage, not an approved production service boundary.
+- The Al-Nabk zone has a polygon but currently has no active restaurant available for a customer order; the legacy Al-Nabk restaurant remains suspended/soft-deleted and was not reactivated.
+- A customer must choose an address inside the Damascus demo zone to submit a test order. A France GPS position or an address outside that polygon will correctly be rejected.
+
+### Important test limitations
+
+- New public sign-ups are CUSTOMER-only and may require email confirmation depending on Auth settings.
+- Existing pre-provisioned restaurant/driver profiles still require a verified-email claim invitation before they can sign in. The five demo restaurants are not five independently usable owner logins yet.
+- End-to-end actor tests with real Supabase Auth identities, restaurant accept/prepare, driver accept/complete and finance posting remain release gates. Do not call the whole app production-ready solely because the APK builds.
+- The latest Android build and quality gate must pass on the same final commit before distributing its APK. The APK produced by this workflow is debug-signed; stable release signing requires a persistent keystore supplied through secure repository secrets.
