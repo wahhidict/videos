@@ -69,3 +69,40 @@
 @media(prefers-reduced-motion:reduce){
  .wa-admin-app *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Mobile-first admin layout hardening */
+.wa-admin-app{width:100%;min-width:0;overflow-x:clip}
+.wa-main{width:100%;min-width:0}
+.wa-content,.wa-panel,.wa-dashboard-grid,.wa-table-wrap{min-width:0}
+.wa-table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.wa-restaurants-map{display:block;position:relative;width:100%;height:340px;min-height:300px;max-width:100%;background:#e8eee9;contain:layout paint}
+.wa-restaurants-map .leaflet-container{width:100%;height:100%;min-height:300px;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}
+.wa-restaurants-map .leaflet-control-container{font-size:12px}
+@media(max-width:760px){
+ .wa-topbar{min-width:0;gap:8px}
+ .wa-topbar-title{min-width:0;flex:1}
+ .wa-topbar-title>div{min-width:0}
+ .wa-topbar-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+ .wa-topbar-actions{flex:none}
+ .wa-topbar-actions .wa-button{white-space:nowrap}
+ .wa-content{width:100%;min-width:0;padding-left:12px;padding-right:12px}
+ .wa-page-heading{align-items:flex-start}
+ .wa-page-heading>div{min-width:0}
+ .wa-health-strip{line-height:1.7}
+ .wa-panel-head{align-items:flex-start}
+ .wa-panel-head>div{min-width:0}
+ .wa-table-wrap{max-width:calc(100vw - 52px)}
+ .wa-restaurants-map{height:clamp(300px,52vh,420px);min-height:300px}
+ .wa-restaurants-map .leaflet-container{min-height:300px}
+ .wa-review-actions>*{max-width:100%}
+ .wa-inline-action{min-width:0}
+}
+@media(max-width:380px){
+ .wa-topbar{padding-left:9px;padding-right:9px}
+ .wa-topbar-title small{max-width:42vw}
+ .wa-search{width:88px}
+ .wa-topbar-actions .wa-button{padding:7px 6px}
+ .wa-content{padding-left:9px;padding-right:9px}
+ .wa-panel{padding:11px}
+ .wa-table-wrap{max-width:calc(100vw - 40px)}
+}
