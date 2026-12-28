@@ -466,7 +466,7 @@ class WaselApi {
             .select('id,zone_id,name_ar,description_ar,address_text,logo_url,cover_image_url,status,is_temporarily_closed,working_hours_json,min_order_amount,delivery_fee,delivery_fee_paid_by,location')
             .eq('status', 'ACTIVE').isFilter('deleted_at', null)
             .order('created_at', ascending: false);
-        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
+        return (data).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data =
@@ -492,7 +492,7 @@ class WaselApi {
         final data = await WaselSupabase.client.from('service_zones')
             .select('id,city_name,name_ar,base_delivery_fee,is_active,coverage_polygon')
             .eq('is_active', true).order('city_name');
-        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
+        return (data).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data =
@@ -568,16 +568,16 @@ class WaselApi {
         final client = WaselSupabase.client;
         final categories = await client.from('categories').select('*').eq('restaurant_id', restaurantId).order('sort_order');
         final products = await client.from('products').select('*').eq('restaurant_id', restaurantId).order('name_ar');
-        final ids = (products as List).map((p) => p['id'].toString()).toList();
+        final ids = (products).map((p) => p['id'].toString()).toList();
         final options = ids.isEmpty ? <dynamic>[] : await client.from('product_options').select('*').inFilter('product_id', ids);
         final images = ids.isEmpty ? <dynamic>[] : await client.from('product_images').select('*').inFilter('product_id', ids).order('sort_order');
         final optionsByProduct = <String, List<Map<String, dynamic>>>{};
         final imagesByProduct = <String, List<Map<String, dynamic>>>{};
-        for (final item in options as List) {
+        for (final item in options) {
           final row = Map<String, dynamic>.from(item);
           (optionsByProduct[row['product_id'].toString()] ??= []).add(row);
         }
-        for (final item in images as List) {
+        for (final item in images) {
           final row = Map<String, dynamic>.from(item);
           final storedPath = row['image_url']?.toString() ?? '';
           if (storedPath.startsWith('http')) {
@@ -591,7 +591,7 @@ class WaselApi {
         }
         return {
           'categories': (categories as List).map((row) => Map<String, dynamic>.from(row)).toList(),
-          'products': (products as List).map((item) {
+          'products': (products).map((item) {
             final row = Map<String, dynamic>.from(item);
             row['options'] = optionsByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
             row['images'] = imagesByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
@@ -704,12 +704,12 @@ class WaselApi {
             .eq('restaurant_id', restaurantId).order('sort_order');
         final products = await client.from('products').select('id,restaurant_id,category_id,name_ar,description_ar,price,is_available,is_deleted')
             .eq('restaurant_id', restaurantId).eq('is_available', true).eq('is_deleted', false).order('name_ar');
-        final ids = (products as List).map((p) => p['id'].toString()).toList();
+        final ids = (products).map((p) => p['id'].toString()).toList();
         final options = ids.isEmpty ? <dynamic>[] : await client.from('product_options')
             .select('id,product_id,option_name_ar,extra_price').inFilter('product_id', ids);
         final images = ids.isEmpty ? <dynamic>[] : await client.from('product_images').select('*').inFilter('product_id', ids).order('sort_order');
         final imagesByProduct = <String, List<Map<String, dynamic>>>{};
-        for (final item in images as List) {
+        for (final item in images) {
           final row = Map<String, dynamic>.from(item);
           final storedPath = row['image_url']?.toString() ?? '';
           if (storedPath.startsWith('http')) {
@@ -722,14 +722,14 @@ class WaselApi {
           }
         }
         final grouped = <String, List<Map<String, dynamic>>>{};
-        for (final option in options as List) {
+        for (final option in options) {
           final row = Map<String, dynamic>.from(option);
           (grouped[row['product_id'].toString()] ??= []).add({
             'id': row['id'], 'option_name_ar': row['option_name_ar'], 'extra_price': row['extra_price']});
         }
         return {
           'categories': (categories as List).map((row) => Map<String, dynamic>.from(row)).toList(),
-          'products': (products as List).map((row) {
+          'products': (products).map((row) {
             final product = Map<String, dynamic>.from(row);
             product['options'] = grouped[product['id'].toString()] ?? <Map<String, dynamic>>[];
             product['images'] = imagesByProduct[product['id'].toString()] ?? <Map<String, dynamic>>[];
@@ -760,7 +760,7 @@ class WaselApi {
         );
         final existing = await WaselSupabase.client.from('product_images').select('id').eq('product_id', productId);
         await WaselSupabase.client.from('product_images').insert({
-          'product_id': productId, 'image_url': path, 'sort_order': (existing as List).length,
+          'product_id': productId, 'image_url': path, 'sort_order': (existing).length,
         });
         final signedUrl = await WaselSupabase.createMenuImageSignedUrl(path);
         return {'storagePath': path, 'imageUrl': signedUrl};
@@ -1081,15 +1081,15 @@ class WaselApi {
     if (_useSupabaseBackend) {
       try {
         final profiles = await WaselSupabase.client.from('driver_profiles').select('*').order('user_id');
-        final ids = (profiles as List).map((row) => row['user_id'].toString()).toList();
+        final ids = (profiles).map((row) => row['user_id'].toString()).toList();
         if (ids.isEmpty) return [];
         final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
-        final zoneIds = (profiles as List).map((row) => row['zone_id']).whereType<String>().toList();
+        final zoneIds = (profiles).map((row) => row['zone_id']).whereType<String>().toList();
         final zones = zoneIds.isEmpty
             ? <dynamic>[]
             : await WaselSupabase.client.from('service_zones').select('id,name_ar').inFilter('id', zoneIds);
-        final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row)};
-        final zoneById = {for (final row in zones as List) row['id'].toString(): row['name_ar']};
+        final byId = {for (final row in users) row['id'].toString(): Map<String, dynamic>.from(row)};
+        final zoneById = {for (final row in zones) row['id'].toString(): row['name_ar']};
         return profiles.map((row) {
           final profile = Map<String, dynamic>.from(row);
           final user = byId[profile['user_id'].toString()] ?? <String, dynamic>{};
@@ -1109,7 +1109,7 @@ class WaselApi {
     if (_useSupabaseBackend) {
       try {
         final data = await WaselSupabase.client.from('restaurants').select('*').isFilter('deleted_at', null).order('created_at', ascending: false);
-        return (data as List).map((row) => Map<String, dynamic>.from(row)).toList();
+        return (data).map((row) => Map<String, dynamic>.from(row)).toList();
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
     final data = await _request('/admin/restaurants') as List<dynamic>;
@@ -1155,7 +1155,7 @@ class WaselApi {
         final data = await WaselSupabase.client.from('orders')
             .select('*,order_items(*),order_status_history(*)')
             .order('created_at', ascending: false);
-        return (data as List).map((row) {
+        return (data).map((row) {
           final order = Map<String, dynamic>.from(row);
           order['status_history'] = order.remove('order_status_history') ?? [];
           return order;
