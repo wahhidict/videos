@@ -48,7 +48,8 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
     super.initState();
     final lat = widget.initialLatitude;
     final lng = widget.initialLongitude;
-    final hasValidInitialPoint = lat != null &&
+    final hasValidInitialPoint =
+        lat != null &&
         lng != null &&
         lat.isFinite &&
         lng.isFinite &&
@@ -58,15 +59,18 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         lng <= 180;
     _center = hasValidInitialPoint ? LatLng(lat, lng) : damascus;
     try {
-      final geometry = jsonDecode(widget.coveragePolygonGeoJson ?? '')
-          as Map<String, dynamic>;
+      final geometry = jsonDecode(
+        widget.coveragePolygonGeoJson ?? '',
+      ) as Map<String, dynamic>;
       final coordinates = geometry['coordinates'] as List;
       final ring = coordinates.first as List;
       _coveragePoints = ring
-          .map((point) => LatLng(
-                (point[1] as num).toDouble(),
-                (point[0] as num).toDouble(),
-              ))
+          .map(
+            (point) => LatLng(
+              (point[1] as num).toDouble(),
+              (point[0] as num).toDouble(),
+            ),
+          )
           .toList();
     } catch (_) {
       _coveragePoints = [];
@@ -99,19 +103,23 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final features = data['features'] as List? ?? const [];
       if (features.isEmpty || !mounted || _center != point) return;
-      final properties = (features.first as Map<String, dynamic>)['properties']
+      final properties =
+          (features.first as Map<String, dynamic>)['properties']
               as Map<String, dynamic>? ??
           {};
-      final parts = [
-        properties['name'],
-        properties['street'],
-        properties['district'],
-        properties['city'],
-      ]
-          .where((value) => value != null && value.toString().trim().isNotEmpty)
-          .map((value) => value.toString())
-          .toSet()
-          .toList();
+      final parts =
+          [
+                properties['name'],
+                properties['street'],
+                properties['district'],
+                properties['city'],
+              ]
+              .where(
+                (value) => value != null && value.toString().trim().isNotEmpty,
+              )
+              .map((value) => value.toString())
+              .toSet()
+              .toList();
       if (parts.isNotEmpty) {
         setState(() => _addressLabel = parts.join('، '));
       }
@@ -155,26 +163,32 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
               children: [
                 const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('نتائج البحث',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                  child: Text(
+                    'نتائج البحث',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  ),
                 ),
                 ...features.map((feature) {
                   final properties =
                       feature['properties'] as Map<String, dynamic>? ?? {};
-                  final coordinates = (feature['geometry']
-                      as Map<String, dynamic>)['coordinates'] as List;
-                  final title = [
-                    properties['name'],
-                    properties['street'],
-                    properties['district'],
-                    properties['city'],
-                  ]
-                      .where((value) =>
-                          value != null && value.toString().isNotEmpty)
-                      .map((value) => value.toString())
-                      .toSet()
-                      .join('، ');
+                  final coordinates =
+                      (feature['geometry']
+                              as Map<String, dynamic>)['coordinates']
+                          as List;
+                  final title =
+                      [
+                            properties['name'],
+                            properties['street'],
+                            properties['district'],
+                            properties['city'],
+                          ]
+                          .where(
+                            (value) =>
+                                value != null && value.toString().isNotEmpty,
+                          )
+                          .map((value) => value.toString())
+                          .toSet()
+                          .join('، ');
                   return ListTile(
                     leading: const Icon(Icons.location_on_outlined),
                     title: Text(title.isEmpty ? 'موقع على الخريطة' : title),
@@ -223,13 +237,16 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
         if (!mounted) return;
       }
       if (permission == LocationPermission.denied) {
-        setState(() => _message =
-            'لم يتم السماح بالوصول إلى الموقع. يمكنك تحريك الخريطة يدوياً.');
+        setState(
+          () => _message =
+              'لم يتم السماح بالوصول إلى الموقع. يمكنك تحريك الخريطة يدوياً.',
+        );
         return;
       }
       if (permission == LocationPermission.deniedForever) {
-        setState(() => _message =
-            'إذن الموقع مرفوض نهائياً. فعّله من إعدادات الهاتف أو اختر الموقع يدوياً.');
+        setState(
+          () => _message = 'إذن الموقع مرفوض نهائياً. فعّله من إعدادات الهاتف أو اختر الموقع يدوياً.',
+        );
         return;
       }
       final position = await Geolocator.getCurrentPosition();
@@ -241,7 +258,8 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
     } catch (_) {
       if (!mounted) return;
       setState(
-          () => _message = 'تعذر تحديد موقعك الحالي. حرّك الخريطة يدوياً.');
+        () => _message = 'تعذر تحديد موقعك الحالي. حرّك الخريطة يدوياً.',
+      );
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -253,131 +271,155 @@ class _WaselLocationPickerState extends State<WaselLocationPicker> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(title: Text(widget.title)),
-        body: Column(children: [
-          Expanded(
-              child: Stack(alignment: Alignment.center, children: [
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(16),
-                child: TextField(
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _searchAddress,
-                  decoration: InputDecoration(
-                    hintText: 'ابحث عن حي أو شارع أو مكان',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searching
-                        ? const Padding(
-                            padding: EdgeInsets.all(14),
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : IconButton(
-                            icon: const Icon(Icons.arrow_forward),
-                            onPressed: () =>
-                                _searchAddress(_searchController.text),
-                          ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
+        body: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: Material(
+                      elevation: 4,
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
+                      child: TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _searchAddress,
+                        decoration: InputDecoration(
+                          hintText: 'ابحث عن حي أو شارع أو مكان',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searching
+                              ? const Padding(
+                                  padding: EdgeInsets.all(14),
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              : IconButton(
+                                  icon: const Icon(Icons.arrow_forward),
+                                  onPressed: () =>
+                                      _searchAddress(_searchController.text),
+                                ),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: _center ?? damascus,
-                initialZoom: widget.initialLatitude == null ? 11.5 : 15,
-                onPositionChanged: (camera, hasGesture) {
-                  if (hasGesture && mounted) {
-                    setState(() => _center = camera.center);
-                    _scheduleAddressLookup(camera.center);
-                  }
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: _tileUrl,
-                  userAgentPackageName: 'com.wasel.platform.wasel_mobile',
-                ),
-                if (_coveragePoints.length >= 4)
-                  PolygonLayer(
-                    polygons: [
-                      Polygon(
-                        points: _coveragePoints,
-                        color: const Color(0x33C9431F),
-                        borderColor: const Color(0xFFC9431F),
-                        borderStrokeWidth: 3,
-                        isFilled: true,
+                  FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _center ?? damascus,
+                      initialZoom: widget.initialLatitude == null ? 11.5 : 15,
+                      onPositionChanged: (camera, hasGesture) {
+                        if (hasGesture && mounted) {
+                          setState(() => _center = camera.center);
+                          _scheduleAddressLookup(camera.center);
+                        }
+                      },
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: _tileUrl,
+                        userAgentPackageName: 'com.wasel.platform.wasel_mobile',
+                      ),
+                      if (_coveragePoints.length >= 4)
+                        PolygonLayer(
+                          polygons: [
+                            Polygon(
+                              points: _coveragePoints,
+                              color: const Color(0x33C9431F),
+                              borderColor: const Color(0xFFC9431F),
+                              borderStrokeWidth: 3,
+                              isFilled: true,
+                            ),
+                          ],
+                        ),
+                      RichAttributionWidget(
+                        attributions: [
+                          TextSourceAttribution('© OpenStreetMap contributors'),
+                        ],
                       ),
                     ],
                   ),
-                RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution('© OpenStreetMap contributors'),
-                  ],
-                ),
-              ],
+                  const IgnorePointer(
+                    child: Icon(
+                      Icons.location_pin,
+                      size: 48,
+                      color: Color(0xFFC9431F),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 64,
+                    right: 12,
+                    child: FilledButton.tonalIcon(
+                      onPressed: _locating ? null : _useCurrentLocation,
+                      icon: _locating
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location),
+                      label: const Text('موقعي الحالي'),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 12,
+                    left: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        _addressLabel,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const IgnorePointer(
-                child: Icon(Icons.location_pin,
-                    size: 48, color: Color(0xFFC9431F))),
-            Positioned(
-                bottom: 64,
-                right: 12,
-                child: FilledButton.tonalIcon(
-                  onPressed: _locating ? null : _useCurrentLocation,
-                  icon: _locating
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location),
-                  label: const Text('موقعي الحالي'),
-                )),
-            Positioned(
-                bottom: 12,
-                left: 12,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Text(_addressLabel,
-                      maxLines: 2, overflow: TextOverflow.ellipsis),
-                )),
-          ])),
-          if (_message != null)
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Text(_message!,
+            if (_message != null)
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Text(
+                  _message!,
                   style: const TextStyle(color: Colors.red),
-                  textAlign: TextAlign.center),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _center == null
                       ? null
                       : () => Navigator.pop(context, _center),
                   child: const Text('اعتماد هذا الموقع'),
-                )),
-          ),
-        ]),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

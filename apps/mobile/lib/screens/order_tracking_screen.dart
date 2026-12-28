@@ -49,13 +49,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     super.initState();
     _order = Map<String, dynamic>.from(widget.order);
     if (!_isTerminal) {
-      _refreshTimer = Timer.periodic(
-        const Duration(seconds: 15),
-        (_) {
-          _refreshOrder(silent: true);
-          _refreshDriverLocation();
-        },
-      );
+      _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        _refreshOrder(silent: true);
+        _refreshDriverLocation();
+      });
     }
     _refreshOrder(silent: true);
     _refreshDriverLocation();
@@ -147,8 +144,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   Future<void> _refreshDriverLocation() async {
     if (_isTerminal) return;
     try {
-      final result =
-          await widget.api.getOrderDriverLocation(_order['id'].toString());
+      final result = await widget.api.getOrderDriverLocation(
+        _order['id'].toString(),
+      );
       if (!mounted) return;
       setState(() => _driverLocation = result);
     } catch (_) {
@@ -187,29 +185,35 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
 
     final driverPoint = Geographic(lon: driverLng, lat: driverLat);
-    final destinationPoint =
-        Geographic(lon: destinationLng, lat: destinationLat);
+    final destinationPoint = Geographic(
+      lon: destinationLng,
+      lat: destinationLat,
+    );
     final route = data['route'] is Map ? data['route'] as Map : null;
     final rawCoordinates = route?['coordinates'];
     final routePoints = rawCoordinates is List
         ? rawCoordinates
-            .whereType<List>()
-            .where((point) =>
-                point.length >= 2 &&
-                point[0] is num &&
-                point[1] is num)
-            .map((point) => Geographic(
+              .whereType<List>()
+              .where(
+                (point) =>
+                    point.length >= 2 && point[0] is num && point[1] is num,
+              )
+              .map(
+                (point) => Geographic(
                   lon: (point[0] as num).toDouble(),
                   lat: (point[1] as num).toDouble(),
-                ))
-            .where((point) =>
-                point.lon.isFinite &&
-                point.lat.isFinite &&
-                point.lon >= -180 &&
-                point.lon <= 180 &&
-                point.lat >= -90 &&
-                point.lat <= 90)
-            .toList(growable: false)
+                ),
+              )
+              .where(
+                (point) =>
+                    point.lon.isFinite &&
+                    point.lat.isFinite &&
+                    point.lon >= -180 &&
+                    point.lon <= 180 &&
+                    point.lat >= -90 &&
+                    point.lat <= 90,
+              )
+              .toList(growable: false)
         : <Geographic>[];
     final hasDrivingRoute = routePoints.length >= 2;
     final isStale = data['stale'] == true;
@@ -291,9 +295,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       width: const .literal(5),
                     ),
                   MarkerLayer(
-                    points: [
-                      Feature(geometry: Point(driverPoint)),
-                    ],
+                    points: [Feature(geometry: Point(driverPoint))],
                     icon: const .iconData(
                       Icons.delivery_dining_rounded,
                       color: _orange,
@@ -302,9 +304,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     iconAnchor: const .literal(IconAnchor.center),
                   ),
                   MarkerLayer(
-                    points: [
-                      Feature(geometry: Point(destinationPoint)),
-                    ],
+                    points: [Feature(geometry: Point(destinationPoint))],
                     icon: const .iconData(
                       Icons.location_on_rounded,
                       color: _green,
@@ -313,9 +313,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     iconAnchor: const .literal(IconAnchor.bottom),
                   ),
                 ],
-                children: const [
-                  SourceAttribution(keepExpanded: true),
-                ],
+                children: const [SourceAttribution(keepExpanded: true)],
               ),
             ),
           ),
@@ -407,8 +405,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           Text(
             _isTerminal
                 ? (_status == 'DELIVERED'
-                    ? 'صحتين وعافية! نتمنى أن تكون التجربة قد نالت إعجابك.'
-                    : 'يمكنك مراجعة تفاصيل الحالة وسجل التحديثات أدناه.')
+                      ? 'صحتين وعافية! نتمنى أن تكون التجربة قد نالت إعجابك.'
+                      : 'يمكنك مراجعة تفاصيل الحالة وسجل التحديثات أدناه.')
                 : 'نتابع حالة طلبك ونحدّثها تلقائياً.',
             style: const TextStyle(
               color: Colors.white70,
@@ -484,11 +482,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ...List.generate(_steps.length, (index) {
             final complete = index < active || _status == 'DELIVERED';
             final current = index == active && _status != 'DELIVERED';
-            final color =
-                complete || current ? _green : const Color(0xFFD8D8D2);
+            final color = complete || current
+                ? _green
+                : const Color(0xFFD8D8D2);
             return Padding(
-              padding:
-                  EdgeInsets.only(bottom: index == _steps.length - 1 ? 0 : 17),
+              padding: EdgeInsets.only(
+                bottom: index == _steps.length - 1 ? 0 : 17,
+              ),
               child: Row(
                 children: [
                   Container(
@@ -522,7 +522,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   if (current)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 5),
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFEEE8),
                         borderRadius: BorderRadius.circular(20),
@@ -537,8 +539,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     )
                   else if (complete)
-                    const Icon(Icons.check_circle_rounded,
-                        color: _green, size: 17),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: _green,
+                      size: 17,
+                    ),
                 ],
               ),
             );
@@ -573,8 +578,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('عنوان التسليم',
-                    style: TextStyle(color: _muted, fontSize: 10)),
+                const Text(
+                  'عنوان التسليم',
+                  style: TextStyle(color: _muted, fontSize: 10),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   address.isEmpty ? 'العنوان المسجل للطلب' : address,
@@ -596,9 +603,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final rawHistory = _order['status_history'];
     final history = rawHistory is List
         ? rawHistory
-            .whereType<Map>()
-            .map((event) => Map<String, dynamic>.from(event))
-            .toList()
+              .whereType<Map>()
+              .map((event) => Map<String, dynamic>.from(event))
+              .toList()
         : <Map<String, dynamic>>[];
 
     return Container(
@@ -611,28 +618,36 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('سجل التحديثات',
-              style: TextStyle(
-                  color: _ink, fontSize: 14, fontWeight: FontWeight.w900)),
+          const Text(
+            'سجل التحديثات',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 13),
           if (history.isEmpty)
-            const Text('سيظهر سجل المراحل هنا عند ورود التحديثات.',
-                style: TextStyle(color: _muted, fontSize: 11))
+            const Text(
+              'سيظهر سجل المراحل هنا عند ورود التحديثات.',
+              style: TextStyle(color: _muted, fontSize: 11),
+            )
           else
             ...history.reversed.map((event) {
               final status = event['to_status']?.toString() ?? '';
               final note = event['note']?.toString().trim() ?? '';
-              final created =
-                  DateTime.tryParse(event['created_at']?.toString() ?? '');
+              final created = DateTime.tryParse(
+                event['created_at']?.toString() ?? '',
+              );
               final time = created == null
                   ? ''
                   : created.toLocal().day.toString().padLeft(2, '0') +
-                      '/' +
-                      created.toLocal().month.toString().padLeft(2, '0') +
-                      ' ' +
-                      created.toLocal().hour.toString().padLeft(2, '0') +
-                      ':' +
-                      created.toLocal().minute.toString().padLeft(2, '0');
+                        '/' +
+                        created.toLocal().month.toString().padLeft(2, '0') +
+                        ' ' +
+                        created.toLocal().hour.toString().padLeft(2, '0') +
+                        ':' +
+                        created.toLocal().minute.toString().padLeft(2, '0');
               return Padding(
                 padding: const EdgeInsets.only(bottom: 13),
                 child: Row(
@@ -654,23 +669,35 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(_statusLabel(status),
-                                    style: const TextStyle(
-                                        color: _ink,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800)),
+                                child: Text(
+                                  _statusLabel(status),
+                                  style: const TextStyle(
+                                    color: _ink,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                               if (time.isNotEmpty)
-                                Text(time,
-                                    style: const TextStyle(
-                                        color: _muted, fontSize: 9)),
+                                Text(
+                                  time,
+                                  style: const TextStyle(
+                                    color: _muted,
+                                    fontSize: 9,
+                                  ),
+                                ),
                             ],
                           ),
                           if (note.isNotEmpty) ...[
                             const SizedBox(height: 3),
-                            Text(note,
-                                style: const TextStyle(
-                                    color: _muted, fontSize: 10, height: 1.5)),
+                            Text(
+                              note,
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 10,
+                                height: 1.5,
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -694,8 +721,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'تتبّع الطلب',
-          style:
-              TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900),
+          style: TextStyle(
+            color: _ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
       body: RefreshIndicator(
@@ -726,12 +756,17 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.payments_outlined,
-                        color: _green, size: 20),
+                    const Icon(
+                      Icons.payments_outlined,
+                      color: _green,
+                      size: 20,
+                    ),
                     const SizedBox(width: 9),
                     const Expanded(
-                      child: Text('إجمالي المبلغ المطلوب',
-                          style: TextStyle(color: _muted, fontSize: 11)),
+                      child: Text(
+                        'إجمالي المبلغ المطلوب',
+                        style: TextStyle(color: _muted, fontSize: 11),
+                      ),
                     ),
                     Text(
                       formatSyp(amount),
@@ -751,10 +786,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             ),
             if (_error != null)
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
-                child: Text(_error!,
-                    style: const TextStyle(color: _orange, fontSize: 11)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 5,
+                ),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: _orange, fontSize: 11),
+                ),
               ),
             if (!_isTerminal)
               const Padding(

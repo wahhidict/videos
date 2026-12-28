@@ -5,8 +5,9 @@ import 'package:wasel_mobile/main.dart';
 
 void main() {
   testWidgets('renders the Arabic WASEL login screen', (tester) async {
-    const storageChannel =
-        MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    const storageChannel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(storageChannel, (call) async => null);
     addTearDown(() {

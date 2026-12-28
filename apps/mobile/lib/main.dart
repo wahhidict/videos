@@ -79,11 +79,8 @@ class _WaselAppState extends State<WaselApp> {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => WaselHomeScreen(
-            api: _api,
-            session: session,
-            onLogout: _onLogout,
-          ),
+          builder: (_) =>
+              WaselHomeScreen(api: _api, session: session, onLogout: _onLogout),
         ),
         (route) => false,
       );
@@ -159,24 +156,30 @@ class _WaselAppState extends State<WaselApp> {
             side: const BorderSide(color: Color(0xFFEEE5DC)),
           ),
         ),
-        dividerTheme:
-            const DividerThemeData(color: Color(0xFFEEE5DC), thickness: 1),
+        dividerTheme: const DividerThemeData(
+          color: Color(0xFFEEE5DC),
+          thickness: 1,
+        ),
         listTileTheme: const ListTileThemeData(
           iconColor: Color(0xFF145C4C),
           contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 3),
         ),
         appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFFFFF9F3),
-            foregroundColor: Color(0xFF1F1C18),
-            surfaceTintColor: Colors.transparent,
-            elevation: 0),
+          backgroundColor: Color(0xFFFFF9F3),
+          foregroundColor: Color(0xFF1F1C18),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+        ),
         filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF1592A),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(0, 48),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(14))))),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFF1592A),
+            foregroundColor: Colors.white,
+            minimumSize: const Size(0, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+            ),
+          ),
+        ),
         useMaterial3: true,
         fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
         colorScheme: ColorScheme.fromSeed(
@@ -204,27 +207,21 @@ class _WaselAppState extends State<WaselApp> {
         child: child ?? const SizedBox.shrink(),
       ),
       home: _restoringSession
-          ? const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            )
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _session != null
-              ? WaselHomeScreen(
-                  api: _api,
-                  session: _session!,
-                  onLogout: _onLogout,
-                )
-              : _isGuestMode
-                  ? CustomerHomeScreen(
-                      api: _api,
-                      session: null,
-                      onRequireAuth: _showAuthFromGuest,
-                    )
-                  : AuthScreen(
-                      api: _api,
-                      onAuthenticated: _onAuthenticated,
-                      onBrowseAsGuest: _onBrowseAsGuest,
-                      onDemo: _openDemo,
-                    ),
+          ? WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout)
+          : _isGuestMode
+          ? CustomerHomeScreen(
+              api: _api,
+              session: null,
+              onRequireAuth: _showAuthFromGuest,
+            )
+          : AuthScreen(
+              api: _api,
+              onAuthenticated: _onAuthenticated,
+              onBrowseAsGuest: _onBrowseAsGuest,
+              onDemo: _openDemo,
+            ),
     );
   }
 }

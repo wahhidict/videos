@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -35,8 +36,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   bool get _isDriver => widget.session.roles.contains('DRIVER');
   bool get _isRestaurant => widget.session.roles.any(
-        (role) => role == 'RESTAURANT_OWNER' || role == 'RESTAURANT_STAFF',
-      );
+    (role) => role == 'RESTAURANT_OWNER' || role == 'RESTAURANT_STAFF',
+  );
   bool get _isAdmin =>
       widget.session.roles.contains('ADMIN') ||
       widget.session.roles.contains('SUPER_ADMIN');
@@ -94,12 +95,14 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   void _syncDriverLocationTracking() {
     _driverLocationTimer?.cancel();
     _driverLocationTimer = null;
-    final hasActiveDelivery = _orders.any((order) => const [
-          'DRIVER_ASSIGNED',
-          'DRIVER_ACCEPTED',
-          'PICKED_UP',
-          'ON_THE_WAY',
-        ].contains(order['status']?.toString()));
+    final hasActiveDelivery = _orders.any(
+      (order) => const [
+        'DRIVER_ASSIGNED',
+        'DRIVER_ACCEPTED',
+        'PICKED_UP',
+        'ON_THE_WAY',
+      ].contains(order['status']?.toString()),
+    );
     if (!_isDriver || !_isOnline || !hasActiveDelivery) return;
     _sendDriverLocation();
     _driverLocationTimer = Timer.periodic(
@@ -118,7 +121,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) return;
+          permission == LocationPermission.deniedForever)
+        return;
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -154,7 +158,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   Future<void> _changeOrderStatus(
-      Map<String, dynamic> order, String status) async {
+    Map<String, dynamic> order,
+    String status,
+  ) async {
     try {
       await widget.api.transitionOrder(order['id'].toString(), status);
       await _load();
@@ -190,8 +196,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('رجوع')),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('رجوع'),
+            ),
             FilledButton(
               onPressed: () {
                 if (form.currentState?.validate() ?? false)
@@ -240,8 +247,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('رجوع')),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('رجوع'),
+            ),
             FilledButton(
               onPressed: () {
                 if (form.currentState?.validate() ?? false)
@@ -255,8 +263,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     );
     if (accepted == true) {
       try {
-        await widget.api
-            .declineDriverOffer(order['id'].toString(), controller.text.trim());
+        await widget.api.declineDriverOffer(
+          order['id'].toString(),
+          controller.text.trim(),
+        );
         await _load();
       } on WaselApiException catch (error) {
         if (mounted) setState(() => _error = error.message);
@@ -266,7 +276,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   Future<void> _completeDelivery(Map<String, dynamic> order) async {
-    final expectedCash = order['total_customer_due']?.toString() ??
+    final expectedCash =
+        order['total_customer_due']?.toString() ??
         order['food_amount_f']?.toString() ??
         '0.00';
     final controller = TextEditingController(text: expectedCash);
@@ -281,8 +292,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             key: key,
             child: TextFormField(
               controller: controller,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: 'المبلغ النقدي المقبوض من الزبون (ل.س)',
                 helperText: 'المبلغ المتوقع: ' + formatSyp(expectedCash),
@@ -297,8 +309,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
             FilledButton(
               onPressed: () {
                 if (key.currentState?.validate() ?? false)
@@ -315,15 +328,19 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       return;
     }
     try {
-      final result = await widget.api
-          .completeDelivery(order['id'].toString(), controller.text.trim());
+      final result = await widget.api.completeDelivery(
+        order['id'].toString(),
+        controller.text.trim(),
+      );
       if (!mounted) return;
       final pending = result['commissionStatus'] == 'PENDING_CONFIGURATION';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(pending
-              ? 'تم تأكيد التسليم. العمولة معلّقة حتى تضبط الإدارة نسبتها.'
-              : 'تم تأكيد التسليم وتسجيل العملية المالية.'),
+          content: Text(
+            pending
+                ? 'تم تأكيد التسليم. العمولة معلّقة حتى تضبط الإدارة نسبتها.'
+                : 'تم تأكيد التسليم وتسجيل العملية المالية.',
+          ),
         ),
       );
       await _load();
@@ -353,10 +370,12 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 children: [
                   TextFormField(
                     controller: amount,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration:
-                        const InputDecoration(labelText: 'مبلغ الشحن (ل.س)'),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'مبلغ الشحن (ل.س)',
+                    ),
                     validator: (value) {
                       final number = double.tryParse(value ?? '');
                       return number == null || number <= 0
@@ -369,10 +388,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     decoration: const InputDecoration(labelText: 'طريقة الشحن'),
                     items: const [
                       DropdownMenuItem(
-                          value: 'BANK_OR_TRANSFER', child: Text('تحويل مالي')),
+                        value: 'BANK_OR_TRANSFER',
+                        child: Text('تحويل مالي'),
+                      ),
                       DropdownMenuItem(
-                          value: 'CASH_AT_OFFICE',
-                          child: Text('نقداً لدى مسؤول المنصة')),
+                        value: 'CASH_AT_OFFICE',
+                        child: Text('نقداً لدى مسؤول المنصة'),
+                      ),
                     ],
                     onChanged: (value) =>
                         setDialogState(() => method = value ?? method),
@@ -380,7 +402,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                   TextFormField(
                     controller: proof,
                     decoration: const InputDecoration(
-                        labelText: 'رقم المرجع / إثبات الدفع'),
+                      labelText: 'رقم المرجع / إثبات الدفع',
+                    ),
                     validator: (value) => value == null || value.trim().isEmpty
                         ? 'هذا الحقل مطلوب'
                         : null,
@@ -390,14 +413,16 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             ),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('إلغاء')),
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء'),
+              ),
               FilledButton(
-                  onPressed: () {
-                    if (key.currentState?.validate() ?? false)
-                      Navigator.pop(dialogContext, true);
-                  },
-                  child: const Text('إرسال الطلب')),
+                onPressed: () {
+                  if (key.currentState?.validate() ?? false)
+                    Navigator.pop(dialogContext, true);
+                },
+                child: const Text('إرسال الطلب'),
+              ),
             ],
           ),
         ),
@@ -413,7 +438,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-                content: Text('تم إرسال طلب الشحن، وينتظر مراجعة الإدارة.')),
+              content: Text('تم إرسال طلب الشحن، وينتظر مراجعة الإدارة.'),
+            ),
           );
         }
         await _load();
@@ -429,17 +455,20 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     try {
       final drivers = await widget.api.listAdminDrivers();
       final eligible = drivers
-          .where((driver) =>
-              driver['is_active'] == true &&
-              driver['is_verified'] == true &&
-              driver['is_online'] == true &&
-              driver['is_available_for_dispatch'] == true &&
-              driver['zone_id'] == order['zone_id'])
+          .where(
+            (driver) =>
+                driver['is_active'] == true &&
+                driver['is_verified'] == true &&
+                driver['is_online'] == true &&
+                driver['is_available_for_dispatch'] == true &&
+                driver['zone_id'] == order['zone_id'],
+          )
           .toList();
       if (!mounted) return;
       if (eligible.isEmpty) {
         setState(
-            () => _error = 'لا يوجد سائق متصل ومعتمد في منطقة الطلب حالياً.');
+          () => _error = 'لا يوجد سائق متصل ومعتمد في منطقة الطلب حالياً.',
+        );
         return;
       }
       final selected = await showDialog<String>(
@@ -449,15 +478,17 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           child: SimpleDialog(
             title: const Text('إسناد الطلب إلى سائق'),
             children: eligible
-                .map((driver) => SimpleDialogOption(
-                      onPressed: () =>
-                          Navigator.pop(dialogContext, driver['id'].toString()),
-                      child: Text(
-                        (driver['full_name']?.toString() ?? 'سائق') +
-                            ' — ' +
-                            (driver['zone_name_ar']?.toString() ?? ''),
-                      ),
-                    ))
+                .map(
+                  (driver) => SimpleDialogOption(
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, driver['id'].toString()),
+                    child: Text(
+                      (driver['full_name']?.toString() ?? 'سائق') +
+                          ' — ' +
+                          (driver['zone_name_ar']?.toString() ?? ''),
+                    ),
+                  ),
+                )
                 .toList(),
           ),
         ),
@@ -476,71 +507,93 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
     if (_isRestaurant) {
       if (status == 'PENDING') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'ACCEPTED'),
-          child: const Text('قبول الطلب'),
-        ));
-        actions.add(OutlinedButton(
-          onPressed: () => _requestReasonedTransition(
-            order,
-            'REJECTED',
-            title: 'رفض الطلب',
-            label: 'سبب الرفض',
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'ACCEPTED'),
+            child: const Text('قبول الطلب'),
           ),
-          child: const Text('رفض الطلب'),
-        ));
+        );
+        actions.add(
+          OutlinedButton(
+            onPressed: () => _requestReasonedTransition(
+              order,
+              'REJECTED',
+              title: 'رفض الطلب',
+              label: 'سبب الرفض',
+            ),
+            child: const Text('رفض الطلب'),
+          ),
+        );
       } else if (status == 'ACCEPTED') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'PREPARING'),
-          child: const Text('بدء التحضير'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'PREPARING'),
+            child: const Text('بدء التحضير'),
+          ),
+        );
       } else if (status == 'PREPARING') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'READY'),
-          child: const Text('الطلب جاهز'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'READY'),
+            child: const Text('الطلب جاهز'),
+          ),
+        );
       }
     } else if (_isDriver) {
       if (status == 'DRIVER_ASSIGNED') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'DRIVER_ACCEPTED'),
-          child: const Text('قبول طلب التوصيل'),
-        ));
-        actions.add(OutlinedButton(
-          onPressed: () => _declineDriverOffer(order),
-          child: const Text('رفض العرض'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'DRIVER_ACCEPTED'),
+            child: const Text('قبول طلب التوصيل'),
+          ),
+        );
+        actions.add(
+          OutlinedButton(
+            onPressed: () => _declineDriverOffer(order),
+            child: const Text('رفض العرض'),
+          ),
+        );
       } else if (status == 'DRIVER_ACCEPTED') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'PICKED_UP'),
-          child: const Text('تأكيد استلام الطلب من المطعم'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'PICKED_UP'),
+            child: const Text('تأكيد استلام الطلب من المطعم'),
+          ),
+        );
       } else if (status == 'PICKED_UP') {
-        actions.add(FilledButton(
-          onPressed: () => _changeOrderStatus(order, 'ON_THE_WAY'),
-          child: const Text('بدأت التوصيل'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _changeOrderStatus(order, 'ON_THE_WAY'),
+            child: const Text('بدأت التوصيل'),
+          ),
+        );
       } else if (status == 'ON_THE_WAY') {
-        actions.add(FilledButton(
-          onPressed: () => _completeDelivery(order),
-          child: const Text('تأكيد التسليم والتحصيل'),
-        ));
+        actions.add(
+          FilledButton(
+            onPressed: () => _completeDelivery(order),
+            child: const Text('تأكيد التسليم والتحصيل'),
+          ),
+        );
       }
     } else if (_isCustomer && (status == 'PENDING' || status == 'ACCEPTED')) {
-      actions.add(OutlinedButton(
-        onPressed: () => _requestReasonedTransition(
-          order,
-          'CANCELLED',
-          title: 'إلغاء الطلب',
-          label: 'سبب الإلغاء',
+      actions.add(
+        OutlinedButton(
+          onPressed: () => _requestReasonedTransition(
+            order,
+            'CANCELLED',
+            title: 'إلغاء الطلب',
+            label: 'سبب الإلغاء',
+          ),
+          child: const Text('إلغاء الطلب'),
         ),
-        child: const Text('إلغاء الطلب'),
-      ));
+      );
     } else if (_isAdmin && status == 'READY') {
-      actions.add(OutlinedButton(
-        onPressed: () => _assignDriver(order),
-        child: const Text('إسناد سائق'),
-      ));
+      actions.add(
+        OutlinedButton(
+          onPressed: () => _assignDriver(order),
+          child: const Text('إسناد سائق'),
+        ),
+      );
     }
 
     return Wrap(spacing: 8, runSpacing: 4, children: actions);
@@ -575,22 +628,30 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
   }
 
-  Widget _moneyRow(String label, dynamic amount) => Row(children: [
-        Expanded(
-            child: Text(label,
-                style:
-                    const TextStyle(color: Color(0xFF827A72), fontSize: 10))),
-        Text(formatSyp(amount),
-            style: const TextStyle(
-                color: Color(0xFF1F1C18),
-                fontSize: 10,
-                fontWeight: FontWeight.w800)),
-      ]);
+  Widget _moneyRow(String label, dynamic amount) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(color: Color(0xFF827A72), fontSize: 10),
+        ),
+      ),
+      Text(
+        formatSyp(amount),
+        style: const TextStyle(
+          color: Color(0xFF1F1C18),
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ],
+  );
 
   Widget _orderCard(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '—';
     final paidByRestaurant = order['delivery_fee_paid_by'] == 'RESTAURANT';
-    final commissionPending = order['is_delivery_completed'] == true &&
+    final commissionPending =
+        order['is_delivery_completed'] == true &&
         order['is_commission_deducted'] != true;
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
@@ -601,107 +662,152 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         border: Border.all(color: const Color(0xFFEEE5DC)),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF1F1C18).withOpacity(.03),
-              blurRadius: 16,
-              offset: const Offset(0, 5))
+            color: const Color(0xFF1F1C18).withOpacity(.03),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
         ],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
                   color: const Color(0xFFEAF3EF),
-                  borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.receipt_long_rounded,
-                  color: Color(0xFF145C4C), size: 19)),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Column(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  color: Color(0xFF145C4C),
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Text('طلب ${order['order_number']?.toString() ?? 'واصل'}',
-                    style: const TextStyle(
+                    Text(
+                      'طلب ${order['order_number']?.toString() ?? 'واصل'}',
+                      style: const TextStyle(
                         color: Color(0xFF1F1C18),
                         fontSize: 13,
-                        fontWeight: FontWeight.w900)),
-                const SizedBox(height: 3),
-                Text('تفاصيل العملية المالية والتوصيل',
-                    style:
-                        const TextStyle(color: Color(0xFF827A72), fontSize: 9)),
-              ])),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-                color: status == 'DELIVERED'
-                    ? const Color(0xFFEAF3EF)
-                    : status == 'CANCELLED'
-                        ? const Color(0xFFFFEEE7)
-                        : const Color(0xFFFFF5E4),
-                borderRadius: BorderRadius.circular(30)),
-            child: Text(_statusLabel(status),
-                style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'تفاصيل العملية المالية والتوصيل',
+                      style: const TextStyle(
+                        color: Color(0xFF827A72),
+                        fontSize: 9,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: status == 'DELIVERED'
+                      ? const Color(0xFFEAF3EF)
+                      : status == 'CANCELLED'
+                      ? const Color(0xFFFFEEE7)
+                      : const Color(0xFFFFF5E4),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  _statusLabel(status),
+                  style: TextStyle(
                     color: status == 'DELIVERED'
                         ? const Color(0xFF145C4C)
                         : status == 'CANCELLED'
-                            ? const Color(0xFFC9431F)
-                            : const Color(0xFF9B6B19),
+                        ? const Color(0xFFC9431F)
+                        : const Color(0xFF9B6B19),
                     fontSize: 9,
-                    fontWeight: FontWeight.w800)),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: 15),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+          const SizedBox(height: 15),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
               color: const Color(0xFFFFF9F3),
-              borderRadius: BorderRadius.circular(14)),
-          child: Column(children: [
-            _moneyRow('قيمة الطعام', order['food_amount_f']),
-            const SizedBox(height: 8),
-            _moneyRow('أجرة التوصيل', order['delivery_fee_d']),
-            const Divider(height: 18),
-            Row(children: [
-              const Expanded(
-                  child: Text('المبلغ المطلوب من الزبون',
-                      style: TextStyle(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                _moneyRow('قيمة الطعام', order['food_amount_f']),
+                const SizedBox(height: 8),
+                _moneyRow('أجرة التوصيل', order['delivery_fee_d']),
+                const Divider(height: 18),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'المبلغ المطلوب من الزبون',
+                        style: TextStyle(
                           color: Color(0xFF1F1C18),
                           fontSize: 11,
-                          fontWeight: FontWeight.w900))),
-              Text(formatSyp(order['total_customer_due']),
-                  style: const TextStyle(
-                      color: Color(0xFF145C4C),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 9),
-        Row(children: [
-          Icon(
-              paidByRestaurant
-                  ? Icons.storefront_outlined
-                  : Icons.person_outline_rounded,
-              color: const Color(0xFF827A72),
-              size: 14),
-          const SizedBox(width: 5),
-          Expanded(
-              child: Text(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      formatSyp(order['total_customer_due']),
+                      style: const TextStyle(
+                        color: Color(0xFF145C4C),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              Icon(
+                paidByRestaurant
+                    ? Icons.storefront_outlined
+                    : Icons.person_outline_rounded,
+                color: const Color(0xFF827A72),
+                size: 14,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
                   paidByRestaurant
                       ? 'أجرة التوصيل على المطعم — مستحق للسائق'
                       : 'أجرة التوصيل على الزبون',
-                  style:
-                      const TextStyle(color: Color(0xFF827A72), fontSize: 9))),
-        ]),
-        if (commissionPending) ...[
-          const SizedBox(height: 9),
-          const Text('العمولة معلّقة حتى تضبط الإدارة النسبة؛ لم يسجل خصم.',
-              style: TextStyle(color: Color(0xFFC9431F), fontSize: 10)),
+                  style: const TextStyle(color: Color(0xFF827A72), fontSize: 9),
+                ),
+              ),
+            ],
+          ),
+          if (commissionPending) ...[
+            const SizedBox(height: 9),
+            const Text(
+              'العمولة معلّقة حتى تضبط الإدارة النسبة؛ لم يسجل خصم.',
+              style: TextStyle(color: Color(0xFFC9431F), fontSize: 10),
+            ),
+          ],
+          const SizedBox(height: 12),
+          _orderActions(order),
         ],
-        const SizedBox(height: 12),
-        _orderActions(order),
-      ]),
+      ),
     );
   }
 
@@ -719,9 +825,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   Future<void> _openRestaurantPortal() async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => RestaurantOwnerScreen(api: widget.api),
-      ),
+      MaterialPageRoute(builder: (_) => RestaurantOwnerScreen(api: widget.api)),
     );
     await _load();
   }
@@ -730,7 +834,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   Widget build(BuildContext context) {
     if (_isCustomerOnly) {
       return CustomerHomeScreen(
-          api: widget.api, session: widget.session, onLogout: widget.onLogout);
+        api: widget.api,
+        session: widget.session,
+        onLogout: widget.onLogout,
+      );
     }
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F3),
@@ -738,18 +845,24 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: const Color(0xFFFFF9F3),
-        title: const Text('واصل | WASEL',
-            style: TextStyle(
-                color: Color(0xFF1F1C18), fontWeight: FontWeight.w900)),
+        title: const Text(
+          'واصل | WASEL',
+          style: TextStyle(
+            color: Color(0xFF1F1C18),
+            fontWeight: FontWeight.w900,
+          ),
+        ),
         actions: [
           IconButton(
-              onPressed: _load,
-              icon: const Icon(Icons.refresh),
-              tooltip: 'تحديث'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث',
+          ),
           IconButton(
-              onPressed: widget.onLogout,
-              icon: const Icon(Icons.logout),
-              tooltip: 'تسجيل الخروج'),
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout),
+            tooltip: 'تسجيل الخروج',
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -771,70 +884,86 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 borderRadius: BorderRadius.circular(25),
                 boxShadow: [
                   BoxShadow(
-                      color: (_isDriver
-                              ? const Color(0xFF145C4C)
-                              : const Color(0xFFC9431F))
-                          .withOpacity(.16),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8))
+                    color:
+                        (_isDriver
+                                ? const Color(0xFF145C4C)
+                                : const Color(0xFFC9431F))
+                            .withOpacity(.16),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
                 ],
               ),
-              child: Row(children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.16),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    _isDriver
-                        ? Icons.delivery_dining_rounded
-                        : _isRestaurant
-                            ? Icons.storefront_rounded
-                            : Icons.dashboard_rounded,
-                    color: Colors.white,
-                    size: 29,
-                  ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                    child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.16),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
                       _isDriver
-                          ? 'لوحة السائق'
+                          ? Icons.delivery_dining_rounded
                           : _isRestaurant
+                          ? Icons.storefront_rounded
+                          : Icons.dashboard_rounded,
+                      color: Colors.white,
+                      size: 29,
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isDriver
+                              ? 'لوحة السائق'
+                              : _isRestaurant
                               ? 'إدارة مطعمك على واصل'
                               : 'لوحة متابعة واصل',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(widget.session.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 10)),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 5),
-                      decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.13),
-                          borderRadius: BorderRadius.circular(30)),
-                      child: Text('حساب $_roleLabel',
                           style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          widget.session.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.13),
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Text(
+                            'حساب $_roleLabel',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9,
-                              fontWeight: FontWeight.w800)),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                )),
-              ]),
+                  ),
+                ],
+              ),
             ),
             if (_isDriver && _walletData != null) ...[
               Card(
@@ -847,24 +976,28 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                       subtitle: Text(
                         (_walletData!['profile']?['is_verified'] == true
                             ? 'المنطقة: ' +
-                                (_walletData!['profile']?['zone_name_ar']
-                                        ?.toString() ??
-                                    'غير محددة')
+                                  (_walletData!['profile']?['zone_name_ar']
+                                          ?.toString() ??
+                                      'غير محددة')
                             : 'بانتظار اعتماد الإدارة وتعيين منطقة خدمة'),
                       ),
                     ),
                     ListTile(
                       title: const Text('الرصيد المسبق للعمولات'),
-                      trailing: Text(formatSyp(_walletData!['wallet']
-                              ?['prepaid_balance_p'] ??
-                          '0.00')),
+                      trailing: Text(
+                        formatSyp(
+                          _walletData!['wallet']?['prepaid_balance_p'] ??
+                              '0.00',
+                        ),
+                      ),
                     ),
                     ListTile(
                       title: const Text('مستحقات التوصيل على المطاعم'),
                       trailing: Text(
-                          (_walletData!['receivables'] as List? ?? const [])
-                              .length
-                              .toString()),
+                        (_walletData!['receivables'] as List? ?? const [])
+                            .length
+                            .toString(),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -886,8 +1019,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                         final statusLabel = status == 'APPROVED'
                             ? 'معتمد'
                             : status == 'REJECTED'
-                                ? 'مرفوض'
-                                : 'بانتظار المراجعة';
+                            ? 'مرفوض'
+                            : 'بانتظار المراجعة';
                         return ListTile(
                           dense: true,
                           title: Text(formatSyp(topup['amount'])),
@@ -898,7 +1031,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                                 (topup['review_reason'] == null
                                     ? ''
                                     : ' — ' +
-                                        topup['review_reason'].toString()),
+                                          topup['review_reason'].toString()),
                           ),
                           trailing: Chip(label: Text(statusLabel)),
                         );
@@ -912,53 +1045,64 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               Card(
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(
-                    padding: const EdgeInsets.all(12), child: Text(_error!)),
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_error!),
+                ),
               ),
             if (_isRestaurant)
               Card(
                 child: ListTile(
                   leading: const CircleAvatar(
-                      child: Icon(Icons.storefront_outlined)),
+                    child: Icon(Icons.storefront_outlined),
+                  ),
                   title: const Text('بوابة المطعم'),
                   subtitle: const Text(
-                      'تقديم طلب انضمام، متابعة الموافقة، وإدارة الأقسام والأصناف'),
+                    'تقديم طلب انضمام، متابعة الموافقة، وإدارة الأقسام والأصناف',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: _openRestaurantPortal,
                 ),
               ),
             if (_isCustomer) ...[
-              Text('المطاعم النشطة',
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'المطاعم النشطة',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               if (!_isLoading && _restaurants.isEmpty)
                 const Text('لا توجد مطاعم نشطة حالياً.')
               else
-                ..._restaurants.map((restaurant) => Card(
-                      child: ListTile(
-                        leading:
-                            const CircleAvatar(child: Icon(Icons.restaurant)),
-                        title:
-                            Text(restaurant['name_ar']?.toString() ?? 'مطعم'),
-                        subtitle: Text(
-                            restaurant['description_ar']?.toString() ?? ''),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: () => _openRestaurant(restaurant),
+                ..._restaurants.map(
+                  (restaurant) => Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.restaurant),
                       ),
-                    )),
+                      title: Text(restaurant['name_ar']?.toString() ?? 'مطعم'),
+                      subtitle: Text(
+                        restaurant['description_ar']?.toString() ?? '',
+                      ),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => _openRestaurant(restaurant),
+                    ),
+                  ),
+                ),
             ],
             if (_isLoading)
               const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator())),
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
             const SizedBox(height: 12),
             Text(
               _isRestaurant
                   ? 'طلبات المطعم'
                   : _isDriver
-                      ? 'طلباتي المسندة'
-                      : _isAdmin
-                          ? 'كل الطلبات'
-                          : 'طلباتي',
+                  ? 'طلباتي المسندة'
+                  : _isAdmin
+                  ? 'كل الطلبات'
+                  : 'طلباتي',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (!_isLoading && _orders.isEmpty)

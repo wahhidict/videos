@@ -17,8 +17,9 @@ class _GuestSessionStore implements WaselSessionStore {
 }
 
 void main() {
-  testWidgets('guest can browse but needs login to access order history',
-      (tester) async {
+  testWidgets('guest can browse but needs login to access order history', (
+    tester,
+  ) async {
     var authRequested = false;
     var protectedRequests = 0;
     final client = MockClient((request) async {
@@ -70,10 +71,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    await tester.drag(
-      find.byType(ListView).first,
-      const Offset(0, -700),
-    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pumpAndSettle();
 
     expect(find.text('مطعم التجربة'), findsWidgets);

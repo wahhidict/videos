@@ -84,12 +84,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       final city = restaurant['city_name']?.toString().trim();
       if (city != null && city.isNotEmpty) cities.add(city);
     }
-    return cities.toList()
-      ..sort((a, b) {
-        if (a == 'دمشق') return -1;
-        if (b == 'دمشق') return 1;
-        return a.compareTo(b);
-      });
+    return cities.toList()..sort((a, b) {
+      if (a == 'دمشق') return -1;
+      if (b == 'دمشق') return 1;
+      return a.compareTo(b);
+    });
   }
 
   double _amount(dynamic value) =>
@@ -104,11 +103,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       }
       if (_openOnly && r['is_open_now'] != true) return false;
       if (q.isEmpty) return true;
-      final fields = [
-        r['name_ar'],
-        r['description_ar'],
-        r['address_text'],
-      ];
+      final fields = [r['name_ar'], r['description_ar'], r['address_text']];
       return fields.any((v) => (v?.toString().toLowerCase() ?? '').contains(q));
     }).toList();
 
@@ -156,7 +151,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     } catch (_) {
       if (mounted)
         setState(
-            () => _error = 'تعذر تحميل المطاعم. تحقق من اتصالك بالإنترنت.');
+          () => _error = 'تعذر تحميل المطاعم. تحقق من اتصالك بالإنترنت.',
+        );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -192,8 +188,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   List<Map<String, dynamic>> get _favoriteRestaurants => _restaurants
-      .where((restaurant) =>
-          _favoriteRestaurantIds.contains(restaurant['id']?.toString()))
+      .where(
+        (restaurant) =>
+            _favoriteRestaurantIds.contains(restaurant['id']?.toString()),
+      )
       .toList();
 
   bool _hasRestaurantOffer(Map<String, dynamic> restaurant) {
@@ -279,84 +277,86 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _header() => Container(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 34),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF0E4D3B), Color(0xFF083B30)],
-          ),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    padding: const EdgeInsets.fromLTRB(20, 18, 20, 34),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF0E4D3B), Color(0xFF083B30)],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                const WaselLogoMark(size: 42),
-                const SizedBox(width: 9),
-                const Expanded(
-                  child: Text(
-                    'واصل | WASEL',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+            const WaselLogoMark(size: 42),
+            const SizedBox(width: 9),
+            const Expanded(
+              child: Text(
+                'واصل | WASEL',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
                 ),
-                Material(
-                  color: Colors.white.withOpacity(.12),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: 'حسابي',
-                    onPressed: () => _selectTab(4),
-                    icon: const Icon(Icons.person_outline_rounded,
-                        color: Colors.white),
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 17),
-            InkWell(
-              onTap: _showCityPicker,
-              borderRadius: BorderRadius.circular(14),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_rounded,
-                    color: Color(0xFFF2A93B),
-                    size: 18,
-                  ),
-                  const SizedBox(width: 7),
-                  const Text(
-                    'التوصيل إلى',
-                    style: TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      _selectedCity,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: Colors.white70,
-                    size: 18,
-                  ),
-                ],
+            Material(
+              color: Colors.white.withOpacity(.12),
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'حسابي',
+                onPressed: () => _selectTab(4),
+                icon: const Icon(
+                  Icons.person_outline_rounded,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
         ),
-      );
+        const SizedBox(height: 17),
+        InkWell(
+          onTap: _showCityPicker,
+          borderRadius: BorderRadius.circular(14),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.location_on_rounded,
+                color: Color(0xFFF2A93B),
+                size: 18,
+              ),
+              const SizedBox(width: 7),
+              const Text(
+                'التوصيل إلى',
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  _selectedCity,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Colors.white70,
+                size: 18,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _showCityPicker() async {
     final cities = _availableCities;
@@ -379,7 +379,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               const Text(
                 'اختر مدينة التوصيل',
                 style: TextStyle(
-                    color: ink, fontSize: 18, fontWeight: FontWeight.w900),
+                  color: ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               const SizedBox(height: 12),
               ...cities.map(
@@ -430,76 +433,101 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-              color: ink.withOpacity(.12),
-              blurRadius: 22,
-              offset: const Offset(0, 9))
+            color: ink.withOpacity(.12),
+            blurRadius: 22,
+            offset: const Offset(0, 9),
+          ),
         ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(25),
-        child: Stack(fit: StackFit.expand, children: [
-          CachedNetworkImage(
-            imageUrl:
-                'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
-            fit: BoxFit.cover,
-            placeholder: (_, __) => Container(color: pine),
-            errorWidget: (_, __, ___) => Container(
-              color: pine,
-              child: const Icon(Icons.restaurant_rounded,
-                  color: Colors.white54, size: 52),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedNetworkImage(
+              imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
+              fit: BoxFit.cover,
+              placeholder: (_, __) => Container(color: pine),
+              errorWidget: (_, __, ___) => Container(
+                color: pine,
+                child: const Icon(
+                  Icons.restaurant_rounded,
+                  color: Colors.white54,
+                  size: 52,
+                ),
+              ),
             ),
-          ),
-          const DecoratedBox(
+            const DecoratedBox(
               decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.centerRight,
-                end: Alignment.centerLeft,
-                colors: [Color(0xE9000000), Color(0x16000000)]),
-          )),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
+                gradient: LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [Color(0xE9000000), Color(0x16000000)],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                        color: orange, borderRadius: BorderRadius.circular(30)),
-                    child: const Text('من مطاعم دمشق',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900)),
+                      color: orange,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Text(
+                      'من مطاعم دمشق',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 7),
-                  const Text('نكهة المشاوي\nعلى مزاجك',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          height: 1.08,
-                          fontWeight: FontWeight.w900)),
+                  const Text(
+                    'نكهة المشاوي\nعلى مزاجك',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      height: 1.08,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: _scrollToRestaurants,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 13, vertical: 7),
+                        horizontal: 13,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
-                          color: orange,
-                          borderRadius: BorderRadius.circular(12)),
-                      child: const Text('استكشف المطاعم',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900)),
+                        color: orange,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'استكشف المطاعم',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
                   ),
-                ]),
-          ),
-        ]),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -551,8 +579,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          color:
-                              selected ? const Color(0xFFEAF2ED) : Colors.white,
+                          color: selected
+                              ? const Color(0xFFEAF2ED)
+                              : Colors.white,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: selected ? pine : line,
@@ -595,59 +624,64 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _searchBox() => Transform.translate(
-        offset: const Offset(0, -18),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(17),
-              boxShadow: [
-                BoxShadow(
-                  color: ink.withOpacity(.10),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+    offset: const Offset(0, -18),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+          boxShadow: [
+            BoxShadow(
+              color: ink.withOpacity(.10),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
-            child: TextField(
-              controller: _search,
-              onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: 'ابحث عن مطعم أو أكلة...',
-                prefixIcon: const Icon(Icons.search_rounded,
-                    color: Color(0xFF0E4D3B), size: 23),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _search.clear();
-                          setState(() => _query = '');
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
-                hintStyle: const TextStyle(color: muted, fontSize: 13),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(17),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(17),
-                  borderSide: const BorderSide(color: Color(0xFFEDE8E1)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(17),
-                  borderSide: const BorderSide(color: pine, width: 1.3),
-                ),
-              ),
+          ],
+        ),
+        child: TextField(
+          controller: _search,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: 'ابحث عن مطعم أو أكلة...',
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: Color(0xFF0E4D3B),
+              size: 23,
+            ),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 17,
+            ),
+            hintStyle: const TextStyle(color: muted, fontSize: 13),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: const BorderSide(color: Color(0xFFEDE8E1)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: const BorderSide(color: pine, width: 1.3),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _restaurantCard(Map<String, dynamic> r) {
     final closed =
@@ -673,9 +707,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         border: Border.all(color: line),
         boxShadow: [
           BoxShadow(
-              color: ink.withOpacity(.035),
-              blurRadius: 16,
-              offset: const Offset(0, 5)),
+            color: ink.withOpacity(.035),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
         ],
       ),
       child: Material(
@@ -687,8 +722,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(22)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(22),
+                ),
                 child: SizedBox(
                   height: 178,
                   child: Stack(
@@ -710,7 +746,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             colors: [
                               Colors.black38,
                               Colors.transparent,
-                              Colors.black26
+                              Colors.black26,
                             ],
                           ),
                         ),
@@ -721,11 +757,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         child: _imageBadge(
                           closed
                               ? (r['is_temporarily_closed'] == true
-                                  ? 'مغلق مؤقتاً'
-                                  : 'خارج ساعات العمل')
+                                    ? 'مغلق مؤقتاً'
+                                    : 'خارج ساعات العمل')
                               : 'مفتوح الآن',
-                          color:
-                              closed ? Colors.white : const Color(0xFFEAF3EF),
+                          color: closed
+                              ? Colors.white
+                              : const Color(0xFFEAF3EF),
                           textColor: closed ? orange : pine,
                           icon: closed
                               ? Icons.schedule_rounded
@@ -744,8 +781,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(8),
                               child: Icon(
-                                _favoriteRestaurantIds
-                                        .contains(r['id']?.toString())
+                                _favoriteRestaurantIds.contains(
+                                      r['id']?.toString(),
+                                    )
                                     ? Icons.favorite_rounded
                                     : Icons.favorite_border_rounded,
                                 color: orange,
@@ -809,24 +847,30 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                color: ink,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900),
+                              color: ink,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.arrow_back_ios_new_rounded,
-                            color: orange, size: 14),
+                        const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: orange,
+                          size: 14,
+                        ),
                       ],
                     ),
                     if ((r['description_ar']?.toString() ?? '')
                         .trim()
                         .isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(r['description_ar'].toString(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: muted, fontSize: 11)),
+                      Text(
+                        r['description_ar'].toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: muted, fontSize: 11),
+                      ),
                     ],
                     if ((r['address_text']?.toString() ?? '')
                         .trim()
@@ -834,15 +878,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       const SizedBox(height: 7),
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined,
-                              color: muted, size: 14),
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: muted,
+                            size: 14,
+                          ),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(r['address_text'].toString(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: muted, fontSize: 10)),
+                            child: Text(
+                              r['address_text'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: muted,
+                                fontSize: 10,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -895,119 +946,135 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         children: [
           Icon(icon, color: iconColor ?? textColor, size: 13),
           const SizedBox(width: 4),
-          Text(label,
-              style: TextStyle(
-                  color: textColor, fontSize: 10, fontWeight: FontWeight.w800)),
+          Text(
+            label,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _infoPill(IconData icon, String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withOpacity(.08),
-          borderRadius: BorderRadius.circular(30),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: color.withOpacity(.08),
+      borderRadius: BorderRadius.circular(30),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: color,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: color, fontSize: 10, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 
   Widget _sortMenu() => PopupMenuButton<String>(
-        tooltip: 'ترتيب المطاعم',
-        initialValue: _sortMode,
-        onSelected: (value) => setState(() => _sortMode = value),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'recommended', child: Text('الترتيب الافتراضي')),
-          PopupMenuItem(
-              value: 'delivery_fee', child: Text('الأقل بأجرة التوصيل')),
-          PopupMenuItem(
-              value: 'minimum_order', child: Text('الأقل بالحد الأدنى')),
-        ],
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: line),
-            borderRadius: BorderRadius.circular(12),
+    tooltip: 'ترتيب المطاعم',
+    initialValue: _sortMode,
+    onSelected: (value) => setState(() => _sortMode = value),
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: 'recommended', child: Text('الترتيب الافتراضي')),
+      PopupMenuItem(value: 'delivery_fee', child: Text('الأقل بأجرة التوصيل')),
+      PopupMenuItem(value: 'minimum_order', child: Text('الأقل بالحد الأدنى')),
+    ],
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.swap_vert_rounded, size: 17, color: pine),
+          SizedBox(width: 5),
+          Text(
+            'ترتيب',
+            style: TextStyle(
+              color: ink,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.swap_vert_rounded, size: 17, color: pine),
-            SizedBox(width: 5),
-            Text('ترتيب',
-                style: TextStyle(
-                    color: ink, fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _imageFallback() => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF145C4C), Color(0xFF1D7561)],
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF145C4C), Color(0xFF1D7561)],
+      ),
+    ),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned(
+          left: -34,
+          top: -38,
+          child: Container(
+            width: 142,
+            height: 142,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withOpacity(.06),
+            ),
           ),
         ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              left: -34,
-              top: -38,
-              child: Container(
-                width: 142,
-                height: 142,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(.06),
-                ),
+        Positioned(
+          right: -24,
+          bottom: -62,
+          child: Container(
+            width: 164,
+            height: 164,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withOpacity(.08),
+                width: 18,
               ),
             ),
-            Positioned(
-              right: -24,
-              bottom: -62,
-              child: Container(
-                width: 164,
-                height: 164,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: Colors.white.withOpacity(.08), width: 18),
-                ),
-              ),
-            ),
-            Center(
-              child: Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.13),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(.18)),
-                ),
-                child: const Icon(
-                  Icons.restaurant_rounded,
-                  size: 37,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      );
+        Center(
+          child: Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.13),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withOpacity(.18)),
+            ),
+            child: const Icon(
+              Icons.restaurant_rounded,
+              size: 37,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   String _restaurantCountLabel(int count) {
     if (count == 0) return 'لا توجد مطاعم';
@@ -1019,7 +1086,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _featuredRestaurants(List<Map<String, dynamic>> rows) {
     if (rows.isEmpty) return const SizedBox.shrink();
-    final featured = [...rows]..sort((a, b) {
+    final featured = [...rows]
+      ..sort((a, b) {
         final aRating = _amount(a['rating_avg'] ?? a['rating']);
         final bRating = _amount(b['rating_avg'] ?? b['rating']);
         return bRating.compareTo(aRating);
@@ -1029,9 +1097,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 7, 20, 12),
-          child: Text('اختيارات تستحق التجربة',
-              style: TextStyle(
-                  color: ink, fontSize: 18, fontWeight: FontWeight.w900)),
+          child: Text(
+            'اختيارات تستحق التجربة',
+            style: TextStyle(
+              color: ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ),
         SizedBox(
           height: 226,
@@ -1050,8 +1123,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ?.toString() ??
                     '',
               );
-              final isFavorite =
-                  _favoriteRestaurantIds.contains(restaurant['id']?.toString());
+              final isFavorite = _favoriteRestaurantIds.contains(
+                restaurant['id']?.toString(),
+              );
               return SizedBox(
                 width: 196,
                 child: Material(
@@ -1065,51 +1139,54 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       children: [
                         SizedBox(
                           height: 124,
-                          child: Stack(fit: StackFit.expand, children: [
-                            image != null && image.isNotEmpty
-                                ? CachedNetworkImage(
-                                    imageUrl: image,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => _imageFallback(),
-                                    errorWidget: (_, __, ___) =>
-                                        _imageFallback(),
-                                  )
-                                : _imageFallback(),
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Material(
-                                color: Colors.white.withOpacity(.94),
-                                shape: const CircleBorder(),
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: () => _toggleFavorite(restaurant),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(7),
-                                    child: Icon(
-                                      isFavorite
-                                          ? Icons.favorite_rounded
-                                          : Icons.favorite_border_rounded,
-                                      color: orange,
-                                      size: 16,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              image != null && image.isNotEmpty
+                                  ? CachedNetworkImage(
+                                      imageUrl: image,
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) => _imageFallback(),
+                                      errorWidget: (_, __, ___) =>
+                                          _imageFallback(),
+                                    )
+                                  : _imageFallback(),
+                              Positioned(
+                                top: 8,
+                                left: 8,
+                                child: Material(
+                                  color: Colors.white.withOpacity(.94),
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => _toggleFavorite(restaurant),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(7),
+                                      child: Icon(
+                                        isFavorite
+                                            ? Icons.favorite_rounded
+                                            : Icons.favorite_border_rounded,
+                                        color: orange,
+                                        size: 16,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            if (rating != null)
-                              Positioned(
-                                right: 8,
-                                top: 8,
-                                child: _imageBadge(
-                                  rating.toStringAsFixed(1),
-                                  color: Colors.white,
-                                  textColor: ink,
-                                  icon: Icons.star_rounded,
-                                  iconColor: const Color(0xFFF2A93B),
+                              if (rating != null)
+                                Positioned(
+                                  right: 8,
+                                  top: 8,
+                                  child: _imageBadge(
+                                    rating.toStringAsFixed(1),
+                                    color: Colors.white,
+                                    textColor: ink,
+                                    icon: Icons.star_rounded,
+                                    iconColor: const Color(0xFFF2A93B),
+                                  ),
                                 ),
-                              ),
-                          ]),
+                            ],
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
@@ -1147,11 +1224,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          color: muted, fontSize: 9),
+                                        color: muted,
+                                        fontSize: 9,
+                                      ),
                                     ),
                                   ),
-                                  const Icon(Icons.arrow_back_rounded,
-                                      color: orange, size: 14),
+                                  const Icon(
+                                    Icons.arrow_back_rounded,
+                                    color: orange,
+                                    size: 14,
+                                  ),
                                 ],
                               ),
                             ],
@@ -1191,11 +1273,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Row(
               children: [
                 const Expanded(
-                  child: Text('اختر مدينة التوصيل',
-                      style: TextStyle(
-                          color: ink,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900)),
+                  child: Text(
+                    'اختر مدينة التوصيل',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
                 Text('سوريا', style: TextStyle(color: muted, fontSize: 10)),
               ],
@@ -1222,9 +1307,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   backgroundColor: Colors.white,
                   side: BorderSide(color: selected ? orange : line),
                   labelStyle: TextStyle(
-                      color: selected ? orange : muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800),
+                    color: selected ? orange : muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
                 );
               },
             ),
@@ -1234,17 +1320,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('الأكثر طلباً في $_selectedCity',
-                      style: const TextStyle(
-                          color: ink,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900)),
-                ),
-                Text(_restaurantCountLabel(rows.length),
+                  child: Text(
+                    'الأكثر طلباً في $_selectedCity',
                     style: const TextStyle(
-                        color: muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700)),
+                      color: ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Text(
+                  _restaurantCountLabel(rows.length),
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1257,23 +1349,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               runSpacing: 8,
               children: [
                 ChoiceChip(
-                    label: const Text('الكل'),
-                    selected: !_openOnly,
-                    onSelected: (_) => setState(() => _openOnly = false),
-                    selectedColor: const Color(0xFFFFE8DE)),
+                  label: const Text('الكل'),
+                  selected: !_openOnly,
+                  onSelected: (_) => setState(() => _openOnly = false),
+                  selectedColor: const Color(0xFFFFE8DE),
+                ),
                 ChoiceChip(
-                    label: const Text('مفتوح الآن'),
-                    selected: _openOnly,
-                    onSelected: (_) => setState(() => _openOnly = true),
-                    selectedColor: const Color(0xFFE5F1EB)),
+                  label: const Text('مفتوح الآن'),
+                  selected: _openOnly,
+                  onSelected: (_) => setState(() => _openOnly = true),
+                  selectedColor: const Color(0xFFE5F1EB),
+                ),
                 _sortMenu(),
               ],
             ),
           ),
           if (_error != null)
             Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _notice(_error!)),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _notice(_error!),
+            ),
           if (_loading && _restaurants.isEmpty)
             const Padding(
               padding: EdgeInsets.all(40),
@@ -1289,13 +1384,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 _restaurants.isEmpty
                     ? 'ما في مطاعم نشطة حالياً'
                     : (_query.trim().isEmpty
-                        ? 'ما في مطاعم في $_selectedCity حالياً'
-                        : 'ما لقينا نتيجة للبحث'),
+                          ? 'ما في مطاعم في $_selectedCity حالياً'
+                          : 'ما لقينا نتيجة للبحث'),
                 _restaurants.isEmpty
                     ? 'أول ما تنضم المطاعم وتبدأ استقبال الطلبات رح تظهر هون.'
                     : (_query.trim().isEmpty
-                        ? 'اختر مدينة أخرى أو ارجع لاحقاً عند انضمام مطاعم جديدة.'
-                        : 'جرّب اسم مطعم آخر أو امسح البحث.'),
+                          ? 'اختر مدينة أخرى أو ارجع لاحقاً عند انضمام مطاعم جديدة.'
+                          : 'جرّب اسم مطعم آخر أو امسح البحث.'),
               ),
             )
           else
@@ -1312,9 +1407,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final rawHistory = order['status_history'];
     final history = rawHistory is List
         ? rawHistory
-            .whereType<Map>()
-            .map((event) => Map<String, dynamic>.from(event))
-            .toList()
+              .whereType<Map>()
+              .map((event) => Map<String, dynamic>.from(event))
+              .toList()
         : <Map<String, dynamic>>[];
     final currentStatus = order['status']?.toString() ?? '';
     if (history.isEmpty) {
@@ -1335,8 +1430,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         'تتبّع مراحل الطلب',
         style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w800),
       ),
-      subtitle: Text('${history.length} تحديثات مسجلة',
-          style: const TextStyle(color: muted, fontSize: 10)),
+      subtitle: Text(
+        '${history.length} تحديثات مسجلة',
+        style: const TextStyle(color: muted, fontSize: 10),
+      ),
       children: history.map((event) {
         final status = event['to_status']?.toString() ?? '';
         final note = event['note']?.toString();
@@ -1344,10 +1441,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         final timeLabel = date == null
             ? ''
             : '${date.toLocal().day.toString().padLeft(2, '0')}/'
-                '${date.toLocal().month.toString().padLeft(2, '0')} '
-                '${date.toLocal().hour.toString().padLeft(2, '0')}:'
-                '${date.toLocal().minute.toString().padLeft(2, '0')}';
-        final terminal = status == 'DELIVERED' ||
+                  '${date.toLocal().month.toString().padLeft(2, '0')} '
+                  '${date.toLocal().hour.toString().padLeft(2, '0')}:'
+                  '${date.toLocal().minute.toString().padLeft(2, '0')}';
+        final terminal =
+            status == 'DELIVERED' ||
             status == 'CANCELLED' ||
             status == 'REJECTED';
         return Padding(
@@ -1371,23 +1469,32 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(_status(status),
-                              style: const TextStyle(
-                                  color: ink,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800)),
+                          child: Text(
+                            _status(status),
+                            style: const TextStyle(
+                              color: ink,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                         if (timeLabel.isNotEmpty)
-                          Text(timeLabel,
-                              style:
-                                  const TextStyle(color: muted, fontSize: 9)),
+                          Text(
+                            timeLabel,
+                            style: const TextStyle(color: muted, fontSize: 9),
+                          ),
                       ],
                     ),
                     if (note != null && note.trim().isNotEmpty) ...[
                       const SizedBox(height: 3),
-                      Text(note,
-                          style: const TextStyle(
-                              color: muted, fontSize: 10, height: 1.5)),
+                      Text(
+                        note,
+                        style: const TextStyle(
+                          color: muted,
+                          fontSize: 10,
+                          height: 1.5,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -1423,14 +1530,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Icon(icon, color: pine, size: 30),
           ),
           const SizedBox(height: 14),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: ink, fontSize: 17, fontWeight: FontWeight.w900)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 7),
-          Text(detail,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: muted, fontSize: 11, height: 1.7)),
+          Text(
+            detail,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: muted, fontSize: 11, height: 1.7),
+          ),
           const SizedBox(height: 17),
           SizedBox(
             width: double.infinity,
@@ -1453,18 +1567,28 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
-          const Text('المفضلة',
-              style: TextStyle(
-                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text(
+            'المفضلة',
+            style: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 5),
-          const Text('مطاعمك التي اخترتها لتصل إليها بسرعة',
-              style: TextStyle(color: muted, fontSize: 12)),
+          const Text(
+            'مطاعمك التي اخترتها لتصل إليها بسرعة',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
           const SizedBox(height: 20),
           if (_loading && _restaurants.isEmpty)
             const Center(child: CircularProgressIndicator(color: orange))
           else if (favorites.isEmpty)
-            _empty(Icons.favorite_border_rounded, 'قائمتك فارغة حالياً',
-                'اضغط على القلب في بطاقة أي مطعم لإضافته إلى المفضلة. ستبقى اختياراتك محفوظة على هذا الجهاز.')
+            _empty(
+              Icons.favorite_border_rounded,
+              'قائمتك فارغة حالياً',
+              'اضغط على القلب في بطاقة أي مطعم لإضافته إلى المفضلة. ستبقى اختياراتك محفوظة على هذا الجهاز.',
+            )
           else
             ...favorites.map(_restaurantCard),
         ],
@@ -1481,12 +1605,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
-          const Text('العروض والمزايا',
-              style: TextStyle(
-                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text(
+            'العروض والمزايا',
+            style: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 5),
-          const Text('العروض الفعلية ومزايا التوصيل المتاحة من المطاعم',
-              style: TextStyle(color: muted, fontSize: 12)),
+          const Text(
+            'العروض الفعلية ومزايا التوصيل المتاحة من المطاعم',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(17),
@@ -1498,17 +1629,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.local_offer_rounded,
-                    color: Color(0xFFF2A93B), size: 28),
+                Icon(
+                  Icons.local_offer_rounded,
+                  color: Color(0xFFF2A93B),
+                  size: 28,
+                ),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'اكتشف المطاعم التي تتحمّل رسوم التوصيل أو تعرض خصومات مفعّلة.',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        height: 1.55,
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: 12,
+                      height: 1.55,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -1516,8 +1651,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
           const SizedBox(height: 18),
           if (offers.isEmpty)
-            _empty(Icons.local_offer_outlined, 'لا توجد عروض مفعّلة حالياً',
-                'عندما يضيف أحد المطاعم عرضاً أو يفعّل التوصيل على حسابه سيظهر هنا.')
+            _empty(
+              Icons.local_offer_outlined,
+              'لا توجد عروض مفعّلة حالياً',
+              'عندما يضيف أحد المطاعم عرضاً أو يفعّل التوصيل على حسابه سيظهر هنا.',
+            )
           else
             ...offers.map(_restaurantCard),
         ],
@@ -1530,18 +1668,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
-          const Text('طلباتي',
-              style: TextStyle(
-                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text(
+            'طلباتي',
+            style: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 6),
-          const Text('تابع طلباتك من مكان واحد',
-              style: TextStyle(color: muted, fontSize: 12)),
+          const Text(
+            'تابع طلباتك من مكان واحد',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
           const SizedBox(height: 22),
           _guestAccessCard(
             icon: Icons.receipt_long_outlined,
             title: 'طلبك أقرب مما تتوقع',
-            detail:
-                'سجّل الدخول حتى تتمكن من إرسال الطلبات ومتابعة حالتها وحفظ سجل مشترياتك.',
+            detail: 'سجّل الدخول حتى تتمكن من إرسال الطلبات ومتابعة حالتها وحفظ سجل مشترياتك.',
           ),
         ],
       );
@@ -1554,12 +1698,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
-          const Text('طلباتي',
-              style: TextStyle(
-                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text(
+            'طلباتي',
+            style: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 5),
-          const Text('تابع حالة طلباتك السابقة والحالية',
-              style: TextStyle(color: muted, fontSize: 12)),
+          const Text(
+            'تابع حالة طلباتك السابقة والحالية',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
           const SizedBox(height: 20),
           if (_ordersLoading)
             const Padding(
@@ -1567,16 +1718,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               child: Center(child: CircularProgressIndicator(color: orange)),
             )
           else if (_orders.isEmpty)
-            _empty(Icons.receipt_long_outlined, 'لسه ما عندك طلبات',
-                'لما تطلب من أحد المطاعم، رح تلاقي تفاصيل طلبك هون.')
+            _empty(
+              Icons.receipt_long_outlined,
+              'لسه ما عندك طلبات',
+              'لما تطلب من أحد المطاعم، رح تلاقي تفاصيل طلبك هون.',
+            )
           else
             ..._orders.map((order) {
               final status = order['status']?.toString() ?? '';
               final color = status == 'DELIVERED'
                   ? pine
                   : (status == 'CANCELLED' || status == 'REJECTED'
-                      ? orange
-                      : const Color(0xFFB47A20));
+                        ? orange
+                        : const Color(0xFFB47A20));
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
@@ -1592,39 +1746,55 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                              order['order_number']?.toString() ?? 'طلب',
-                              style: const TextStyle(
-                                  color: ink, fontWeight: FontWeight.w900)),
+                            order['order_number']?.toString() ?? 'طلب',
+                            style: const TextStyle(
+                              color: ink,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: color.withOpacity(.10),
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          child: Text(_status(status),
-                              style: TextStyle(
-                                  color: color,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800)),
+                          child: Text(
+                            _status(status),
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 13),
                     Row(
                       children: [
-                        const Icon(Icons.payments_outlined,
-                            size: 17, color: pine),
+                        const Icon(
+                          Icons.payments_outlined,
+                          size: 17,
+                          color: pine,
+                        ),
                         const SizedBox(width: 6),
-                        const Text('المبلغ المطلوب',
-                            style: TextStyle(color: muted, fontSize: 11)),
+                        const Text(
+                          'المبلغ المطلوب',
+                          style: TextStyle(color: muted, fontSize: 11),
+                        ),
                         const Spacer(),
-                        Text(formatSyp(order['total_customer_due']),
-                            style: const TextStyle(
-                                color: ink,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 14)),
+                        Text(
+                          formatSyp(order['total_customer_due']),
+                          style: const TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -1664,15 +1834,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 25, 20, 30),
         children: [
-          const Text('حسابي',
-              style: TextStyle(
-                  color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+          const Text(
+            'حسابي',
+            style: TextStyle(
+              color: ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           const SizedBox(height: 18),
           _guestAccessCard(
             icon: Icons.person_outline_rounded,
             title: 'أهلاً بك في واصل',
-            detail:
-                'تستطيع تصفّح المطاعم والقوائم كزائر. سجّل الدخول عند رغبتك بإتمام الطلب.',
+            detail: 'تستطيع تصفّح المطاعم والقوائم كزائر. سجّل الدخول عند رغبتك بإتمام الطلب.',
           ),
         ],
       );
@@ -1681,38 +1855,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 25, 20, 30),
       children: [
-        const Text('حسابي',
-            style: TextStyle(
-                color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
+        const Text(
+          'حسابي',
+          style: TextStyle(
+            color: ink,
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: line)),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: line),
+          ),
           child: Row(
             children: [
               Container(
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                    color: const Color(0xFFEAF3EF),
-                    borderRadius: BorderRadius.circular(17)),
-                child: const Icon(Icons.person_outline_rounded,
-                    color: pine, size: 28),
+                  color: const Color(0xFFEAF3EF),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: pine,
+                  size: 28,
+                ),
               ),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('حساب الزبون',
-                        style:
-                            TextStyle(color: ink, fontWeight: FontWeight.w900)),
+                    const Text(
+                      'حساب الزبون',
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w900),
+                    ),
                     const SizedBox(height: 5),
-                    Text(currentSession.email,
-                        style: const TextStyle(color: muted, fontSize: 11)),
+                    Text(
+                      currentSession.email,
+                      style: const TextStyle(color: muted, fontSize: 11),
+                    ),
                   ],
                 ),
               ),
@@ -1749,39 +1936,51 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _empty(IconData icon, String title, String detail) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-        decoration: BoxDecoration(
-            color: Colors.white,
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: line),
+    ),
+    child: Column(
+      children: [
+        Container(
+          width: 62,
+          height: 62,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFEEE7),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: line)),
-        child: Column(children: [
-          Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFFFEEE7),
-                  borderRadius: BorderRadius.circular(20)),
-              child: Icon(icon, color: orange, size: 30)),
-          const SizedBox(height: 13),
-          Text(title,
-              style: const TextStyle(
-                  color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 7),
-          Text(detail,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: muted, fontSize: 11, height: 1.7)),
-        ]),
-      );
+          ),
+          child: Icon(icon, color: orange, size: 30),
+        ),
+        const SizedBox(height: 13),
+        Text(
+          title,
+          style: const TextStyle(
+            color: ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          detail,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: muted, fontSize: 11, height: 1.7),
+        ),
+      ],
+    ),
+  );
 
   Widget _notice(String message) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-            color: orange.withOpacity(.08),
-            borderRadius: BorderRadius.circular(14)),
-        child:
-            Text(message, style: const TextStyle(color: orange, fontSize: 11)),
-      );
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(
+      color: orange.withOpacity(.08),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(message, style: const TextStyle(color: orange, fontSize: 11)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1804,25 +2003,30 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         height: 68,
         destinations: const [
           NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'الرئيسية'),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'الرئيسية',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.favorite_border_rounded),
-              selectedIcon: Icon(Icons.favorite_rounded),
-              label: 'المفضلة'),
+            icon: Icon(Icons.favorite_border_rounded),
+            selectedIcon: Icon(Icons.favorite_rounded),
+            label: 'المفضلة',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.local_offer_outlined),
-              selectedIcon: Icon(Icons.local_offer_rounded),
-              label: 'العروض'),
+            icon: Icon(Icons.local_offer_outlined),
+            selectedIcon: Icon(Icons.local_offer_rounded),
+            label: 'العروض',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'طلباتي'),
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
+            label: 'طلباتي',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'حسابي'),
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'حسابي',
+          ),
         ],
       ),
     );

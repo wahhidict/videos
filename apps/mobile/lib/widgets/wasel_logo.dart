@@ -7,17 +7,15 @@ class WaselLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: Image.asset(
-          'assets/brand/wasel-logo.webp',
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(
-            Icons.restaurant,
-            color: Color(0xFFF1592A),
-          ),
-        ),
-      );
+    width: size,
+    height: size,
+    child: Image.asset(
+      'assets/brand/wasel-logo.webp',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) =>
+          const Icon(Icons.restaurant, color: Color(0xFFF1592A)),
+    ),
+  );
 }

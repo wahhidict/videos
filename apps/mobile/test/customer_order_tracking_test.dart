@@ -19,8 +19,9 @@ class _TrackingSessionStore implements WaselSessionStore {
 }
 
 void main() {
-  testWidgets('customer can view order progress and delivery details',
-      (tester) async {
+  testWidgets('customer can view order progress and delivery details', (
+    tester,
+  ) async {
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -70,10 +71,7 @@ void main() {
       MaterialApp(
         home: Directionality(
           textDirection: TextDirection.rtl,
-          child: OrderTrackingScreen(
-            api: api,
-            order: order,
-          ),
+          child: OrderTrackingScreen(api: api, order: order),
         ),
       ),
     );

@@ -36,7 +36,10 @@ class WaselSupabaseMapLookup {
   final String publishableKey;
   final http.Client _client;
 
-  Future<List<Map<String, dynamic>>> search(String query, Geographic center) async {
+  Future<List<Map<String, dynamic>>> search(
+    String query,
+    Geographic center,
+  ) async {
     final rows = await _rpcList('wasel_map_search_places', {
       'p_query': query.trim(),
       'p_center_lat': center.lat,
@@ -45,11 +48,9 @@ class WaselSupabaseMapLookup {
     });
     // The SQL RPC deliberately names coordinate columns latitude/longitude.
     // Normalize them for the picker UI without changing the database contract.
-    return rows.map((row) => {
-      ...row,
-      'lat': row['latitude'],
-      'lng': row['longitude'],
-    }).toList(growable: false);
+    return rows
+        .map((row) => {...row, 'lat': row['latitude'], 'lng': row['longitude']})
+        .toList(growable: false);
   }
 
   Future<Map<String, dynamic>?> reverse(Geographic point) async {
@@ -265,7 +266,14 @@ class _WaselMapLibreLocationPickerState
     final parts = direct.map((value) => value.toString().trim()).toList();
     final address = row['address_parts'];
     if (address is Map) {
-      for (final key in ['house_number', 'street', 'suburb', 'district', 'neighbourhood', 'city']) {
+      for (final key in [
+        'house_number',
+        'street',
+        'suburb',
+        'district',
+        'neighbourhood',
+        'city',
+      ]) {
         final value = address[key];
         if (value != null && value.toString().trim().isNotEmpty) {
           parts.add(value.toString().trim());
@@ -365,17 +373,17 @@ class _WaselMapLibreLocationPickerState
       }
       final position = await Geolocator.getCurrentPosition();
       if (!mounted) return;
-      final point = Geographic(
-        lon: position.longitude,
-        lat: position.latitude,
-      );
+      final point = Geographic(lon: position.longitude, lat: position.latitude);
       setState(() => _center = point);
       await _mapController?.animateCamera(
         CameraUpdate.position(center: point, zoom: 16),
       );
       _scheduleAddressLookup(point);
     } catch (error) {
-      if (mounted) setState(() => _message = error.toString().replaceFirst('Bad state: ', ''));
+      if (mounted)
+        setState(
+          () => _message = error.toString().replaceFirst('Bad state: ', ''),
+        );
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -456,11 +464,14 @@ class _WaselMapLibreLocationPickerState
                                   child: SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 )
                               : IconButton(
-                                  onPressed: () => _search(_searchController.text),
+                                  onPressed: () =>
+                                      _search(_searchController.text),
                                   icon: const Icon(Icons.arrow_forward),
                                 ),
                           filled: true,
@@ -477,7 +488,9 @@ class _WaselMapLibreLocationPickerState
                     bottom: 62,
                     right: 12,
                     child: FilledButton.tonalIcon(
-                      onPressed: !_mapReady || _locating ? null : _useCurrentLocation,
+                      onPressed: !_mapReady || _locating
+                          ? null
+                          : _useCurrentLocation,
                       icon: _locating
                           ? const SizedBox(
                               width: 16,
@@ -497,8 +510,15 @@ class _WaselMapLibreLocationPickerState
                       elevation: 2,
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        child: Text(_address, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          _address,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ),
@@ -519,7 +539,9 @@ class _WaselMapLibreLocationPickerState
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _mapReady ? () => Navigator.pop(context, _center) : null,
+                  onPressed: _mapReady
+                      ? () => Navigator.pop(context, _center)
+                      : null,
                   child: const Text('اعتماد هذا الموقع'),
                 ),
               ),

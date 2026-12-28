@@ -25,7 +25,10 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  static const bool _supabaseBackend = bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
+  static const bool _supabaseBackend = bool.fromEnvironment(
+    'WASEL_USE_SUPABASE',
+    defaultValue: true,
+  );
   static const _cream = Color(0xFFFAF8F5);
   static const _emerald = Color(0xFF0E4D3B);
   static const _orange = Color(0xFFF25C2A);
@@ -90,12 +93,16 @@ class _AuthScreenState extends State<AuthScreen> {
               role: _role,
               restaurantName: _restaurantName.text.trim(),
               restaurantAddress: _restaurantAddress.text.trim(),
-              inviteToken: _inviteToken.text.trim().isEmpty ? null : _inviteToken.text.trim(),
+              inviteToken: _inviteToken.text.trim().isEmpty
+                  ? null
+                  : _inviteToken.text.trim(),
             )
           : await widget.api.login(
               _email.text.trim(),
               _password.text,
-              inviteToken: _inviteToken.text.trim().isEmpty ? null : _inviteToken.text.trim(),
+              inviteToken: _inviteToken.text.trim().isEmpty
+                  ? null
+                  : _inviteToken.text.trim(),
             );
 
       if (!mounted) return;
@@ -130,11 +137,14 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await widget.api.requestPasswordReset(email);
       if (!mounted) return;
-      setState(() => _notice = 'إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوبة.');
+      setState(
+        () => _notice = 'إذا كان البريد مسجلاً، سيصلك رابط استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوبة.',
+      );
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذر طلب استعادة كلمة المرور. حاول مجدداً.');
+      if (mounted)
+        setState(() => _error = 'تعذر طلب استعادة كلمة المرور. حاول مجدداً.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -208,10 +218,7 @@ class _AuthScreenState extends State<AuthScreen> {
         fontWeight: FontWeight.w500,
       ),
       prefixIcon: Icon(icon, color: _emerald, size: 20.r),
-      prefixIconConstraints: BoxConstraints(
-        minWidth: 52.w,
-        minHeight: 52.h,
-      ),
+      prefixIconConstraints: BoxConstraints(minWidth: 52.w, minHeight: 52.h),
       suffixIcon: suffix,
       filled: true,
       fillColor: _fieldFill,
@@ -239,9 +246,7 @@ class _AuthScreenState extends State<AuthScreen> {
       height: height,
       width: double.infinity,
       child: ClipRRect(
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(30.r),
-        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -376,10 +381,7 @@ class _AuthScreenState extends State<AuthScreen> {
       controller: _phone,
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.next,
-      decoration: _fieldDecoration(
-        hint: 'رقم الهاتف',
-        icon: LucideIcons.phone,
-      ),
+      decoration: _fieldDecoration(hint: 'رقم الهاتف', icon: LucideIcons.phone),
       validator: (value) =>
           value == null || value.trim().isEmpty ? 'رقم الهاتف مطلوب' : null,
     );
@@ -395,10 +397,7 @@ class _AuthScreenState extends State<AuthScreen> {
       items: const [
         DropdownMenuItem(value: 'CUSTOMER', child: Text('زبون')),
         DropdownMenuItem(value: 'DRIVER', child: Text('سائق توصيل')),
-        DropdownMenuItem(
-          value: 'RESTAURANT_OWNER',
-          child: Text('صاحب مطعم'),
-        ),
+        DropdownMenuItem(value: 'RESTAURANT_OWNER', child: Text('صاحب مطعم')),
       ],
       onChanged: _isLoading
           ? null
@@ -420,8 +419,8 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       validator: (value) =>
           value == null || !value.contains('@') || !value.contains('.')
-              ? 'أدخل بريداً إلكترونياً صحيحاً'
-              : null,
+          ? 'أدخل بريداً إلكترونياً صحيحاً'
+          : null,
     );
   }
 
@@ -527,7 +526,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 : Text(
                     _isBootstrap
                         ? 'تهيئة المدير الأعلى'
-                        : _isRegister ? 'إنشاء الحساب' : 'تسجيل الدخول',
+                        : _isRegister
+                        ? 'إنشاء الحساب'
+                        : 'تسجيل الدخول',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15.sp,
@@ -554,10 +555,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       child: Text(
         'تصفح كزائر',
-        style: TextStyle(
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -569,14 +567,14 @@ class _AuthScreenState extends State<AuthScreen> {
         onTap: _isLoading
             ? null
             : () => setState(() {
-                  if (_isBootstrap) {
-                    _isBootstrap = false;
-                    _isRegister = false;
-                  } else {
-                    _isRegister = !_isRegister;
-                  }
-                  _error = null;
-                }),
+                if (_isBootstrap) {
+                  _isBootstrap = false;
+                  _isRegister = false;
+                } else {
+                  _isRegister = !_isRegister;
+                }
+                _error = null;
+              }),
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: 5.h, horizontal: 8.w),
           child: RichText(
@@ -591,12 +589,16 @@ class _AuthScreenState extends State<AuthScreen> {
                 TextSpan(
                   text: _isBootstrap
                       ? 'العودة إلى '
-                      : _isRegister ? 'لديك حساب؟ ' : 'ليس لديك حساب؟ ',
+                      : _isRegister
+                      ? 'لديك حساب؟ '
+                      : 'ليس لديك حساب؟ ',
                 ),
                 TextSpan(
                   text: _isBootstrap
                       ? 'تسجيل الدخول'
-                      : _isRegister ? 'تسجيل الدخول' : 'أنشئ حساباً',
+                      : _isRegister
+                      ? 'تسجيل الدخول'
+                      : 'أنشئ حساباً',
                   style: const TextStyle(
                     color: _orange,
                     fontWeight: FontWeight.w800,
@@ -614,11 +616,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          LucideIcons.mapPin,
-          color: _muted,
-          size: 13.r,
-        ),
+        Icon(LucideIcons.mapPin, color: _muted, size: 13.r),
         SizedBox(width: 5.w),
         Text(
           'دمشق • سوريا',
@@ -643,9 +641,7 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: EdgeInsets.fromLTRB(24.w, 27.h, 24.w, 28.h),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(28.r),
-              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x0F000000),
@@ -662,7 +658,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     _isBootstrap
                         ? 'تهيئة أول مدير لواصل'
-                        : _isRegister ? 'أنشئ حسابك' : 'أهلاً بعودتك',
+                        : _isRegister
+                        ? 'أنشئ حسابك'
+                        : 'أهلاً بعودتك',
                     style: TextStyle(
                       color: _emerald,
                       fontSize: 25.sp,
@@ -674,8 +672,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     _isBootstrap
                         ? 'سجّل بحسابك الموثّق وأدخل رمز التهيئة لمرة واحدة.'
                         : _isRegister
-                            ? 'أدخل بياناتك للبدء باستخدام واصل'
-                            : 'سجّل الدخول وتابع طلباتك بسهولة',
+                        ? 'أدخل بياناتك للبدء باستخدام واصل'
+                        : 'سجّل الدخول وتابع طلباتك بسهولة',
                     style: TextStyle(
                       color: _muted,
                       fontSize: 12.sp,
@@ -694,15 +692,29 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextFormField(
                         controller: _restaurantName,
                         textInputAction: TextInputAction.next,
-                        decoration: _fieldDecoration(hint: 'اسم المطعم', icon: LucideIcons.utensils),
-                        validator: (value) => _role == 'RESTAURANT_OWNER' && (value == null || value.trim().isEmpty) ? 'اسم المطعم مطلوب' : null,
+                        decoration: _fieldDecoration(
+                          hint: 'اسم المطعم',
+                          icon: LucideIcons.utensils,
+                        ),
+                        validator: (value) =>
+                            _role == 'RESTAURANT_OWNER' &&
+                                (value == null || value.trim().isEmpty)
+                            ? 'اسم المطعم مطلوب'
+                            : null,
                       ),
                       SizedBox(height: 12.h),
                       TextFormField(
                         controller: _restaurantAddress,
                         textInputAction: TextInputAction.next,
-                        decoration: _fieldDecoration(hint: 'عنوان المطعم في دمشق', icon: LucideIcons.mapPin),
-                        validator: (value) => _role == 'RESTAURANT_OWNER' && (value == null || value.trim().isEmpty) ? 'عنوان المطعم مطلوب' : null,
+                        decoration: _fieldDecoration(
+                          hint: 'عنوان المطعم في دمشق',
+                          icon: LucideIcons.mapPin,
+                        ),
+                        validator: (value) =>
+                            _role == 'RESTAURANT_OWNER' &&
+                                (value == null || value.trim().isEmpty)
+                            ? 'عنوان المطعم مطلوب'
+                            : null,
                       ),
                       SizedBox(height: 12.h),
                     ],
@@ -726,17 +738,25 @@ class _AuthScreenState extends State<AuthScreen> {
                         icon: LucideIcons.ticketCheck,
                       ),
                     ),
-                    if (!_isRegister) Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: _isLoading ? null : _sendPasswordReset,
-                        child: const Text('نسيت كلمة المرور؟'),
+                    if (!_isRegister)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _isLoading ? null : _sendPasswordReset,
+                          child: const Text('نسيت كلمة المرور؟'),
+                        ),
                       ),
-                    ),
                   ],
                   if (_notice != null) ...[
                     SizedBox(height: 8.h),
-                    Text(_notice!, style: TextStyle(color: _emerald, fontSize: 11.sp, height: 1.5)),
+                    Text(
+                      _notice!,
+                      style: TextStyle(
+                        color: _emerald,
+                        fontSize: 11.sp,
+                        height: 1.5,
+                      ),
+                    ),
                   ],
                   if (_isBootstrap) ...[
                     SizedBox(height: 12.h),
@@ -749,14 +769,19 @@ class _AuthScreenState extends State<AuthScreen> {
                         hint: 'رمز تهيئة المدير (64 خانة)',
                         icon: LucideIcons.lock,
                       ),
-                      validator: (value) => value == null || value.trim().length != 64
+                      validator: (value) =>
+                          value == null || value.trim().length != 64
                           ? 'أدخل رمز التهيئة الكامل المكوّن من 64 خانة.'
                           : null,
                     ),
                     SizedBox(height: 8.h),
                     Text(
                       'هذه الخطوة مخصّصة لمالك المشروع مرة واحدة فقط، وتتطلب تأكيد البريد الإلكتروني أولاً.',
-                      style: TextStyle(color: _muted, fontSize: 11.sp, height: 1.5),
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 11.sp,
+                        height: 1.5,
+                      ),
                     ),
                   ],
                   if (_supabaseBackend && !_isRegister && !_isBootstrap) ...[
@@ -764,10 +789,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       onPressed: _isLoading
                           ? null
                           : () => setState(() {
-                                _isBootstrap = true;
-                                _isRegister = false;
-                                _error = null;
-                              }),
+                              _isBootstrap = true;
+                              _isRegister = false;
+                              _error = null;
+                            }),
                       child: const Text('تهيئة أول مدير للمنصة'),
                     ),
                   ],
@@ -790,7 +815,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         foregroundColor: _orange,
                         backgroundColor: const Color(0xFFFFF1EA),
                         side: const BorderSide(color: Color(0xFFF6C9B8)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
                       ),
                     ),
                   ],
@@ -827,10 +854,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 physics: const BouncingScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHero(heroHeight),
-                    _buildAuthSheet(),
-                  ],
+                  children: [_buildHero(heroHeight), _buildAuthSheet()],
                 ),
               ),
             ),

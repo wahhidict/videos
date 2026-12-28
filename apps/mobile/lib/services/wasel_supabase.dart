@@ -11,8 +11,9 @@ class WaselSupabase {
   WaselSupabase._();
 
   static const String _url = String.fromEnvironment('SUPABASE_URL');
-  static const String _publishableKey =
-      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  static const String _publishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  );
 
   static bool _initialized = false;
 
@@ -49,7 +50,8 @@ class WaselSupabase {
     return Supabase.instance.client;
   }
 
-  static Session? get session => _initialized ? client.auth.currentSession : null;
+  static Session? get session =>
+      _initialized ? client.auth.currentSession : null;
 
   static User? get currentUser => _initialized ? client.auth.currentUser : null;
 
@@ -184,10 +186,22 @@ class WaselSupabase {
   }) async {
     final safeExtension = fileExtension.toLowerCase().replaceAll('.', '');
     if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(safeExtension)) {
-      throw ArgumentError.value(fileExtension, 'extension', 'Unsupported image type');
+      throw ArgumentError.value(
+        fileExtension,
+        'extension',
+        'Unsupported image type',
+      );
     }
-    if (!const {'image/jpeg', 'image/png', 'image/webp'}.contains(contentType)) {
-      throw ArgumentError.value(contentType, 'contentType', 'Unsupported image MIME');
+    if (!const {
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    }.contains(contentType)) {
+      throw ArgumentError.value(
+        contentType,
+        'contentType',
+        'Unsupported image MIME',
+      );
     }
     if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
       throw ArgumentError('Image must be non-empty and no larger than 8 MiB.');
@@ -197,13 +211,12 @@ class WaselSupabase {
         '${DateTime.now().toUtc().microsecondsSinceEpoch}-${client.auth.currentUser!.id}.$safeExtension';
     final path = '${restaurantId}/${productId}/$fileName';
 
-    await client.storage.from('wasel-menu-images').uploadBinary(
+    await client.storage
+        .from('wasel-menu-images')
+        .uploadBinary(
           path,
           bytes,
-          fileOptions: FileOptions(
-            contentType: contentType,
-            upsert: false,
-          ),
+          fileOptions: FileOptions(contentType: contentType, upsert: false),
         );
     return path;
   }

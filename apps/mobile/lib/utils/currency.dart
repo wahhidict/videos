@@ -10,7 +10,8 @@ String formatSyp(dynamic value, {bool withSymbol = true}) {
     (_) => ',',
   );
   final fraction = fixed[1].replaceFirst(RegExp(r'0+$'), '');
-  final number = '${negative ? '-' : ''}$integer'
+  final number =
+      '${negative ? '-' : ''}$integer'
       '${fraction.isEmpty ? '' : '.$fraction'}';
   return withSymbol ? '$number ل.س' : number;
 }
