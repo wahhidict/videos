@@ -37,8 +37,10 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _bootstrapToken = TextEditingController();
 
   bool _isRegister = false;
+  bool _isBootstrap = false;
   bool _isLoading = false;
   bool _obscure = true;
   String _role = 'CUSTOMER';
@@ -50,6 +52,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _phone.dispose();
     _email.dispose();
     _password.dispose();
+    _bootstrapToken.dispose();
     super.dispose();
   }
 
@@ -62,7 +65,13 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     try {
-      final session = _isRegister
+      final session = _isBootstrap
+          ? await widget.api.bootstrapSuperAdmin(
+              email: _email.text.trim(),
+              password: _password.text,
+              bootstrapToken: _bootstrapToken.text.trim(),
+            )
+          : _isRegister
           ? await widget.api.register(
               fullName: _fullName.text.trim(),
               email: _email.text.trim(),
@@ -472,7 +481,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   )
                 : Text(
-                    _isRegister ? 'إنشاء الحساب' : 'تسجيل الدخول',
+                    _isBootstrap
+                        ? 'تهيئة المدير الأعلى'
+                        : _isRegister ? 'إنشاء الحساب' : 'تسجيل الدخول',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15.sp,
@@ -514,7 +525,12 @@ class _AuthScreenState extends State<AuthScreen> {
         onTap: _isLoading
             ? null
             : () => setState(() {
-                  _isRegister = !_isRegister;
+                  if (_isBootstrap) {
+                    _isBootstrap = false;
+                    _isRegister = false;
+                  } else {
+                    _isRegister = !_isRegister;
+                  }
                   _error = null;
                 }),
         child: Padding(
@@ -529,10 +545,14 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               children: [
                 TextSpan(
-                  text: _isRegister ? 'لديك حساب؟ ' : 'ليس لديك حساب؟ ',
+                  text: _isBootstrap
+                      ? 'العودة إلى '
+                      : _isRegister ? 'لديك حساب؟ ' : 'ليس لديك حساب؟ ',
                 ),
                 TextSpan(
-                  text: _isRegister ? 'تسجيل الدخول' : 'أنشئ حساباً',
+                  text: _isBootstrap
+                      ? 'تسجيل الدخول'
+                      : _isRegister ? 'تسجيل الدخول' : 'أنشئ حساباً',
                   style: const TextStyle(
                     color: _orange,
                     fontWeight: FontWeight.w800,
@@ -596,7 +616,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    _isRegister ? 'أنشئ حسابك' : 'أهلاً بعودتك',
+                    _isBootstrap
+                        ? 'تهيئة أول مدير لواصل'
+                        : _isRegister ? 'أنشئ حسابك' : 'أهلاً بعودتك',
                     style: TextStyle(
                       color: _emerald,
                       fontSize: 25.sp,
@@ -605,9 +627,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   SizedBox(height: 6.h),
                   Text(
-                    _isRegister
-                        ? 'أدخل بياناتك للبدء باستخدام واصل'
-                        : 'سجّل الدخول وتابع طلباتك بسهولة',
+                    _isBootstrap
+                        ? 'سجّل بحسابك الموثّق وأدخل رمز التهيئة لمرة واحدة.'
+                        : _isRegister
+                            ? 'أدخل بياناتك للبدء باستخدام واصل'
+                            : 'سجّل الدخول وتابع طلباتك بسهولة',
                     style: TextStyle(
                       color: _muted,
                       fontSize: 12.sp,
@@ -628,6 +652,39 @@ class _AuthScreenState extends State<AuthScreen> {
                   _buildEmailField(),
                   SizedBox(height: 12.h),
                   _buildPasswordField(),
+                  if (_isBootstrap) ...[
+                    SizedBox(height: 12.h),
+                    TextFormField(
+                      controller: _bootstrapToken,
+                      keyboardType: TextInputType.visiblePassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: _fieldDecoration(
+                        hint: 'رمز تهيئة المدير (64 خانة)',
+                        icon: LucideIcons.lock,
+                      ),
+                      validator: (value) => value == null || value.trim().length != 64
+                          ? 'أدخل رمز التهيئة الكامل المكوّن من 64 خانة.'
+                          : null,
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'هذه الخطوة مخصّصة لمالك المشروع مرة واحدة فقط، وتتطلب تأكيد البريد الإلكتروني أولاً.',
+                      style: TextStyle(color: _muted, fontSize: 11.sp, height: 1.5),
+                    ),
+                  ],
+                  if (_supabaseBackend && !_isRegister && !_isBootstrap) ...[
+                    TextButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () => setState(() {
+                                _isBootstrap = true;
+                                _isRegister = false;
+                                _error = null;
+                              }),
+                      child: const Text('تهيئة أول مدير للمنصة'),
+                    ),
+                  ],
                   if (_error != null) ...[
                     SizedBox(height: 13.h),
                     _buildError(),
