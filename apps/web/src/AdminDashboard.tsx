@@ -175,7 +175,13 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     if (showSpinner) setRefreshing(true);
     setError('');
     try {
-      const results = await Promise.all([
+      // Keep successful dashboard sections visible even if one Supabase query/RPC fails.
+      const labels = [
+        'فحص الاتصال', 'مؤشرات المنصة', 'إعدادات المنصة', 'الطلبات',
+        'مناطق الخدمة', 'السائقون', 'المطاعم', 'طلبات الشحن',
+        'مستحقات التوصيل', 'سجل النشاط', 'ربط الحسابات',
+      ];
+      const results = await Promise.allSettled([
         waselApi.health(),
         waselApi.getAdminKpis(),
         waselApi.getAdminSettings(),
@@ -188,23 +194,36 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         waselApi.getAdminAuditLogs(),
         waselApi.listUnlinkedProfiles(),
       ]);
+      const value = <T,>(index: number, fallback: T): T =>
+        results[index].status === 'fulfilled'
+          ? (results[index] as PromiseFulfilledResult<T>).value
+          : fallback;
       const next: AdminData = {
-        health: results[0],
-        kpis: results[1],
-        settings: results[2],
-        orders: results[3] || [],
-        zones: results[4] || [],
-        drivers: results[5] || [],
-        restaurants: results[6] || [],
-        topups: results[7] || [],
-        receivables: results[8] || [],
-        audit: results[9] || [],
-        unlinkedProfiles: results[10] || [],
+        health: value(0, null),
+        kpis: value(1, null),
+        settings: value(2, null),
+        orders: value(3, []),
+        zones: value(4, []),
+        drivers: value(5, []),
+        restaurants: value(6, []),
+        topups: value(7, []),
+        receivables: value(8, []),
+        audit: value(9, []),
+        unlinkedProfiles: value(10, []),
       };
       setData(next);
       setCommissionRate(next.kpis?.commissionRatePercent == null ? '' : String(next.kpis.commissionRatePercent));
       setThreshold(next.settings?.low_balance_warning_threshold == null ? '' : String(next.settings.low_balance_warning_threshold));
       setOfferTimeout(next.settings?.driver_offer_timeout_seconds == null ? '' : String(next.settings.driver_offer_timeout_seconds));
+
+      const failures = results.flatMap((result, index) =>
+        result.status === 'rejected'
+          ? [`${labels[index]}: ${result.reason instanceof Error ? result.reason.message : 'تعذر تحميل القسم'}`]
+          : [],
+      );
+      if (failures.length) {
+        setError('بعض أقسام لوحة الإدارة لم تُحمّل:\n' + failures.join('\n'));
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر تحميل بيانات لوحة الإدارة.');
     } finally {
