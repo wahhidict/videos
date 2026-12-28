@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
-import '../widgets/wasel_location_picker.dart';
+import '../widgets/wasel_maplibre_location_picker.dart';
 
 class RestaurantMenuScreen extends StatefulWidget {
   const RestaurantMenuScreen(
@@ -959,9 +959,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     OutlinedButton.icon(
                       onPressed: () async {
                         final point =
-                            await Navigator.of(dialogContext).push<LatLng>(
+                            await Navigator.of(dialogContext).push<Geographic>(
                           MaterialPageRoute(
-                            builder: (_) => WaselLocationPicker(
+                            builder: (_) => WaselMapLibreLocationPicker(
+                              lookup: WaselSupabaseMapLookup.fromEnvironment(),
                               coveragePolygonGeoJson: widget
                                   .restaurant['zone_coverage_geojson']
                                   ?.toString(),
@@ -980,8 +981,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                           ),
                         );
                         if (point != null) {
-                          _lat.text = point.latitude.toStringAsFixed(7);
-                          _lng.text = point.longitude.toStringAsFixed(7);
+                          _lat.text = point.lat.toStringAsFixed(7);
+                          _lng.text = point.lon.toStringAsFixed(7);
                           setState(() {});
                         }
                       },

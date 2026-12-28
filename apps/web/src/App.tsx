@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { AuthSession, waselApi } from './api/client';
 import { AdminDashboard } from './AdminDashboard';
+import { waselSupabaseDataSourceEnabled } from './api/supabase';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => waselApi.getSession());
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'BOOTSTRAP'>('LOGIN');
   const [error, setError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [healthText, setHealthText] = useState<string>('جاري فحص اتصال الخادم...');
 
   // Form states
@@ -15,6 +20,8 @@ export function App() {
   const [password, setPassword] = useState('');
   const [bootstrapSecret, setBootstrapSecret] = useState('');
   const [registerRole, setRegisterRole] = useState<'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER'>('CUSTOMER');
+  const [restaurantName, setRestaurantName] = useState('');
+  const [restaurantAddress, setRestaurantAddress] = useState('');
 
   // Role portal data
   const [restaurants, setRestaurants] = useState<any[]>([]);
@@ -33,7 +40,7 @@ export function App() {
   const [settlementNotes, setSettlementNotes] = useState<Record<string, string>>({});
   const [commRateInput, setCommRateInput] = useState('');
   const [commReasonInput, setCommReasonInput] = useState('');
-  const [zoneCity, setZoneCity] = useState('النبك');
+  const [zoneCity, setZoneCity] = useState('دمشق');
   const [zoneName, setZoneName] = useState('');
   const [zoneBaseFee, setZoneBaseFee] = useState('');
   const [zoneCenterLat, setZoneCenterLat] = useState('');
@@ -47,7 +54,7 @@ export function App() {
     waselApi
       .health()
       .then((h) => setHealthText(`الخادم متصل (${h.database})`))
-      .catch(() => setHealthText('تعذر الاتصال بخادم /api/v1 — تأكد من تشغيل PostgreSQL و NestJS'));
+      .catch(() => setHealthText('تعذر الاتصال بقاعدة Supabase — تحقق من إعدادات الاتصال'));
   }, []);
 
   async function loadPortalData(activeSession: AuthSession) {
@@ -88,22 +95,67 @@ export function App() {
   }
 
   useEffect(() => {
-    const activeSession = waselApi.getSession();
-    if (activeSession) {
-      void loadPortalData(activeSession);
-    }
+    let mounted = true;
+    void waselApi.restoreSession().then((activeSession) => {
+      if (!mounted) return;
+      setSession(activeSession);
+      if (activeSession) void loadPortalData(activeSession);
+    }).catch((e: any) => {
+      if (mounted) setError(e.message);
+    });
 
     const handleExpiredSession = () => {
+      setRecoveryMode(false);
       setSession(null);
       setOrders([]);
       setDriverData(null);
       setAdminKpis(null);
     };
+    const handleAuthState = () => {
+      const activeSession = waselApi.getSession();
+      setSession(activeSession);
+      if (activeSession) void loadPortalData(activeSession);
+    };
+    const handlePasswordRecovery = () => {
+      setRecoveryMode(true);
+      setError(null);
+      setResetNotice(null);
+      setNewPassword('');
+      setConfirmNewPassword('');
+    };
     window.addEventListener('wasel:session-expired', handleExpiredSession);
+    window.addEventListener('wasel:auth-state', handleAuthState);
+    window.addEventListener('wasel:password-recovery', handlePasswordRecovery);
     return () => {
+      mounted = false;
       window.removeEventListener('wasel:session-expired', handleExpiredSession);
+      window.removeEventListener('wasel:auth-state', handleAuthState);
+      window.removeEventListener('wasel:password-recovery', handlePasswordRecovery);
     };
   }, []);
+
+  async function handlePasswordUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (newPassword.length < 8) {
+      setError('كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('تأكيد كلمة المرور غير مطابق.');
+      return;
+    }
+    try {
+      await waselApi.updatePassword(newPassword);
+      setRecoveryMode(false);
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPassword('');
+      setResetNotice('تم تحديث كلمة المرور بنجاح. يمكنك متابعة استخدام لوحة الإدارة.');
+    } catch (err: any) {
+      setError(err.message || 'تعذر تحديث كلمة المرور.');
+    }
+  }
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -113,9 +165,9 @@ export function App() {
       if (mode === 'LOGIN') {
         auth = await waselApi.login(email, password);
       } else if (mode === 'REGISTER') {
-        auth = await waselApi.register({ fullName, email, phone, password, role: registerRole });
+        auth = await waselApi.register({ fullName, email, phone, password, role: registerRole, restaurantName, restaurantAddress });
       } else {
-        auth = await waselApi.bootstrapSuperAdmin({ fullName, email, phone, password }, bootstrapSecret);
+        auth = await waselApi.bootstrapSuperAdmin({ email, password }, bootstrapSecret);
       }
       setSession(auth);
       await loadPortalData(auth);
@@ -125,6 +177,7 @@ export function App() {
   }
 
   function handleLogout() {
+    setRecoveryMode(false);
     waselApi.setSession(null);
     setSession(null);
     setOrders([]);
@@ -141,7 +194,7 @@ export function App() {
           <span>واصل | WASEL</span>
           <span className="wasel-badge">{healthText}</span>
         </div>
-        {session && (
+        {session && !recoveryMode && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="wasel-badge">{session.email} ({primaryRole})</span>
             <button className="wasel-btn wasel-btn-outline" onClick={handleLogout}>
@@ -154,7 +207,34 @@ export function App() {
       <main className="wasel-container">
         {error && <div className="wasel-alert-error">{error}</div>}
 
-        {!session ? (
+        {recoveryMode ? (
+          <section className="wasel-card" style={{ maxWidth: 480, margin: '24px auto' }}>
+            <h2 style={{ marginTop: 0 }}>تعيين كلمة مرور جديدة</h2>
+            <p className="wasel-badge">تم التحقق من رابط الاستعادة. اختر كلمة مرور جديدة لحسابك.</p>
+            <form onSubmit={handlePasswordUpdate}>
+              <input
+                className="wasel-input"
+                type="password"
+                placeholder="كلمة المرور الجديدة — 8 أحرف على الأقل"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+              <input
+                className="wasel-input"
+                type="password"
+                placeholder="تأكيد كلمة المرور الجديدة"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+              <button className="wasel-btn" type="submit" style={{ width: '100%' }}>حفظ كلمة المرور</button>
+              <button className="wasel-btn wasel-btn-outline" type="button" style={{ width: '100%', marginTop: 8 }} onClick={handleLogout}>إلغاء</button>
+            </form>
+          </section>
+        ) : !session ? (
           <section className="wasel-card" style={{ maxWidth: 480, margin: '24px auto' }}>
             <h2 style={{ marginTop: 0 }}>
               {mode === 'LOGIN'
@@ -189,7 +269,7 @@ export function App() {
             </div>
 
             <form onSubmit={handleAuthSubmit}>
-              {mode !== 'LOGIN' && (
+              {mode === 'REGISTER' && (
                 <>
                   <input
                     className="wasel-input"
@@ -209,15 +289,18 @@ export function App() {
               )}
 
               {mode === 'BOOTSTRAP' && (
-                <input
-                  className="wasel-input"
-                  type="password"
-                  placeholder="سر تهيئة المدير (المحفوظ على الخادم)"
-                  value={bootstrapSecret}
-                  onChange={(e) => setBootstrapSecret(e.target.value)}
-                  minLength={32}
-                  required
-                />
+                <>
+                  <p className="wasel-badge">استخدم حسابك الحالي الموثّق في واصل. لن يتم إنشاء حساب جديد في هذه الخطوة.</p>
+                  <input
+                    className="wasel-input"
+                    type="password"
+                    placeholder="رمز التهيئة لمرة واحدة"
+                    value={bootstrapSecret}
+                    onChange={(e) => setBootstrapSecret(e.target.value)}
+                    minLength={32}
+                    required
+                  />
+                </>
               )}
 
               <input
@@ -238,20 +321,65 @@ export function App() {
               />
 
               {mode === 'REGISTER' && (
-                <select
-                  className="wasel-input"
-                  value={registerRole}
-                  onChange={(e) => setRegisterRole(e.target.value as any)}
-                >
-                  <option value="CUSTOMER">زبون (Customer)</option>
-                  <option value="DRIVER">سائق توصيل (Driver)</option>
-                  <option value="RESTAURANT_OWNER">صاحب مطعم (Restaurant)</option>
-                </select>
+                <>
+                  <select
+                    className="wasel-input"
+                    value={registerRole}
+                    onChange={(e) => setRegisterRole(e.target.value as any)}
+                  >
+                    <option value="CUSTOMER">زبون</option>
+                    <option value="DRIVER">سائق توصيل</option>
+                    <option value="RESTAURANT_OWNER">صاحب مطعم</option>
+                  </select>
+                  {registerRole === 'RESTAURANT_OWNER' && (
+                    <>
+                      <input
+                        className="wasel-input"
+                        placeholder="اسم المطعم"
+                        value={restaurantName}
+                        onChange={(e) => setRestaurantName(e.target.value)}
+                        required
+                      />
+                      <input
+                        className="wasel-input"
+                        placeholder="عنوان المطعم في دمشق"
+                        value={restaurantAddress}
+                        onChange={(e) => setRestaurantAddress(e.target.value)}
+                        required
+                      />
+                    </>
+                  )}
+                  <p className="wasel-badge">حسابات الاختبار لا تحتاج رمز تحقق أو رفع وثائق. السائق والمطعم ينتظران اعتماد الإدارة قبل التشغيل.</p>
+                </>
               )}
 
               <button className="wasel-btn" type="submit" style={{ width: '100%' }}>
-                {mode === 'LOGIN' ? 'دخول' : mode === 'REGISTER' ? 'تسجيل' : 'إنشاء المدير العام'}
+                {mode === 'LOGIN' ? 'دخول' : mode === 'REGISTER' ? 'تسجيل' : 'تفعيل المدير العام'}
               </button>
+              {mode === 'LOGIN' && waselSupabaseDataSourceEnabled && (
+                <button
+                  className="wasel-btn wasel-btn-outline"
+                  type="button"
+                  style={{ width: '100%', marginTop: 8 }}
+                  onClick={async () => {
+                    setError(null);
+                    setResetNotice(null);
+                    if (!email.trim()) {
+                      setError('أدخل بريدك الإلكتروني أولاً ثم اطلب رابط إعادة التعيين.');
+                      return;
+                    }
+                    try {
+                      await waselApi.requestPasswordReset(email);
+                      setResetNotice('إذا كان البريد مسجلاً، سيصلك رابط إعادة تعيين كلمة المرور. افحص الوارد والرسائل غير المرغوبة.');
+                    } catch (e: any) {
+                      setError(e.message);
+                    }
+                  }}
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              )}
+              {resetNotice && <p className="wasel-badge">{resetNotice}</p>}
             </form>
           </section>
         ) : (

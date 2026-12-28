@@ -1,0 +1,1 @@
+ALTER TABLE private.neon_legacy_order_archive ENABLE ROW LEVEL SECURITY;

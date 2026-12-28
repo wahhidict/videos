@@ -1,0 +1,75 @@
+name: WASEL Prepare Damascus OSM Candidates
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-damascus.sh"
+      - "scripts/osm/filter-boundaries.py"
+      - ".github/workflows/prepare-damascus-osm.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download previously captured Damascus staging snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          repository: ${{ github.repository }}
+          run-id: 52046088503
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/osm/damascus-source
+
+      - name: Locate archived OSM PBF snapshot
+        id: locate-staging
+        shell: bash
+        run: |
+          find data/osm/damascus-source -maxdepth 4 -type f -printf '%p (%s bytes)\\n'
+          STAGING_PBF="$(find data/osm/damascus-source -maxdepth 4 -type f -name '*.pbf' -print -quit)"
+          if [[ -z "$STAGING_PBF" ]]; then
+            echo "No .pbf file was found in the archived candidate artifact." >&2
+            exit 1
+          fi
+          echo "OSM_STAGING_PBF=$PWD/$STAGING_PBF" >> "$GITHUB_ENV"
+
+      - name: Install Osmium Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Prepare bounded Damascus staging extract
+        run: bash scripts/osm/prepare-damascus.sh data/osm/damascus
+
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          path: |
+            data/osm/damascus/damascus-admin-boundary-candidates.geojson
+            data/osm/damascus/damascus-admin-boundary-review.geojson
+            data/osm/damascus/damascus-place-candidates.geojson
+            data/osm/damascus/damascus-road-candidates.geojson
+            data/osm/damascus/damascus-address-candidates.geojson
+            data/osm/damascus/damascus-amenity-candidates.geojson
+            data/osm/damascus/damascus-building-candidates.geojson
+            data/osm/damascus/damascus-landuse-candidates.geojson
+            data/osm/damascus/damascus-water-candidates.geojson
+            data/osm/damascus/candidate-files.sha256
+            data/osm/damascus/candidate-manifest.txt
+            data/osm/damascus/damascus-staging.osm.pbf
+            data/osm/damascus/damascus-staging.osm.pbf.sha256
+            data/osm/damascus/source-fileinfo.txt
+            data/osm/damascus/staging-fileinfo.txt
+          if-no-files-found: error
+          retention-days: 7

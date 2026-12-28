@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart' hide ImageSource;
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
-import '../widgets/wasel_location_picker.dart';
+import '../widgets/wasel_maplibre_location_picker.dart';
 
 class RestaurantOwnerScreen extends StatefulWidget {
   const RestaurantOwnerScreen({super.key, required this.api});
@@ -18,6 +18,7 @@ class RestaurantOwnerScreen extends StatefulWidget {
 
 class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   final _description = TextEditingController();
   final _address = TextEditingController();
   final _minimum = TextEditingController();
@@ -53,6 +54,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     _description.dispose();
     _address.dispose();
     _minimum.dispose();
@@ -66,6 +68,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
     try {
       final restaurant = await widget.api.getMyRestaurant();
       final zones = await widget.api.listServiceZones();
+      final phone = await widget.api.getMyPhone();
       List<Map<String, dynamic>> categories = [];
       List<Map<String, dynamic>> products = [];
       if (restaurant != null && restaurant['status'] == 'ACTIVE') {
@@ -81,6 +84,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       if (!mounted) return;
       setState(() {
         _restaurant = restaurant;
+        if (_phone.text.isEmpty) _phone.text = phone;
         _temporarilyClosed = restaurant?['is_temporarily_closed'] == true;
         final hours = restaurant?['working_hours_json'];
         if (hours is Map) {
@@ -135,11 +139,13 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         _restaurantLng == null ||
         _zoneId == null ||
         _name.text.trim().isEmpty ||
-        _address.text.trim().isEmpty ||
+        _address.text.trim().length < 8 ||
+        _phone.text.replaceAll(RegExp(r'\D'), '').length < 7 ||
+        _phone.text.replaceAll(RegExp(r'\D'), '').length > 15 ||
         double.tryParse(_minimum.text) == null ||
         double.tryParse(_fee.text) == null) {
       setState(() =>
-          _error = 'أكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
+          _error = 'أدخل رقم هاتف صحيحاً وعنواناً واضحاً، وأكمل الحقول وحدد موقع المطعم على الخريطة ومنطقة الخدمة.');
       return;
     }
     setState(() {
@@ -147,6 +153,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       _error = null;
     });
     try {
+      await widget.api.updateMyPhone(_phone.text.trim());
       await widget.api.submitRestaurantApplication(
         zoneId: _zoneId!,
         nameAr: _name.text.trim(),
@@ -690,6 +697,15 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                                 prefixIcon: Icon(Icons.description_outlined))),
                         const SizedBox(height: 10),
                         TextField(
+                            controller: _phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            decoration: const InputDecoration(
+                                labelText: 'رقم هاتف المطعم للتواصل',
+                                helperText: 'رقم حقيقي يمكن للإدارة التواصل معك عبره',
+                                prefixIcon: Icon(Icons.phone_outlined))),
+                        const SizedBox(height: 10),
+                        TextField(
                             controller: _address,
                             maxLines: 2,
                             decoration: const InputDecoration(
@@ -721,12 +737,12 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                         OutlinedButton.icon(
                           onPressed: () async {
                             final point =
-                                await Navigator.of(context).push<LatLng>(
+                                await Navigator.of(context).push<Geographic>(
                               MaterialPageRoute(
-                                builder: (_) => WaselLocationPicker(
+                                builder: (_) => WaselMapLibreLocationPicker(
+                                  lookup: WaselSupabaseMapLookup.fromEnvironment(),
                                   coveragePolygonGeoJson:
-                                      _selectedZone?['coverage_geojson']
-                                          ?.toString(),
+                                      _selectedZone?['coverage_geojson']?.toString(),
                                   initialLatitude: _restaurantLat ??
                                       double.tryParse(
                                           _selectedZone?['center_lat']
@@ -743,8 +759,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             );
                             if (point != null) {
                               setState(() {
-                                _restaurantLat = point.latitude;
-                                _restaurantLng = point.longitude;
+                                _restaurantLat = point.lat;
+                                _restaurantLng = point.lon;
                               });
                             }
                           },

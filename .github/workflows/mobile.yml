@@ -5,11 +5,13 @@ on:
   push:
     branches:
       - wasel-delivery
+      - wasel-supabase-unification
     paths:
       - "apps/mobile/**"
       - "backend/**"
       - "shared/**"
       - "database/migrations/**"
+      - "supabase/migrations/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     branches:
@@ -61,6 +63,13 @@ jobs:
               )
           text = text.replace('android:label="wasel_mobile"', 'android:label="واصل | WASEL"')
           path.write_text(text, encoding="utf-8")
+          gradle_path = Path("android/app/build.gradle.kts")
+          if gradle_path.exists():
+              gradle_text = gradle_path.read_text(encoding="utf-8")
+              gradle_text = gradle_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 24")
+              gradle_path.write_text(gradle_text, encoding="utf-8")
+              if "minSdk = 24" not in gradle_text:
+                  raise SystemExit("MapLibre requires Android minSdk 24")
           debug_manifest = Path("android/app/src/debug/AndroidManifest.xml")
           debug_manifest.parent.mkdir(parents=True, exist_ok=True)
           debug_manifest.write_text(
@@ -76,6 +85,14 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get
 
+      - name: Upload resolved Flutter lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-flutter-pub-lock
+          path: apps/mobile/pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Check formatting
         working-directory: apps/mobile
         run: dart format lib test
@@ -86,11 +103,15 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: apps/mobile
-        run: flutter test
+        run: flutter test --dart-define=WASEL_USE_SUPABASE=false
 
       - name: Build debug APK
         working-directory: apps/mobile
-        run: flutter build apk --debug --dart-define=API_BASE_URL=https://videos.ethiodeploy.app/api/v1
+        run: >-
+          flutter build apk --debug
+          --dart-define=WASEL_USE_SUPABASE=true
+          --dart-define=SUPABASE_URL=https://tvylfueqtysgwroeoanm.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -100,8 +121,29 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Commit resolved lockfile to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp apps/mobile/pubspec.lock /tmp/wasel-pubspec.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$PR_HEAD_REF"
+          git checkout -B "$PR_HEAD_REF" "origin/$PR_HEAD_REF"
+          cp /tmp/wasel-pubspec.lock apps/mobile/pubspec.lock
+          git add apps/mobile/pubspec.lock
+          if git diff --cached --quiet; then
+            echo "Flutter lockfile is already current."
+          else
+            git commit -m "chore(wasel-mobile): lock MapLibre dependencies"
+            git push origin HEAD:"$PR_HEAD_REF"
+          fi
+
       - name: Commit generated Android project and lockfile
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref_name == 'wasel-delivery'
         shell: bash
         run: |
           set -euo pipefail

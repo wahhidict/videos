@@ -1,0 +1,136 @@
+name: WASEL Import Damascus Road Graph
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - wasel-supabase-unification
+    paths:
+      - "scripts/osm/prepare-damascus-road-graph.py"
+      - "supabase/migrations/**"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: wasel-damascus-road-graph-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download reviewed Damascus OSM road candidates
+        uses: actions/download-artifact@v4
+        with:
+          name: wasel-damascus-osm-candidates
+          repository: ${{ github.repository }}
+          run-id: 52047785775
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/osm/damascus
+
+      - name: Build, filter and batch directed road graph
+        run: |
+          python3 scripts/osm/prepare-damascus-road-graph.py \
+            --input-geojson data/osm/damascus/damascus-road-candidates.geojson \
+            --output-dir data/osm/road-graph \
+            --batch-size 500
+          cat data/osm/road-graph/manifest.json
+
+      - name: Upload graph import evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasel-damascus-road-graph
+          path: |
+            data/osm/road-graph/manifest.json
+            data/osm/road-graph/batches/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Import road graph batches into Supabase
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_SECRET_KEY:-}" ]]; then
+            echo "::error::SUPABASE_SECRET_KEY is required for the service-role import RPC."
+            exit 1
+          fi
+          base="${SUPABASE_URL%/}"
+          imported=0
+          for batch in data/osm/road-graph/batches/batch-*.json; do
+            response_file="$(mktemp)"
+            http_code="$(curl --silent --show-error \
+              -X POST "${base}/rest/v1/rpc/wasel_import_map_road_edge_batch" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Content-Type: application/json" \
+              --data-binary "@${batch}" \
+              -o "${response_file}" -w "%{http_code}")"
+            if [[ ! "${http_code}" =~ ^2 ]]; then
+              echo "::error::Road import failed with HTTP ${http_code} for ${batch}."
+              cat "${response_file}"
+              exit 1
+            fi
+            result="$(cat "${response_file}")"
+            imported="$((imported + result))"
+            echo "Imported ${batch}: ${result} edges (cumulative ${imported})"
+            rm -f "${response_file}"
+          done
+          echo "Imported edge rows: ${imported}" | tee data/osm/road-graph/import-result.txt
+
+      - name: Refresh spatially indexed road nodes
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${SUPABASE_URL%/}"
+          response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors \
+            -X POST "${base}/rest/v1/rpc/wasel_refresh_map_road_nodes" \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Content-Type: application/json" \
+            --data '{}')"
+          echo "Refreshed indexed OSM road nodes: ${response}"
+          nodes="${response//[^0-9]/}"
+          if [[ ! "${nodes}" =~ ^[0-9]+$ || "${nodes}" -lt 10000 ]]; then
+            echo "::error::Unexpectedly small road-node set: ${response}"
+            exit 1
+          fi
+
+      - name: Verify service-role road-edge count
+        env:
+          SUPABASE_URL: https://tvylfueqtysgwroeoanm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${SUPABASE_URL%/}"
+          status="$(curl --silent --show-error \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Prefer: count=exact" \
+            -H "Range: 0-0" \
+            -D /tmp/wasel-road-headers.txt \
+            -o /tmp/wasel-road-body.json \
+            -w "%{http_code}" \
+            "${base}/rest/v1/map_road_edges?select=id&limit=1")"
+          if [[ "${status}" != "200" && "${status}" != "206" ]]; then
+            echo "::error::Road graph verification failed with HTTP ${status}."
+            cat /tmp/wasel-road-body.json
+            exit 1
+          fi
+          content_range="$(grep -i '^content-range:' /tmp/wasel-road-headers.txt | tail -n 1 | tr -d '\r')"
+          echo "Supabase road graph count header: ${content_range}"
+          total="${content_range##*/}"
+          if [[ ! "${total}" =~ ^[0-9]+$ || "${total}" -lt 10000 ]]; then
+            echo "::error::Unexpectedly small road graph count: ${total}"
+            exit 1
+          fi
+          echo "Verified ${total} directed OSM road segments in Supabase."

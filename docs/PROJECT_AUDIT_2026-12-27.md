@@ -87,3 +87,63 @@
 - لا تحذف أو تعيد تهيئة بيانات Neon.
 - لا تضع أسراراً في Git أو تطبيق Flutter أو المحادثة.
 - لا تعاود تشغيل التصوير الآلي من المحاكي.
+
+
+---
+
+# ملحق تحديث — توحيد Supabase وخرائط دمشق (27 ديسمبر 2026)
+
+> هذا الملحق أحدث من التدقيق الأصلي أعلاه، ويصحح المعلومات القديمة التي وصفت Neon بأنه الوجهة الوحيدة أو قالت إن Supabase غير متصل.
+
+## المستودع والبيئة
+- فرع التشغيل الأساسي: `wasel-delivery`، بقي دون تعديل في مرحلة التوحيد.
+- فرع التوحيد: `wasel-supabase-unification`.
+- PR #3 مفتوح كـDraft باتجاه `wasel-delivery` ولم يُدمج.
+- Supabase project `wasel-storage`، id `tvylfueqtysgwroeoanm`، ACTIVE_HEALTHY.
+- Neon production لا يزال المصدر التشغيلي authoritative حتى اكتمال النسخ والمطابقة والقطع والرجوع.
+
+## Supabase live catalog
+- 40 public application/reference tables: 38 WASEL core tables + map_places + map_road_edges.
+- 42 public RLS policies.
+- map_places public SELECT only لأنه OSM reference data؛ map_road_edges remains default-deny to clients.
+- 12 public tables plus private.auth_claim_invites have RLS enabled without policies by design (internal/admin/financial/session/ledger/graph surfaces). These are intentionally default-deny.
+- Supabase security advisor still flags platform-managed spatial_ref_sys, PostGIS extension placement, and three PostGIS st_estimatedextent SECURITY DEFINER overloads. No platform-owned PostGIS objects were modified.
+- Damascus place-search and reverse-lookup RPCs are SECURITY INVOKER and were smoke-tested as anon using a temporary Arabic feature, then rolled back.
+- Damascus routing RPC remains service_role-only and was smoke-tested with a temporary two-edge graph, then rolled back.
+- The auth profile-claim flow requires a verified email and one-time hashed invitation. The invitation issuer/client onboarding is not deployed.
+- Zero Supabase Edge Functions are deployed. The obsolete demo seed function containing hard-coded demo passwords and stale Nabk fixtures was deleted from the unification branch.
+
+## Damascus OSM pipeline
+- Corrected extraction run 52047251639 succeeded; expanded candidate run 52047785775 succeeded.
+- Latest expanded artifact 17951326633 contains 21,879 road LineString ways, 168,836 building raw features, 9,573 landuse/leisure/natural raw features, 665 water features, 6,093 amenities, 503 addresses, 55 places and 119 administrative relation polygons for review.
+- OSM relation 7328462 (`محافظة دمشق`, admin_level 4) is a valid MultiPolygon candidate used only to clip the basemap. It is not the approved WASEL delivery coverage polygon.
+- A Tippecanoe + PMTiles build workflow and Arabic-first WASEL MapLibre style template have been added. The archive build has not yet been confirmed complete and no map archive/glyph files have been uploaded to Supabase Storage.
+- Public-read bucket `wasel-map-assets` was created for static OSM map files, max 100 MiB per object; no objects uploaded yet.
+- Flutter still uses flutter_map, Photon and public OSM raster tiles. MapLibre is not yet integrated.
+
+## Current release gates
+- Do not disable NestJS/Neon or change API_BASE_URL until Supabase Auth, Edge Functions/RPCs, Storage, Realtime, full data reconciliation, financial balance reconciliation, client acceptance tests and rollback rehearsal all pass.
+- Demo catalogue records exist in Supabase but are not Supabase Auth users and are not visible in the current APK.
+- No production data was copied/deleted and no financial rules were changed.
+
+
+## Addendum — MapLibre dependency and PMTiles build
+- MapLibre Flutter 0.5.0 resolved and compiled in Android CI; Flutter analysis/tests passed and debug APK build succeeded.
+- MapLibre requires Flutter 3.47+/Dart 3.13+ and Android API 24; CI stable is 3.50.4 and mobile minSdk is now 24.
+- PMTiles artifact 17950598859 contains a verified 7.2 MiB archive with roads, buildings, landuse, water, amenities, addresses, places and administrative boundaries.
+- Arabic glyphs are self-hosted from pinned Noto Sans Regular PBF ranges; optional GitHub Actions upload publishes map assets to Supabase Storage when the repository secrets are configured.
+- The Flutter map widget itself is not migrated yet; no external runtime provider has been removed from the current location picker.
+
+
+## Addendum — asset publication and mobile constraints
+- Added Noto Sans Regular glyph PBFs for Latin/Arabic plus the upstream SIL OFL 1.1 license file.
+- PMTiles upload workflow now needs only the GitHub Actions secret SUPABASE_SECRET_KEY; the Supabase URL is configured in the workflow.
+- Flutter SDK constraints are explicit (Dart >=3.13, Flutter >=3.47), MapLibre minimum Android SDK is 24, and PR workflow commits the resolved pubspec.lock back to the PR branch.
+- Current Supabase Storage bucket exists but has zero map objects until the repository secret is added.
+
+
+## Addendum — Supabase migration source integrity
+- All migration versions recorded by Supabase are now represented by timestamp-matched files under supabase/migrations.
+- Core migrations 001–009 are mirrored from database/migrations; NestJS retains its original migration directory.
+- Missing historical Auth/restaurant/promotion migration sources were reconstructed from the live database. The reconstructed Auth trigger source is hardened against email-only identity linking.
+- Migration 027 adds authenticated approved-promotion visibility; authenticated-role smoke test returned the five approved demo promotions.

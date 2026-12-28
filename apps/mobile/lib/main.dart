@@ -3,12 +3,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'api/wasel_api.dart';
+import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/demo_mode_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await WaselSupabase.initializeIfConfigured();
   runApp(const WaselApp());
 }
 
@@ -58,6 +61,7 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
+            onDemo: _openDemo,
           ),
         ),
         (route) => false,
@@ -100,8 +104,15 @@ class _WaselAppState extends State<WaselApp> {
           onBrowseAsGuest: () {
             _navigatorKey.currentState?.pop();
           },
+          onDemo: _openDemo,
         ),
       ),
+    );
+  }
+
+  void _openDemo() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const WaselDemoScreen()),
     );
   }
 
@@ -121,6 +132,7 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
+            onDemo: _openDemo,
           ),
         ),
         (route) => false,
@@ -211,6 +223,7 @@ class _WaselAppState extends State<WaselApp> {
                       api: _api,
                       onAuthenticated: _onAuthenticated,
                       onBrowseAsGuest: _onBrowseAsGuest,
+                      onDemo: _openDemo,
                     ),
     );
   }

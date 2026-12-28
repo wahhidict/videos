@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart' hide ImageSource;
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
@@ -35,10 +34,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   DateTime? _lastUpdated;
   Map<String, dynamic>? _driverLocation;
 
-  static const _tileUrl = String.fromEnvironment(
-    'MAP_TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  );
+  static const _lightMapStyle = 'assets/maps/wasel-damascus-style.json';
+  static const _darkMapStyle = 'assets/maps/wasel-damascus-dark-style.json';
 
   static const _steps = [
     ('تم استلام الطلب', Icons.receipt_long_rounded),
@@ -173,38 +170,66 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     if (driverLat == null ||
         driverLng == null ||
         destinationLat == null ||
-        destinationLng == null) {
+        destinationLng == null ||
+        !driverLat.isFinite ||
+        !driverLng.isFinite ||
+        !destinationLat.isFinite ||
+        !destinationLng.isFinite ||
+        driverLat < -90 ||
+        driverLat > 90 ||
+        destinationLat < -90 ||
+        destinationLat > 90 ||
+        driverLng < -180 ||
+        driverLng > 180 ||
+        destinationLng < -180 ||
+        destinationLng > 180) {
       return const SizedBox.shrink();
     }
-    final driverPoint = LatLng(driverLat, driverLng);
-    final destinationPoint = LatLng(destinationLat, destinationLng);
+
+    final driverPoint = Geographic(lon: driverLng, lat: driverLat);
+    final destinationPoint =
+        Geographic(lon: destinationLng, lat: destinationLat);
     final route = data['route'] is Map ? data['route'] as Map : null;
     final rawCoordinates = route?['coordinates'];
     final routePoints = rawCoordinates is List
         ? rawCoordinates
             .whereType<List>()
-            .where((point) => point.length >= 2)
-            .map((point) => LatLng(
-                  (point[1] as num).toDouble(),
-                  (point[0] as num).toDouble(),
+            .where((point) =>
+                point.length >= 2 &&
+                point[0] is num &&
+                point[1] is num)
+            .map((point) => Geographic(
+                  lon: (point[0] as num).toDouble(),
+                  lat: (point[1] as num).toDouble(),
                 ))
-            .toList()
-        : <LatLng>[];
+            .where((point) =>
+                point.lon.isFinite &&
+                point.lat.isFinite &&
+                point.lon >= -180 &&
+                point.lon <= 180 &&
+                point.lat >= -90 &&
+                point.lat <= 90)
+            .toList(growable: false)
+        : <Geographic>[];
+    final hasDrivingRoute = routePoints.length >= 2;
     final isStale = data['stale'] == true;
-    final distance = route?['distanceMeters'] is num
+    final distance = hasDrivingRoute && route?['distanceMeters'] is num
         ? ((route!['distanceMeters'] as num) / 1000).toStringAsFixed(1)
         : null;
-    final minutes = route?['durationSeconds'] is num
+    final minutes = hasDrivingRoute && route?['durationSeconds'] is num
         ? ((route!['durationSeconds'] as num) / 60).ceil()
         : null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFFEDE8E1)),
+        border: Border.all(
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.55),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,15 +239,21 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               const Icon(Icons.location_searching_rounded, color: _green),
               const SizedBox(width: 8),
               const Expanded(
-                child: Text('موقع كابتن التوصيل',
-                    style: TextStyle(color: _ink, fontWeight: FontWeight.w900)),
+                child: Text(
+                  'موقع كابتن التوصيل',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w900),
+                ),
               ),
               if (isStale)
-                const Text('آخر موقع قديم',
-                    style: TextStyle(color: _orange, fontSize: 10))
+                const Text(
+                  'آخر موقع قديم',
+                  style: TextStyle(color: _orange, fontSize: 10),
+                )
               else
-                const Text('تحديث مباشر',
-                    style: TextStyle(color: _green, fontSize: 10)),
+                const Text(
+                  'تحديث مباشر',
+                  style: TextStyle(color: _green, fontSize: 10),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -230,55 +261,76 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             borderRadius: BorderRadius.circular(14),
             child: SizedBox(
               height: 230,
-              child: FlutterMap(
-                key: ValueKey(data['ageSeconds']?.toString() ?? 'driver-map'),
+              child: MapLibreMap(
                 options: MapOptions(
-                  initialCenter: LatLng(
-                    (driverLat + destinationLat) / 2,
-                    (driverLng + destinationLng) / 2,
+                  style: MapStyle.asset(
+                    isDark ? _darkMapStyle : _lightMapStyle,
                   ),
-                  initialZoom: 12,
+                  initCamera: CameraUpdate.position(
+                    center: Geographic(
+                      lon: (driverLng + destinationLng) / 2,
+                      lat: (driverLat + destinationLat) / 2,
+                    ),
+                    zoom: 12,
+                  ),
+                  minZoom: 8,
+                  maxZoom: 18,
+                  maxPitch: const PitchLimit.fixed(0),
+                  movements: MapMovements(pitch: false, rotate: false),
+                  loadColor: isDark
+                      ? const Color(0xFF18211F)
+                      : const Color(0xFFF4F6F8),
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate: _tileUrl,
-                    userAgentPackageName: 'com.wasel.platform.wasel_mobile',
+                layers: [
+                  if (hasDrivingRoute)
+                    PolylineLayer(
+                      polylines: [
+                        Feature(geometry: LineString.from(routePoints)),
+                      ],
+                      color: const .literal(_green),
+                      width: const .literal(5),
+                    ),
+                  MarkerLayer(
+                    points: [
+                      Feature(geometry: Point(driverPoint)),
+                    ],
+                    icon: const .iconData(
+                      Icons.delivery_dining_rounded,
+                      color: _orange,
+                      size: 44,
+                    ),
+                    iconAnchor: const .literal(IconAnchor.center),
                   ),
-                  if (routePoints.length >= 2)
-                    PolylineLayer(polylines: [
-                      Polyline(
-                        points: routePoints,
-                        strokeWidth: 4,
-                        color: _green,
-                      ),
-                    ]),
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: driverPoint,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(Icons.delivery_dining_rounded,
-                          color: _orange, size: 34),
+                  MarkerLayer(
+                    points: [
+                      Feature(geometry: Point(destinationPoint)),
+                    ],
+                    icon: const .iconData(
+                      Icons.location_on_rounded,
+                      color: _green,
+                      size: 42,
                     ),
-                    Marker(
-                      point: destinationPoint,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(Icons.location_on_rounded,
-                          color: _green, size: 34),
-                    ),
-                  ]),
-                  RichAttributionWidget(attributions: [
-                    TextSourceAttribution('© OpenStreetMap contributors'),
-                  ]),
+                    iconAnchor: const .literal(IconAnchor.bottom),
+                  ),
+                ],
+                children: const [
+                  SourceAttribution(keepExpanded: true),
                 ],
               ),
             ),
           ),
           if (distance != null && minutes != null) ...[
             const SizedBox(height: 10),
-            Text('المسافة التقريبية: $distance كم • زمن الطريق: $minutes دقيقة',
-                style: const TextStyle(color: _muted, fontSize: 11)),
+            Text(
+              'المسافة على الطريق: $distance كم • الزمن التقديري: $minutes دقيقة',
+              style: const TextStyle(color: _muted, fontSize: 11),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            const Text(
+              'الموقعان ظاهران على الخريطة. مسار القيادة غير متاح حالياً.',
+              style: TextStyle(color: _muted, fontSize: 11),
+            ),
           ],
         ],
       ),

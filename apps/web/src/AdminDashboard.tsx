@@ -3,11 +3,11 @@ import { waselApi } from './api/client';
 import type { AuthSession } from './api/client';
 import './styles/admin.css';
 import { divIcon } from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type Row = Record<string, any>;
-type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'wallets' | 'topups' | 'settlements' | 'commission' | 'audit';
+type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'wallets' | 'topups' | 'settlements' | 'commission' | 'accounts' | 'audit';
 type AdminData = {
   health: Row | null;
   kpis: Row | null;
@@ -19,11 +19,12 @@ type AdminData = {
   topups: Row[];
   receivables: Row[];
   audit: Row[];
+  unlinkedProfiles: Row[];
 };
 
 const emptyData: AdminData = {
   health: null, kpis: null, settings: null, orders: [], zones: [], drivers: [],
-  restaurants: [], topups: [], receivables: [], audit: [],
+  restaurants: [], topups: [], receivables: [], audit: [], unlinkedProfiles: [],
 };
 
 const navigation: Array<{ key: ViewKey; label: string; icon: string; group: string }> = [
@@ -36,6 +37,7 @@ const navigation: Array<{ key: ViewKey; label: string; icon: string; group: stri
   { key: 'topups', label: 'طلبات الشحن', icon: '⇧', group: 'المالية' },
   { key: 'settlements', label: 'التسويات', icon: '⇄', group: 'المالية' },
   { key: 'commission', label: 'العمولات والإعدادات', icon: '%', group: 'الإدارة' },
+  { key: 'accounts', label: 'ربط الحسابات', icon: '♙', group: 'الإدارة' },
   { key: 'audit', label: 'سجل النشاط', icon: '◷', group: 'الإدارة' },
 ];
 
@@ -49,6 +51,7 @@ const pageDescriptions: Record<ViewKey, string> = {
   topups: 'مراجعة طلبات شحن الرصيد واعتمادها بعد التحقق من الإثبات.',
   settlements: 'إغلاق مستحقات أجور التوصيل على المطاعم بتوثيق مرجع التحصيل.',
   commission: 'ضبط نسبة المنصة وإعدادات التشغيل دون افتراض قيم تجارية.',
+  accounts: 'ربط حسابات المطاعم والسائقين والزبائن الموجودة مسبقاً بهوية Supabase Auth عبر دعوات لمرة واحدة.',
   audit: 'مراجعة الإجراءات الإدارية المسجلة في قاعدة البيانات.',
 };
 
@@ -99,8 +102,43 @@ function statusClass(status: string): string {
   return 'is-neutral';
 }
 
+function restaurantApprovalIssue(restaurant: Row): string {
+  const phone = String(restaurant.owner_phone ?? '');
+  const digits = phone.replace(/\\D/g, '');
+  if (digits.length < 7 || digits.length > 15 || /(demo|test|placeholder|غير متوفر|تجريبي)/i.test(phone)) {
+    return 'رقم هاتف المالك غير صالح أو تجريبي؛ حدّث رقم الهاتف أولاً.';
+  }
+  const address = String(restaurant.address_text ?? '').trim();
+  if (address.length < 8 || /(demo|test|placeholder|موقع تجريبي|غير محدد|عنوان تجريبي)/i.test(address)) {
+    return 'عنوان المطعم ناقص أو تجريبي؛ أدخل عنواناً حقيقياً وواضحاً.';
+  }
+  return '';
+}
+
 function Status({ value }: { value: string }) {
   return <span className={'wa-status ' + statusClass(value)}>{statusLabels[value] || value || '—'}</span>;
+}
+
+function MapResizeInvalidator() {
+  const map = useMap();
+  useEffect(() => {
+    const refreshSize = () => map.invalidateSize({ pan: false, debounceMoveend: true });
+    const first = window.setTimeout(refreshSize, 80);
+    const second = window.setTimeout(refreshSize, 320);
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(refreshSize)
+      : null;
+    const parent = map.getContainer().parentElement;
+    if (observer && parent) observer.observe(parent);
+    window.addEventListener('resize', refreshSize);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+      window.removeEventListener('resize', refreshSize);
+      observer?.disconnect();
+    };
+  }, [map]);
+  return null;
 }
 
 function EmptyState({ title, description }: { title: string; description: string }) {
@@ -133,6 +171,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [issuedInvite, setIssuedInvite] = useState<Row | null>(null);
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [busyAction, setBusyAction] = useState('');
@@ -171,7 +210,13 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     if (showSpinner) setRefreshing(true);
     setError('');
     try {
-      const results = await Promise.all([
+      // Keep successful dashboard sections visible even if one Supabase query/RPC fails.
+      const labels = [
+        'فحص الاتصال', 'مؤشرات المنصة', 'إعدادات المنصة', 'الطلبات',
+        'مناطق الخدمة', 'السائقون', 'المطاعم', 'طلبات الشحن',
+        'مستحقات التوصيل', 'سجل النشاط', 'ربط الحسابات',
+      ];
+      const results = await Promise.allSettled([
         waselApi.health(),
         waselApi.getAdminKpis(),
         waselApi.getAdminSettings(),
@@ -182,23 +227,38 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         waselApi.getAdminTopups(),
         waselApi.getAdminReceivables(),
         waselApi.getAdminAuditLogs(),
+        waselApi.listUnlinkedProfiles(),
       ]);
+      const value = <T,>(index: number, fallback: T): T =>
+        results[index].status === 'fulfilled'
+          ? (results[index] as PromiseFulfilledResult<T>).value
+          : fallback;
       const next: AdminData = {
-        health: results[0],
-        kpis: results[1],
-        settings: results[2],
-        orders: results[3] || [],
-        zones: results[4] || [],
-        drivers: results[5] || [],
-        restaurants: results[6] || [],
-        topups: results[7] || [],
-        receivables: results[8] || [],
-        audit: results[9] || [],
+        health: value(0, null),
+        kpis: value(1, null),
+        settings: value(2, null),
+        orders: value(3, []),
+        zones: value(4, []),
+        drivers: value(5, []),
+        restaurants: value(6, []),
+        topups: value(7, []),
+        receivables: value(8, []),
+        audit: value(9, []),
+        unlinkedProfiles: value(10, []),
       };
       setData(next);
       setCommissionRate(next.kpis?.commissionRatePercent == null ? '' : String(next.kpis.commissionRatePercent));
       setThreshold(next.settings?.low_balance_warning_threshold == null ? '' : String(next.settings.low_balance_warning_threshold));
       setOfferTimeout(next.settings?.driver_offer_timeout_seconds == null ? '' : String(next.settings.driver_offer_timeout_seconds));
+
+      const failures = results.flatMap((result, index) =>
+        result.status === 'rejected'
+          ? [`${labels[index]}: ${result.reason instanceof Error ? result.reason.message : 'تعذر تحميل القسم'}`]
+          : [],
+      );
+      if (failures.length) {
+        setError('بعض أقسام لوحة الإدارة لم تُحمّل:\n' + failures.join('\n'));
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'تعذر تحميل بيانات لوحة الإدارة.');
     } finally {
@@ -349,7 +409,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>خريطة المطاعم</h3><p><span className="wa-map-legend wa-map-legend-open" /> متصل ومفتوح <span className="wa-map-legend wa-map-legend-closed" /> مغلق أو غير نشط</p></div><span className="wa-count">{mapped.length} موقع</span></div>
         <div className="wa-restaurants-map">
-          <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '340px', width: '100%' }}>
+          <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '100%', minHeight: '320px', width: '100%' }}><MapResizeInvalidator />
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {mapped.map((restaurant) => {
               const isOpen = restaurant.is_open_now === true && !restaurant.deleted_at;
@@ -395,7 +455,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         {rows.length === 0 ? <EmptyState title="لا توجد مطاعم لعرضها" description="ستظهر طلبات الانضمام والمطاعم المسجلة هنا." /> :
           <div className="wa-record-list">{rows.map((restaurant) => <article className="wa-record" key={restaurant.id}>
             <div className="wa-record-top"><div><h4>{showValue(restaurant.name_ar)}</h4><p>{showValue(restaurant.description_ar)}</p></div><Status value={restaurant.deleted_at ? 'DELETED' : restaurant.status} /></div>
-            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showMoney(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.is_open_now ? 'مفتوح الآن' : restaurant.status === 'ACTIVE' ? 'خارج ساعات العمل' : 'غير نشط'}</b></span></div>
+            <div className="wa-facts"><span>المالك: <b>{showValue(restaurant.owner_name)}</b></span><span>الهاتف: <b>{showValue(restaurant.owner_phone)}</b></span><span>العنوان: <b>{showValue(restaurant.address_text)}</b></span><span>المنطقة: <b>{showValue(restaurant.zone_name_ar)}</b></span><span>أجرة التوصيل: <b>{showMoney(restaurant.delivery_fee)}</b></span><span>الحالة: <b>{restaurant.deleted_at ? 'محذوف من العرض' : restaurant.is_temporarily_closed ? 'مغلق مؤقتاً' : restaurant.is_open_now ? 'مفتوح الآن' : restaurant.status === 'ACTIVE' ? 'خارج ساعات العمل' : 'غير نشط'}</b></span></div>
             <div className="wa-review-actions">
               <button className="wa-button wa-button-primary" onClick={() => void openRestaurantDetails(restaurant.id)}>معاينة كل بيانات المطعم</button>
               {!restaurant.deleted_at && <button className="wa-button wa-button-danger" onClick={() => { setDeleteRestaurantId(restaurant.id); setDeleteReason(''); setDeletePassword(''); }}>حذف المطعم</button>}
@@ -413,8 +473,9 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
               }}>حفظ موقع المطعم</button>
             </div>}
             {restaurant.status === 'PENDING_REVIEW' && !restaurant.deleted_at && <div className="wa-review-actions">
+              {restaurantApprovalIssue(restaurant) && <small className="wa-cell-note">{restaurantApprovalIssue(restaurant)}</small>}
               <input className="wa-input" placeholder="سبب القرار — مطلوب" value={restaurantReasons[restaurant.id] || ''} onChange={(event) => setRestaurantReasons((old) => ({ ...old, [restaurant.id]: event.target.value }))} />
-              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id} onClick={() => {
+              <button className="wa-button wa-button-primary" disabled={busyAction === 'restaurant-' + restaurant.id || Boolean(restaurantApprovalIssue(restaurant))} onClick={() => {
                 const reason = restaurantReasons[restaurant.id] || '';
                 if (reason.trim().length < 3) { setError('اكتب سبب اعتماد واضحاً من 3 أحرف على الأقل.'); return; }
                 void runAction('restaurant-' + restaurant.id, () => waselApi.reviewAdminRestaurant(restaurant.id, 'ACTIVE', reason), 'تم اعتماد المطعم.');
@@ -466,7 +527,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <div className="wa-panel-head"><div><h3>السائقون</h3><p>لا يُعتمد السائق إلا بعد اختيار منطقة خدمة نشطة.</p></div><span className="wa-count">{rows.length} سائق</span></div>
       {rows.length === 0 ? <EmptyState title="لا توجد حسابات سائقين" description="ستظهر الحسابات المسجلة هنا بعد إنشاء أول حساب سائق." /> :
         <div className="wa-record-list">{rows.map((driver) => <article className="wa-record" key={driver.id}>
-          <div className="wa-record-top"><div><h4>{showValue(driver.full_name)}</h4><p>{showValue(driver.phone)} · {showValue(driver.email)}</p></div><Status value={driver.is_verified ? 'ACTIVE' : 'PENDING_REVIEW'} /></div>
+          <div className="wa-record-top"><div><h4>{showValue(driver.full_name)}{driver.is_test_account ? ' · حساب اختبار' : ''}</h4><p>{showValue(driver.phone)} · {showValue(driver.email)}</p></div><Status value={driver.is_verified ? 'ACTIVE' : 'PENDING_REVIEW'} /></div>
           <div className="wa-facts"><span>الاتصال: <b>{driver.is_online ? 'متصل' : 'غير متصل'}</b></span><span>التوفر: <b>{driver.is_available_for_dispatch ? 'متاح' : 'غير متاح'}</b></span><span>المنطقة: <b>{showValue(driver.zone_name_ar)}</b></span><span>رصيد العمولات: <b>{showValue(driver.prepaid_balance_p)}</b></span></div>
           <div className="wa-review-actions">
             <select className="wa-select" value={driverZones[driver.id] ?? driver.zone_id ?? ''} onChange={(event) => setDriverZones((old) => ({ ...old, [driver.id]: event.target.value }))}>
@@ -599,6 +660,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>نسبة عمولة المنصة</h3><p>العمولة تُحسب من أجرة التوصيل D فقط، ولا تُحسب من قيمة الطعام F.</p></div><Status value={configuredRate == null ? 'PENDING_REVIEW' : 'ACTIVE'} /></div>
         <div className="wa-current-rate"><span>النسبة الحالية</span><strong>{configuredRate == null ? 'غير محددة' : String(configuredRate) + '%'}</strong><small>لا توجد نسبة افتراضية. لن يُسجل خصم وهمي قبل ضبط النسبة.</small></div>
+        {configuredRate == null && <div className="wa-note">إجراء مطلوب قبل التشغيل: يجب أن يحدد المدير نسبة العمولة. سيمنع النظام إنشاء طلب جديد حتى تُحفظ النسبة، ثم يثبتها على الطلب لحظة إنشائه حتى لا تتغير حساباته لاحقاً.</div>}
         <div className="wa-form-grid wa-form-compact">
           <label>النسبة الجديدة %<input className="wa-input" inputMode="decimal" value={commissionRate} onChange={(event) => setCommissionRate(event.target.value)} placeholder="مثال: 10" /></label>
           <label className="wa-form-wide">سبب التعديل<input className="wa-input" value={commissionReason} onChange={(event) => setCommissionReason(event.target.value)} placeholder="سبب واضح لتوثيق تغيير النسبة" /></label>
@@ -634,6 +696,49 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     </>;
   }
 
+  function renderAccounts() {
+    return (
+      <section className="wa-panel">
+        <div className="wa-panel-head">
+          <div><h3>ربط الحسابات الموجودة</h3><p>هذه الحسابات لا تملك جلسة Supabase Auth بعد. إصدار الدعوة لا يرسل بريداً أو رسالة؛ انسخ الرمز وسلّمه لصاحب الحساب عبر قناة خاصة موثوقة.</p></div>
+          <span className="wa-count">{data.unlinkedProfiles.length} حساب غير مربوط</span>
+        </div>
+        {issuedInvite && (
+          <div className="wa-note" style={{marginBottom:16}}>
+            <b>دعوة جاهزة لـ {issuedInvite.email}</b>
+            <p>تنتهي: {showDate(issuedInvite.expiresAt)}. الرمز يظهر مرة واحدة هنا فقط؛ انسخه الآن واحتفظ به بشكل آمن.</p>
+            <textarea className="wa-input" rows={3} readOnly value={issuedInvite.inviteToken} />
+            <button className="wa-button wa-button-primary" onClick={() => {
+              void navigator.clipboard.writeText(String(issuedInvite.inviteToken))
+                .then(() => setNotice('تم نسخ رمز الدعوة. سلّمه لصاحب الحساب بشكل خاص.'))
+                .catch(() => setError('تعذر النسخ تلقائياً؛ حدّد الرمز وانسخه يدوياً.'));
+            }}>نسخ رمز الدعوة</button>
+            <button className="wa-button wa-button-outline" style={{marginInlineStart:8}} onClick={() => setIssuedInvite(null)}>إخفاء الرمز</button>
+          </div>
+        )}
+        {data.unlinkedProfiles.length === 0 ? (
+          <EmptyState title="لا توجد حسابات غير مربوطة" description="بعد إنشاء الحسابات أو ربطها ستظهر حالتها هنا." />
+        ) : (
+          <div className="wa-table-wrap"><table className="wa-table">
+            <thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الأدوار</th><th>الإجراء</th></tr></thead>
+            <tbody>{data.unlinkedProfiles.map((profile) => (
+              <tr key={profile.app_user_id}>
+                <td className="wa-strong">{showValue(profile.full_name)}</td>
+                <td>{showValue(profile.email)}</td>
+                <td>{showValue(profile.phone)}</td>
+                <td>{Array.isArray(profile.roles) ? profile.roles.join('، ') : showValue(profile.roles)}</td>
+                <td><button className="wa-button wa-button-primary" disabled={busyAction === profile.app_user_id || !profile.email}
+                  onClick={() => void runAction(profile.app_user_id,
+                    async () => { const invite = await waselApi.issueProfileInvite(profile.app_user_id); setIssuedInvite(invite); },
+                    'تم إصدار دعوة ربط الحساب. انسخ الرمز وسلّمه لصاحبه بشكل خاص.')}>إصدار دعوة</button></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </section>
+    );
+  }
+
   function renderAudit() {
     const term = search.trim().toLowerCase();
     const rows = data.audit.filter((item) => !term || [item.action_type, item.entity_type, item.reason, item.request_reference].some((value) => String(value || '').toLowerCase().includes(term)));
@@ -657,6 +762,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     if (view === 'topups') return renderTopups();
     if (view === 'settlements') return renderSettlements();
     if (view === 'commission') return renderCommission();
+    if (view === 'accounts') return renderAccounts();
     return renderAudit();
   }
 
