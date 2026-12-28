@@ -352,6 +352,7 @@ class WaselApiClient {
 }
 
 const legacyWaselApi = new WaselApiClient();
-export const waselApi = waselSupabaseDataSourceEnabled
-  ? new SupabaseWaselApiClient()
-  : legacyWaselApi;
+// No live fallback to NestJS: use Supabase exclusively, failing closed when
+// public Supabase configuration is missing.
+void legacyWaselApi;
+export const waselApi = new SupabaseWaselApiClient();
