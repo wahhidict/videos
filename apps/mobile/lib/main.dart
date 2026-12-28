@@ -7,6 +7,7 @@ import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/demo_mode_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +61,7 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
+            onDemo: _openDemo,
           ),
         ),
         (route) => false,
@@ -102,8 +104,15 @@ class _WaselAppState extends State<WaselApp> {
           onBrowseAsGuest: () {
             _navigatorKey.currentState?.pop();
           },
+          onDemo: _openDemo,
         ),
       ),
+    );
+  }
+
+  void _openDemo() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const WaselDemoScreen()),
     );
   }
 
@@ -213,6 +222,7 @@ class _WaselAppState extends State<WaselApp> {
                       api: _api,
                       onAuthenticated: _onAuthenticated,
                       onBrowseAsGuest: _onBrowseAsGuest,
+                      onDemo: _openDemo,
                     ),
     );
   }
