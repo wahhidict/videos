@@ -562,8 +562,44 @@ class WaselApi {
 
   Future<Map<String, dynamic>> getRestaurantManageMenu(
       String restaurantId) async {
-    return await _request('/restaurants/$restaurantId/manage-menu')
-        as Map<String, dynamic>;
+    if (_useSupabaseBackend) {
+      try {
+        final client = WaselSupabase.client;
+        final categories = await client.from('categories').select('*').eq('restaurant_id', restaurantId).order('sort_order');
+        final products = await client.from('products').select('*').eq('restaurant_id', restaurantId).order('name_ar');
+        final ids = (products as List).map((p) => p['id'].toString()).toList();
+        final options = ids.isEmpty ? <dynamic>[] : await client.from('product_options').select('*').inFilter('product_id', ids);
+        final images = ids.isEmpty ? <dynamic>[] : await client.from('product_images').select('*').inFilter('product_id', ids).order('sort_order');
+        final optionsByProduct = <String, List<Map<String, dynamic>>>{};
+        final imagesByProduct = <String, List<Map<String, dynamic>>>{};
+        for (final item in options as List) {
+          final row = Map<String, dynamic>.from(item as Map);
+          (optionsByProduct[row['product_id'].toString()] ??= []).add(row);
+        }
+        for (final item in images as List) {
+          final row = Map<String, dynamic>.from(item as Map);
+          final storedPath = row['image_url']?.toString() ?? '';
+          if (storedPath.startsWith('http')) {
+            (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
+          } else if (storedPath.isNotEmpty) {
+            try {
+              row['image_url'] = await WaselSupabase.createMenuImageSignedUrl(storedPath);
+              (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
+            } catch (_) {}
+          }
+        }
+        return {
+          'categories': (categories as List).map((row) => Map<String, dynamic>.from(row as Map)).toList(),
+          'products': (products as List).map((item) {
+            final row = Map<String, dynamic>.from(item as Map);
+            row['options'] = optionsByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
+            row['images'] = imagesByProduct[row['id'].toString()] ?? <Map<String, dynamic>>[];
+            return row;
+          }).toList(),
+        };
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
+    return await _request('/restaurants/$restaurantId/manage-menu') as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> createRestaurantCategory({
@@ -571,6 +607,14 @@ class WaselApi {
     required String nameAr,
     int sortOrder = 0,
   }) async {
+    if (_useSupabaseBackend) {
+      try {
+        final row = await WaselSupabase.client.from('categories').insert({
+          'restaurant_id': restaurantId, 'name_ar': nameAr, 'sort_order': sortOrder,
+        }).select().single();
+        return Map<String, dynamic>.from(row);
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     return await _request(
       '/restaurants/$restaurantId/categories',
       method: 'POST',
@@ -585,6 +629,15 @@ class WaselApi {
     required String descriptionAr,
     required double price,
   }) async {
+    if (_useSupabaseBackend) {
+      try {
+        final row = await WaselSupabase.client.from('products').insert({
+          'restaurant_id': restaurantId, 'category_id': categoryId,
+          'name_ar': nameAr, 'description_ar': descriptionAr, 'price': price,
+        }).select().single();
+        return Map<String, dynamic>.from(row);
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     return await _request(
       '/restaurants/$restaurantId/products',
       method: 'POST',
@@ -603,6 +656,15 @@ class WaselApi {
     required String optionNameAr,
     required String extraPrice,
   }) async {
+    if (_useSupabaseBackend) {
+      try {
+        final row = await WaselSupabase.client.from('product_options').insert({
+          'product_id': productId, 'option_name_ar': optionNameAr,
+          'extra_price': double.parse(extraPrice),
+        }).select().single();
+        return Map<String, dynamic>.from(row);
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     return await _request(
       '/restaurants/$restaurantId/products/$productId/options',
       method: 'POST',
@@ -618,6 +680,14 @@ class WaselApi {
     required String productId,
     required bool isAvailable,
   }) async {
+    if (_useSupabaseBackend) {
+      try {
+        final row = await WaselSupabase.client.from('products').update({
+          'is_available': isAvailable,
+        }).eq('id', productId).eq('restaurant_id', restaurantId).select().single();
+        return Map<String, dynamic>.from(row);
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     return await _request(
       '/restaurants/$restaurantId/products/$productId/availability',
       method: 'PATCH',
@@ -636,6 +706,20 @@ class WaselApi {
         final ids = (products as List).map((p) => p['id'].toString()).toList();
         final options = ids.isEmpty ? <dynamic>[] : await client.from('product_options')
             .select('id,product_id,option_name_ar,extra_price').inFilter('product_id', ids);
+        final images = ids.isEmpty ? <dynamic>[] : await client.from('product_images').select('*').inFilter('product_id', ids).order('sort_order');
+        final imagesByProduct = <String, List<Map<String, dynamic>>>{};
+        for (final item in images as List) {
+          final row = Map<String, dynamic>.from(item as Map);
+          final storedPath = row['image_url']?.toString() ?? '';
+          if (storedPath.startsWith('http')) {
+            (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
+          } else if (storedPath.isNotEmpty) {
+            try {
+              row['image_url'] = await WaselSupabase.createMenuImageSignedUrl(storedPath);
+              (imagesByProduct[row['product_id'].toString()] ??= []).add(row);
+            } catch (_) {}
+          }
+        }
         final grouped = <String, List<Map<String, dynamic>>>{};
         for (final option in options as List) {
           final row = Map<String, dynamic>.from(option as Map);
@@ -647,6 +731,7 @@ class WaselApi {
           'products': (products as List).map((row) {
             final product = Map<String, dynamic>.from(row as Map);
             product['options'] = grouped[product['id'].toString()] ?? <Map<String, dynamic>>[];
+            product['images'] = imagesByProduct[product['id'].toString()] ?? <Map<String, dynamic>>[];
             return product;
           }).toList(),
         };
@@ -661,6 +746,28 @@ class WaselApi {
     required String fileName,
     required List<int> bytes,
   }) async {
+    if (_useSupabaseBackend) {
+      try {
+        final extension = fileName.toLowerCase().split('.').last;
+        final contentType = switch (extension) {
+          'jpg' || 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', _ => null,
+        };
+        if (contentType == null) throw const WaselApiException('صيغة الصورة غير مدعومة.');
+        final path = await WaselSupabase.uploadMenuImage(
+          restaurantId: restaurantId, productId: productId,
+          bytes: Uint8List.fromList(bytes), fileExtension: extension, contentType: contentType,
+        );
+        final existing = await WaselSupabase.client.from('product_images').select('id').eq('product_id', productId);
+        await WaselSupabase.client.from('product_images').insert({
+          'product_id': productId, 'image_url': path, 'sort_order': (existing as List).length,
+        });
+        final signedUrl = await WaselSupabase.createMenuImageSignedUrl(path);
+        return {'storagePath': path, 'imageUrl': signedUrl};
+      } catch (error) {
+        if (error is WaselApiException) rethrow;
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
     if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
       throw const WaselApiException('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
     }
