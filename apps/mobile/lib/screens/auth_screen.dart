@@ -697,6 +697,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       enableSuggestions: false,
                       minLines: 1,
                       maxLines: 2,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.start,
                       decoration: _fieldDecoration(
                         hint: 'رمز دعوة ربط الحساب (اختياري)',
                         icon: LucideIcons.ticketCheck,
