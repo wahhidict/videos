@@ -131,6 +131,11 @@ export class SupabaseWaselApiClient {
     return { status: 'ok', database: 'connected' };
   }
 
+  async requestPasswordReset(email: string): Promise<void> {
+    const { error } = await client().auth.resetPasswordForEmail(email.trim().toLowerCase());
+    if (error) fail(error, 'تعذر إرسال رابط إعادة تعيين كلمة المرور.');
+  }
+
   async login(email: string, password: string): Promise<AuthSession> {
     const { data, error } = await client().auth.signInWithPassword({
       email: email.trim().toLowerCase(), password,
