@@ -80,23 +80,42 @@ class WaselSupabase {
     required String role,
     String? restaurantName,
     String? restaurantAddress,
-  }) {
+  }) async {
     const allowedRoles = {'CUSTOMER', 'DRIVER', 'RESTAURANT_OWNER'};
     if (!allowedRoles.contains(role)) {
       throw ArgumentError.value(role, 'role', 'Unsupported public WASEL role');
     }
-    return client.auth.signUp(
-      email: email.trim().toLowerCase(),
-      password: password,
-      data: {
-        'full_name': fullName.trim(),
+    final normalizedEmail = email.trim().toLowerCase();
+    final response = await client.functions.invoke(
+      'wasel-public-signup',
+      body: {
+        'email': normalizedEmail,
+        'password': password,
+        'fullName': fullName.trim(),
         'phone': phone.trim(),
-        'wasel_role': role,
+        'role': role,
         if (restaurantName != null && restaurantName.trim().isNotEmpty)
-          'restaurant_name': restaurantName.trim(),
+          'restaurantName': restaurantName.trim(),
         if (restaurantAddress != null && restaurantAddress.trim().isNotEmpty)
-          'restaurant_address': restaurantAddress.trim(),
+          'restaurantAddress': restaurantAddress.trim(),
       },
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final code = data is Map ? data['error']?.toString() : null;
+      throw StateError(code ?? 'تعذر إنشاء الحساب التجريبي.');
+    }
+    final data = response.data;
+    if (data is! Map || data['created'] != true) {
+      throw StateError('استجابة إنشاء الحساب غير صالحة.');
+    }
+
+    // The Edge Function creates the user with email_confirm=true. Signing in
+    // immediately gives the test user a normal Supabase Auth session without
+    // email OTP or a confirmation message.
+    return client.auth.signInWithPassword(
+      email: normalizedEmail,
+      password: password,
     );
   }
 
