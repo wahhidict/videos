@@ -149,7 +149,13 @@ class WaselApi {
         throw const WaselApiException('إعداد Supabase غير مكتمل في هذه النسخة.');
       }
       final current = WaselSupabase.session;
-      session = current == null ? null : _sessionFromSupabase(current);
+      if (current == null) { session = null; return; }
+      try {
+        final refreshed = await WaselSupabase.client.auth.refreshSession();
+        session = _sessionFromSupabase(refreshed.session ?? current);
+      } catch (_) {
+        session = _sessionFromSupabase(current);
+      }
       return;
     }
     String? stored;
@@ -353,8 +359,12 @@ class WaselApi {
     if (_useSupabaseBackend) {
       try {
         final response = await WaselSupabase.signIn(email: email, password: password);
-        final current = response.session ?? WaselSupabase.session;
+        var current = response.session ?? WaselSupabase.session;
         if (current == null) throw const WaselApiException('لم يتم إنشاء جلسة دخول صالحة.');
+        try {
+          final refreshed = await WaselSupabase.client.auth.refreshSession();
+          current = refreshed.session ?? current;
+        } catch (_) {}
         session = _sessionFromSupabase(current);
         return session!;
       } catch (error) {
@@ -388,10 +398,14 @@ class WaselApi {
       try {
         final response = await WaselSupabase.signUpCustomer(
           email: email, password: password, fullName: fullName, phone: phone);
-        final current = response.session;
+        var current = response.session;
         if (current == null) {
           throw const WaselApiException('تم إنشاء الحساب. افتح بريدك الإلكتروني وأكّد الحساب، ثم سجّل الدخول.');
         }
+        try {
+          final refreshed = await WaselSupabase.client.auth.refreshSession();
+          current = refreshed.session ?? current;
+        } catch (_) {}
         session = _sessionFromSupabase(current);
         return session!;
       } catch (error) {
