@@ -216,6 +216,14 @@ class WaselApiClient {
     return this.request<any[]>('/admin/audit-logs');
   }
 
+  listUnlinkedProfiles(): Promise<any[]> {
+    return Promise.resolve([]);
+  }
+
+  issueProfileInvite(_appUserId: string): Promise<never> {
+    return Promise.reject(new Error('دعوات ربط الحساب متاحة بعد تفعيل مصدر Supabase.'));
+  }
+
   assignDriver(orderId: string, driverId: string) {
     return this.request('/orders/' + orderId + '/assign-driver', {
       method: 'POST',
