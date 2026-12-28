@@ -1,5 +1,4 @@
 import { SupabaseWaselApiClient } from './supabase-client';
-import { waselSupabaseDataSourceEnabled } from './supabase';
 
 export type UserRole =
   | 'CUSTOMER'
