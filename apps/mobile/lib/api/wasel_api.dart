@@ -868,7 +868,7 @@ class WaselApi {
 
   Future<Map<String, dynamic>> getOrderDriverLocation(String orderId) async {
     if (_useSupabaseBackend) {
-      final result = await _supabaseRpc('wasel_order_driver_location', {'p_order_id': orderId});
+      final result = await _supabaseRpc('wasel_order_tracking_snapshot', {'p_order_id': orderId});
       return Map<String, dynamic>.from(result as Map);
     }
     return await _request('/orders/$orderId/driver-location') as Map<String, dynamic>;
