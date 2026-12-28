@@ -389,7 +389,7 @@ export type Database = {
         Row: {
           is_available_for_dispatch: boolean
           is_online: boolean
-          national_id_hash: string
+          national_id_hash: string | null
           rating_avg: number
           user_id: string
           zone_id: string | null
@@ -398,7 +398,7 @@ export type Database = {
         Insert: {
           is_available_for_dispatch?: boolean
           is_online?: boolean
-          national_id_hash: string
+          national_id_hash?: string | null
           rating_avg?: number
           user_id: string
           zone_id?: string | null
@@ -406,7 +406,7 @@ export type Database = {
         Update: {
           is_available_for_dispatch?: boolean
           is_online?: boolean
-          national_id_hash?: string
+          national_id_hash?: string | null
           rating_avg?: number
           user_id?: string
           zone_id?: string | null
@@ -1774,6 +1774,7 @@ export type Database = {
           full_name: string
           id: string
           is_active: boolean
+          is_test_account: boolean
           is_verified: boolean
           password_hash: string | null
           phone: string
@@ -1788,6 +1789,7 @@ export type Database = {
           full_name: string
           id?: string
           is_active?: boolean
+          is_test_account?: boolean
           is_verified?: boolean
           password_hash?: string | null
           phone: string
@@ -1801,6 +1803,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_active?: boolean
+          is_test_account?: boolean
           is_verified?: boolean
           password_hash?: string | null
           phone?: string
@@ -2899,6 +2902,20 @@ export type Database = {
         }
         Returns: string
       }
+      wasel_admin_dashboard_kpis: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      wasel_admin_list_unlinked_profiles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          app_user_id: string
+          email: string
+          full_name: string
+          phone: string
+          roles: Json
+        }[]
+      }
       wasel_admin_resolve_complaint: {
         Args: {
           p_complaint_id: string
@@ -2965,6 +2982,21 @@ export type Database = {
       wasel_claim_first_super_admin: {
         Args: { p_bootstrap_token: string }
         Returns: Json
+      }
+      wasel_client_map_route: {
+        Args: {
+          p_from_lat: number
+          p_from_lng: number
+          p_to_lat: number
+          p_to_lng: number
+        }
+        Returns: {
+          distance_m: number
+          duration_s: number
+          route_geojson: Json
+          snap_from_m: number
+          snap_to_m: number
+        }[]
       }
       wasel_complete_delivery: {
         Args: { p_cash_collected: string; p_order_id: string }
@@ -3057,6 +3089,10 @@ export type Database = {
           place_type: string
         }[]
       }
+      wasel_order_driver_location: {
+        Args: { p_order_id: string }
+        Returns: Json
+      }
       wasel_order_route: {
         Args: { p_auth_user_id: string; p_order_id: string }
         Returns: {
@@ -3066,6 +3102,10 @@ export type Database = {
           snap_from_m: number
           snap_to_m: number
         }[]
+      }
+      wasel_order_tracking_snapshot: {
+        Args: { p_order_id: string }
+        Returns: Json
       }
       wasel_post_ledger_reversal: {
         Args: { p_original_ledger_id: string; p_reason: string }
@@ -3136,6 +3176,23 @@ export type Database = {
       }
       wasel_update_commission_rate: {
         Args: { p_new_rate_percent: number; p_reason: string }
+        Returns: Json
+      }
+      wasel_update_my_phone: { Args: { p_phone: string }; Returns: Json }
+      wasel_update_restaurant_profile: {
+        Args: {
+          p_address_text: string
+          p_cover_path: string
+          p_delivery_fee: number
+          p_delivery_fee_paid_by: string
+          p_description_ar: string
+          p_holiday_notes: string
+          p_logo_path: string
+          p_min_order_amount: number
+          p_name_ar: string
+          p_restaurant_id: string
+          p_working_hours: Json
+        }
         Returns: Json
       }
     }
