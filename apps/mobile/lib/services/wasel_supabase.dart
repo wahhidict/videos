@@ -1,0 +1,223 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Supabase client boundary for WASEL.
+///
+/// This client is deliberately separate from the legacy WaselApi until every
+/// application workflow has been migrated and verified. Do not put secret keys
+/// here; only the project's publishable key is accepted.
+class WaselSupabase {
+  WaselSupabase._();
+
+  static const String _url = String.fromEnvironment('SUPABASE_URL');
+  static const String _publishableKey =
+      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+  static bool _initialized = false;
+
+  static bool get isConfigured =>
+      _url.startsWith('https://') &&
+      _url.endsWith('.supabase.co') &&
+      _publishableKey.isNotEmpty &&
+      !_publishableKey.startsWith('sb_secret_');
+
+  static bool get isInitialized => _initialized;
+
+  static Future<bool> initializeIfConfigured() async {
+    if (!isConfigured) return false;
+    if (_initialized) return true;
+
+    await Supabase.initialize(
+      url: _url,
+      publishableKey: _publishableKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+      ),
+    );
+    _initialized = true;
+    return true;
+  }
+
+  static SupabaseClient get client {
+    if (!_initialized) {
+      throw StateError(
+        'Supabase is not initialized. Provide SUPABASE_URL and '
+        'SUPABASE_PUBLISHABLE_KEY at build time.',
+      );
+    }
+    return Supabase.instance.client;
+  }
+
+  static Session? get session => _initialized ? client.auth.currentSession : null;
+
+  static User? get currentUser => _initialized ? client.auth.currentUser : null;
+
+  static List<String> get currentRoles {
+    final roles = currentUser?.appMetadata['roles'];
+    if (roles is! List) return const [];
+    return roles.whereType<String>().toList(growable: false);
+  }
+
+  static Future<AuthResponse> signIn({
+    required String email,
+    required String password,
+  }) {
+    return client.auth.signInWithPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
+  }
+
+  /// New public registrations are CUSTOMER only. Driver and restaurant roles
+  /// are assigned through an admin-issued, verified profile invitation.
+  static Future<AuthResponse> signUpCustomer({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+  }) {
+    return client.auth.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      data: {
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+      },
+    );
+  }
+
+  static Future<void> signOut() => client.auth.signOut();
+
+  static Future<Map<String, dynamic>> claimFirstSuperAdmin(
+    String bootstrapToken,
+  ) async {
+    final response = await client.functions.invoke(
+      'wasel-bootstrap-admin',
+      body: {'bootstrapToken': bootstrapToken},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      throw StateError('تعذر تفعيل حساب المدير الأعلى في Supabase.');
+    }
+    final data = response.data;
+    if (data is! Map) {
+      throw StateError('استجابة تهيئة المدير غير صالحة.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  static Future<Map<String, dynamic>> claimPreprovisionedProfile(
+    String inviteToken,
+  ) async {
+    final data = await client.rpc(
+      'claim_preprovisioned_wasel_profile',
+      params: {'p_invite_token': inviteToken},
+    );
+    if (data is! Map) {
+      throw StateError('استجابة ربط الحساب غير صالحة.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  static Future<Map<String, dynamic>> issueProfileInvite(
+    String appUserId,
+  ) async {
+    final response = await client.functions.invoke(
+      'wasel-issue-profile-invite',
+      body: {'appUserId': appUserId},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      throw StateError('تعذر إصدار دعوة ربط الحساب.');
+    }
+    final data = response.data;
+    if (data is! Map) {
+      throw StateError('استجابة دعوة الحساب غير صالحة.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  static Future<dynamic> rpc(
+    String functionName, {
+    Map<String, dynamic> params = const {},
+  }) {
+    return client.rpc(functionName, params: params);
+  }
+
+  static Future<String> uploadMenuImage({
+    required String restaurantId,
+    required String productId,
+    required Uint8List bytes,
+    required String extension,
+    required String contentType,
+  }) async {
+    final safeExtension = extension.toLowerCase().replaceAll('.', '');
+    if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(safeExtension)) {
+      throw ArgumentError.value(extension, 'extension', 'Unsupported image type');
+    }
+    if (!const {'image/jpeg', 'image/png', 'image/webp'}.contains(contentType)) {
+      throw ArgumentError.value(contentType, 'contentType', 'Unsupported image MIME');
+    }
+    if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
+      throw ArgumentError('Image must be non-empty and no larger than 8 MiB.');
+    }
+
+    final fileName =
+        '${DateTime.now().toUtc().microsecondsSinceEpoch}-${client.auth.currentUser!.id}.$safeExtension';
+    final path = '${restaurantId}/${productId}/$fileName';
+
+    await client.storage.from('wasel-menu-images').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: contentType,
+            upsert: false,
+          ),
+        );
+    return path;
+  }
+
+  static Future<String> createMenuImageSignedUrl(
+    String objectPath, {
+    int expiresInSeconds = 3600,
+  }) {
+    if (expiresInSeconds < 60 || expiresInSeconds > 86400) {
+      throw ArgumentError.value(
+        expiresInSeconds,
+        'expiresInSeconds',
+        'Must be between 60 and 86400.',
+      );
+    }
+    return client.storage
+        .from('wasel-menu-images')
+        .createSignedUrl(objectPath, expiresInSeconds);
+  }
+
+  static RealtimeChannel subscribeToOrder({
+    required String orderId,
+    required void Function(PostgresChangePayload payload) onChange,
+    required void Function(RealtimeSubscribeStatus status) onStatus,
+  }) {
+    final channel = client.channel(
+      'wasel:order:$orderId',
+      opts: const RealtimeChannelConfig(private: true),
+    );
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'orders',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: orderId,
+          ),
+          callback: onChange,
+        )
+        .subscribe((status, [_]) => onStatus(status));
+    return channel;
+  }
+
+  static Future<void> unsubscribe(RealtimeChannel channel) async {
+    await client.removeChannel(channel);
+  }
+}
