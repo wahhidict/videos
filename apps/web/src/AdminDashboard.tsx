@@ -3,7 +3,7 @@ import { waselApi } from './api/client';
 import type { AuthSession } from './api/client';
 import './styles/admin.css';
 import { divIcon } from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type Row = Record<string, any>;
@@ -104,6 +104,27 @@ function statusClass(status: string): string {
 
 function Status({ value }: { value: string }) {
   return <span className={'wa-status ' + statusClass(value)}>{statusLabels[value] || value || '—'}</span>;
+}
+
+function MapResizeInvalidator() {
+  const map = useMap();
+  useEffect(() => {
+    const refreshSize = () => map.invalidateSize({ pan: false, debounceMoveend: true });
+    const first = window.setTimeout(refreshSize, 80);
+    const second = window.setTimeout(refreshSize, 320);
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(refreshSize)
+      : null;
+    if (observer && map.getContainer().parentElement) observer.observe(map.getContainer().parentElement);
+    window.addEventListener('resize', refreshSize);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+      window.removeEventListener('resize', refreshSize);
+      observer?.disconnect();
+    };
+  }, [map]);
+  return null;
 }
 
 function EmptyState({ title, description }: { title: string; description: string }) {
@@ -374,7 +395,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
       <section className="wa-panel">
         <div className="wa-panel-head"><div><h3>خريطة المطاعم</h3><p><span className="wa-map-legend wa-map-legend-open" /> متصل ومفتوح <span className="wa-map-legend wa-map-legend-closed" /> مغلق أو غير نشط</p></div><span className="wa-count">{mapped.length} موقع</span></div>
         <div className="wa-restaurants-map">
-          <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '340px', width: '100%' }}>
+          <MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false} style={{ height: '100%', minHeight: '320px', width: '100%' }}><MapResizeInvalidator />
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {mapped.map((restaurant) => {
               const isOpen = restaurant.is_open_now === true && !restaurant.deleted_at;
