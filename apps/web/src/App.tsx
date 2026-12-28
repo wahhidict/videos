@@ -128,7 +128,7 @@ export function App() {
       } else if (mode === 'REGISTER') {
         auth = await waselApi.register({ fullName, email, phone, password, role: registerRole });
       } else {
-        auth = await waselApi.bootstrapSuperAdmin({ fullName, email, phone, password }, bootstrapSecret);
+        auth = await waselApi.bootstrapSuperAdmin({ email, password }, bootstrapSecret);
       }
       setSession(auth);
       await loadPortalData(auth);
