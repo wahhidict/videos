@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:maplibre/maplibre.dart' hide ImageSource;
 
@@ -100,9 +98,7 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
   }
 
   Geographic get _driverPoint {
-    final t = (_routeIndex / (_route.length - 1)).clamp(0.0, 1.0);
-    final a = _route[math.min(_routeIndex, _route.length - 1)];
-    return a;
+    return _route[_routeIndex.clamp(0, _route.length - 1)];
   }
 
   Widget _pill(String text, {Color color = _green}) => Container(
