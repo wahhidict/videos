@@ -25,7 +25,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  static const bool _supabaseBackend = bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: true);
+  static const bool _supabaseBackend = bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
   static const _cream = Color(0xFFFAF8F5);
   static const _emerald = Color(0xFF0E4D3B);
   static const _orange = Color(0xFFF25C2A);
