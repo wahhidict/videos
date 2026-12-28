@@ -3,12 +3,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'api/wasel_api.dart';
+import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
 import 'screens/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await WaselSupabase.initializeIfConfigured();
   runApp(const WaselApp());
 }
 
