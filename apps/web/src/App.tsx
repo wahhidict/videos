@@ -8,6 +8,9 @@ export function App() {
   const [mode, setMode] = useState<'LOGIN' | 'REGISTER' | 'BOOTSTRAP'>('LOGIN');
   const [error, setError] = useState<string | null>(null);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [healthText, setHealthText] = useState<string>('جاري فحص اتصال الخادم...');
 
   // Form states
@@ -110,14 +113,46 @@ export function App() {
       setSession(activeSession);
       if (activeSession) void loadPortalData(activeSession);
     };
+    const handlePasswordRecovery = () => {
+      setRecoveryMode(true);
+      setError(null);
+      setResetNotice(null);
+      setNewPassword('');
+      setConfirmNewPassword('');
+    };
     window.addEventListener('wasel:session-expired', handleExpiredSession);
     window.addEventListener('wasel:auth-state', handleAuthState);
+    window.addEventListener('wasel:password-recovery', handlePasswordRecovery);
     return () => {
       mounted = false;
       window.removeEventListener('wasel:session-expired', handleExpiredSession);
       window.removeEventListener('wasel:auth-state', handleAuthState);
+      window.removeEventListener('wasel:password-recovery', handlePasswordRecovery);
     };
   }, []);
+
+  async function handlePasswordUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (newPassword.length < 8) {
+      setError('كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('تأكيد كلمة المرور غير مطابق.');
+      return;
+    }
+    try {
+      await waselApi.updatePassword(newPassword);
+      setRecoveryMode(false);
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPassword('');
+      setResetNotice('تم تحديث كلمة المرور بنجاح. يمكنك متابعة استخدام لوحة الإدارة.');
+    } catch (err: any) {
+      setError(err.message || 'تعذر تحديث كلمة المرور.');
+    }
+  }
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -155,7 +190,7 @@ export function App() {
           <span>واصل | WASEL</span>
           <span className="wasel-badge">{healthText}</span>
         </div>
-        {session && (
+        {session && !recoveryMode && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="wasel-badge">{session.email} ({primaryRole})</span>
             <button className="wasel-btn wasel-btn-outline" onClick={handleLogout}>
@@ -168,7 +203,34 @@ export function App() {
       <main className="wasel-container">
         {error && <div className="wasel-alert-error">{error}</div>}
 
-        {!session ? (
+        {recoveryMode ? (
+          <section className="wasel-card" style={{ maxWidth: 480, margin: '24px auto' }}>
+            <h2 style={{ marginTop: 0 }}>تعيين كلمة مرور جديدة</h2>
+            <p className="wasel-badge">تم التحقق من رابط الاستعادة. اختر كلمة مرور جديدة لحسابك.</p>
+            <form onSubmit={handlePasswordUpdate}>
+              <input
+                className="wasel-input"
+                type="password"
+                placeholder="كلمة المرور الجديدة — 8 أحرف على الأقل"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+              <input
+                className="wasel-input"
+                type="password"
+                placeholder="تأكيد كلمة المرور الجديدة"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+              <button className="wasel-btn" type="submit" style={{ width: '100%' }}>حفظ كلمة المرور</button>
+              <button className="wasel-btn wasel-btn-outline" type="button" style={{ width: '100%', marginTop: 8 }} onClick={handleLogout}>إلغاء</button>
+            </form>
+          </section>
+        ) : !session ? (
           <section className="wasel-card" style={{ maxWidth: 480, margin: '24px auto' }}>
             <h2 style={{ marginTop: 0 }}>
               {mode === 'LOGIN'
