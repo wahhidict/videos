@@ -20,6 +20,8 @@ export function App() {
   const [password, setPassword] = useState('');
   const [bootstrapSecret, setBootstrapSecret] = useState('');
   const [registerRole, setRegisterRole] = useState<'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER'>('CUSTOMER');
+  const [restaurantName, setRestaurantName] = useState('');
+  const [restaurantAddress, setRestaurantAddress] = useState('');
 
   // Role portal data
   const [restaurants, setRestaurants] = useState<any[]>([]);
@@ -163,7 +165,7 @@ export function App() {
       if (mode === 'LOGIN') {
         auth = await waselApi.login(email, password);
       } else if (mode === 'REGISTER') {
-        auth = await waselApi.register({ fullName, email, phone, password, role: registerRole });
+        auth = await waselApi.register({ fullName, email, phone, password, role: registerRole, restaurantName, restaurantAddress });
       } else {
         auth = await waselApi.bootstrapSuperAdmin({ email, password }, bootstrapSecret);
       }
@@ -319,19 +321,36 @@ export function App() {
               />
 
               {mode === 'REGISTER' && (
-                waselSupabaseDataSourceEnabled ? (
-                  <p className="wasel-badge">التسجيل العام للزبائن فقط. حسابات السائقين والمطاعم تُفعّل بدعوة آمنة من الإدارة.</p>
-                ) : (
+                <>
                   <select
                     className="wasel-input"
                     value={registerRole}
                     onChange={(e) => setRegisterRole(e.target.value as any)}
                   >
-                    <option value="CUSTOMER">زبون (Customer)</option>
-                    <option value="DRIVER">سائق توصيل (Driver)</option>
-                    <option value="RESTAURANT_OWNER">صاحب مطعم (Restaurant)</option>
+                    <option value="CUSTOMER">زبون</option>
+                    <option value="DRIVER">سائق توصيل</option>
+                    <option value="RESTAURANT_OWNER">صاحب مطعم</option>
                   </select>
-                )
+                  {registerRole === 'RESTAURANT_OWNER' && (
+                    <>
+                      <input
+                        className="wasel-input"
+                        placeholder="اسم المطعم"
+                        value={restaurantName}
+                        onChange={(e) => setRestaurantName(e.target.value)}
+                        required
+                      />
+                      <input
+                        className="wasel-input"
+                        placeholder="عنوان المطعم في دمشق"
+                        value={restaurantAddress}
+                        onChange={(e) => setRestaurantAddress(e.target.value)}
+                        required
+                      />
+                    </>
+                  )}
+                  <p className="wasel-badge">حسابات الاختبار لا تحتاج رمز تحقق أو رفع وثائق. السائق والمطعم ينتظران اعتماد الإدارة قبل التشغيل.</p>
+                </>
               )}
 
               <button className="wasel-btn" type="submit" style={{ width: '100%' }}>
