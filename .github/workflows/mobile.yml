@@ -5,11 +5,13 @@ on:
   push:
     branches:
       - wasel-delivery
+      - wasel-supabase-unification
     paths:
       - "apps/mobile/**"
       - "backend/**"
       - "shared/**"
       - "database/migrations/**"
+      - "supabase/migrations/**"
       - ".github/workflows/mobile.yml"
   pull_request:
     branches:
@@ -141,7 +143,7 @@ jobs:
           fi
 
       - name: Commit generated Android project and lockfile
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref_name == 'wasel-delivery'
         shell: bash
         run: |
           set -euo pipefail
