@@ -158,6 +158,10 @@ class WaselApiClient {
     throw new Error('إعادة تعيين كلمة المرور متاحة عبر تسجيل الدخول الموحد في Supabase.');
   }
 
+  async updatePassword(_password: string): Promise<void> {
+    throw new Error('تغيير كلمة المرور متاح عبر تسجيل الدخول الموحد في Supabase.');
+  }
+
   async login(email: string, password: string): Promise<AuthSession> {
     const data = await this.request<AuthSession>('/auth/login', {
       method: 'POST',
