@@ -80,6 +80,8 @@ class _SecureWaselSessionStore implements WaselSessionStore {
 
 class WaselApi {
   static const _sessionStorageKey = 'wasel.auth.session.v1';
+  // The Android CI artifact explicitly enables Supabase with --dart-define;
+  // keeping the default off lets isolated widget tests run without network config.
   static const bool _useSupabaseBackend =
       bool.fromEnvironment('WASEL_USE_SUPABASE', defaultValue: false);
 
