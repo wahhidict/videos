@@ -141,6 +141,13 @@ class WaselApi {
     if (raw.contains('PHONE_ALREADY_REGISTERED')) {
       return 'رقم الهاتف مسجّل مسبقاً في واصل.';
     }
+    if (raw.contains('email_or_phone_already_registered') || raw.contains('EMAIL_PROFILE_EXISTS_USE_CLAIM')) {
+      return 'البريد أو رقم الهاتف مستخدم مسبقاً. استخدم حسابك الحالي أو تواصل مع الإدارة لربط ملف قديم.';
+    }
+    if (raw.contains('invalid_password_length')) return 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
+    if (raw.contains('invalid_email')) return 'أدخل بريداً إلكترونياً صحيحاً.';
+    if (raw.contains('signup_service_not_configured')) return 'خدمة إنشاء الحساب غير مهيأة على Supabase.';
+    if (raw.contains('restaurant_details_required')) return 'اسم المطعم وعنوانه مطلوبان.';
     return 'تعذرت العملية على Supabase. تحقق من البيانات والصلاحيات ثم حاول مجدداً.';
   }
 
