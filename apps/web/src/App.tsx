@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AuthSession, waselApi } from './api/client';
-import { AdminDashboard } from './AdminDashboard';
+import { AdminWorkspace } from './AdminWorkspace';
 import { waselSupabaseDataSourceEnabled } from './api/supabase';
 
 export function App() {
@@ -384,7 +384,7 @@ export function App() {
           </section>
         ) : (
           (primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') ? (
-            <AdminDashboard session={session} onLogout={handleLogout} />
+            <AdminWorkspace session={session} onLogout={handleLogout} />
           ) : (
           <>
             {(primaryRole === 'ADMIN' || primaryRole === 'SUPER_ADMIN') && adminKpis && (
