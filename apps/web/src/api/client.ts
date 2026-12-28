@@ -179,15 +179,15 @@ class WaselApiClient {
   }
 
   async bootstrapSuperAdmin(input: {
-    fullName: string;
+    fullName?: string;
     email: string;
-    phone: string;
+    phone?: string;
     password: string;
   }, bootstrapSecret: string): Promise<AuthSession> {
     const data = await this.request<AuthSession>('/auth/bootstrap-admin', {
       method: 'POST',
       headers: { 'x-bootstrap-admin-secret': bootstrapSecret },
-      body: JSON.stringify(input),
+      body: JSON.stringify({ ...input, fullName: input.fullName ?? '', phone: input.phone ?? '' }),
     });
     this.setSession(data);
     return data;
