@@ -16,16 +16,16 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
   static const _muted = Color(0xFF827A72);
   static const _mapStyle = 'assets/maps/wasel-damascus-style.json';
 
-  // Demonstration-only coordinates around central Al-Nabk. No real user GPS is read.
-  static const _restaurant = Geographic(lon: 36.7288, lat: 34.0224);
-  static const _customer = Geographic(lon: 36.7381, lat: 34.0175);
+  // Demonstration-only coordinates inside the currently available Damascus basemap. No real user GPS is read.
+  static const _restaurant = Geographic(lon: 36.2762, lat: 33.5125);
+  static const _customer = Geographic(lon: 36.2890, lat: 33.5070);
   static const _route = <Geographic>[
-    Geographic(lon: 36.7288, lat: 34.0224),
-    Geographic(lon: 36.7310, lat: 34.0217),
-    Geographic(lon: 36.7332, lat: 34.0206),
-    Geographic(lon: 36.7350, lat: 34.0197),
-    Geographic(lon: 36.7366, lat: 34.0186),
-    Geographic(lon: 36.7381, lat: 34.0175),
+    Geographic(lon: 36.2762, lat: 33.5125),
+    Geographic(lon: 36.2784, lat: 33.5117),
+    Geographic(lon: 36.2808, lat: 33.5108),
+    Geographic(lon: 36.2831, lat: 33.5097),
+    Geographic(lon: 36.2860, lat: 33.5081),
+    Geographic(lon: 36.2890, lat: 33.5070),
   ];
 
   final _name = TextEditingController(text: 'ضيف واصل');
@@ -129,7 +129,7 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
             child: MapLibreMap(
               options: MapOptions(
                 style: MapStyle.asset(_mapStyle),
-                initCamera: CameraUpdate.position(center: const Geographic(lon: 36.7335, lat: 34.0200), zoom: 14.2),
+                initCamera: CameraUpdate.position(center: const Geographic(lon: 36.2820, lat: 33.5100), zoom: 14.2),
                 minZoom: 10,
                 maxZoom: 18,
                 maxPitch: const PitchLimit.fixed(0),
@@ -170,7 +170,7 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
           _Legend(color: _orange, icon: Icons.delivery_dining, label: 'موتور السائق'),
         ]),
         const SizedBox(height: 5),
-        const Text('المواقع ومسار الحركة افتراضية داخل النبك وليست GPS حقيقياً.', style: TextStyle(color: _muted, fontSize: 10)),
+        const Text('المواقع ومسار الحركة افتراضية داخل دمشق وليست GPS حقيقياً.', style: TextStyle(color: _muted, fontSize: 10)),
       ]),
     );
   }
@@ -258,7 +258,7 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
         Text('$_quantity', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         IconButton(onPressed: () => setState(() => _quantity++), icon: const Icon(Icons.add_circle_outline)),
       ]),
-      const Text('عنوان تجريبي: النبك – وسط المدينة', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+      const Text('عنوان تجريبي: دمشق – وسط المدينة', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
       const SizedBox(height: 15),
       FilledButton.icon(onPressed: _startOrder, icon: const Icon(Icons.shopping_bag_outlined), label: const Text('تأكيد الطلب التجريبي')),
       TextButton(onPressed: () => setState(() => _stage = 'BROWSE'), child: const Text('رجوع للمطاعم')),
