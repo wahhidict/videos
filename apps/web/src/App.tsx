@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AuthSession, waselApi } from './api/client';
 import { AdminDashboard } from './AdminDashboard';
+import { waselSupabaseDataSourceEnabled } from './api/supabase';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => waselApi.getSession());
@@ -88,10 +89,14 @@ export function App() {
   }
 
   useEffect(() => {
-    const activeSession = waselApi.getSession();
-    if (activeSession) {
-      void loadPortalData(activeSession);
-    }
+    let mounted = true;
+    void waselApi.restoreSession().then((activeSession) => {
+      if (!mounted) return;
+      setSession(activeSession);
+      if (activeSession) void loadPortalData(activeSession);
+    }).catch((e: any) => {
+      if (mounted) setError(e.message);
+    });
 
     const handleExpiredSession = () => {
       setSession(null);
@@ -99,9 +104,17 @@ export function App() {
       setDriverData(null);
       setAdminKpis(null);
     };
+    const handleAuthState = () => {
+      const activeSession = waselApi.getSession();
+      setSession(activeSession);
+      if (activeSession) void loadPortalData(activeSession);
+    };
     window.addEventListener('wasel:session-expired', handleExpiredSession);
+    window.addEventListener('wasel:auth-state', handleAuthState);
     return () => {
+      mounted = false;
       window.removeEventListener('wasel:session-expired', handleExpiredSession);
+      window.removeEventListener('wasel:auth-state', handleAuthState);
     };
   }, []);
 
@@ -238,15 +251,19 @@ export function App() {
               />
 
               {mode === 'REGISTER' && (
-                <select
-                  className="wasel-input"
-                  value={registerRole}
-                  onChange={(e) => setRegisterRole(e.target.value as any)}
-                >
-                  <option value="CUSTOMER">زبون (Customer)</option>
-                  <option value="DRIVER">سائق توصيل (Driver)</option>
-                  <option value="RESTAURANT_OWNER">صاحب مطعم (Restaurant)</option>
-                </select>
+                waselSupabaseDataSourceEnabled ? (
+                  <p className="wasel-badge">التسجيل العام للزبائن فقط. حسابات السائقين والمطاعم تُفعّل بدعوة آمنة من الإدارة.</p>
+                ) : (
+                  <select
+                    className="wasel-input"
+                    value={registerRole}
+                    onChange={(e) => setRegisterRole(e.target.value as any)}
+                  >
+                    <option value="CUSTOMER">زبون (Customer)</option>
+                    <option value="DRIVER">سائق توصيل (Driver)</option>
+                    <option value="RESTAURANT_OWNER">صاحب مطعم (Restaurant)</option>
+                  </select>
+                )
               )}
 
               <button className="wasel-btn" type="submit" style={{ width: '100%' }}>
