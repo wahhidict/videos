@@ -359,7 +359,7 @@ export class SupabaseWaselApiClient {
       const driver=users.find(x=>x.id===t.driver_id)||{};
       let proofUrl: string | null = null;
       const path = proof.proof_file_url as string | null;
-      if (path && !/^https?:\\/\\//i.test(path)) {
+      if (path && !/^https?:\/\//i.test(path)) {
         const { data, error } = await client().storage
           .from('wasel-user-attachments')
           .createSignedUrl(path, 3600);
