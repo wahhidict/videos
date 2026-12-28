@@ -379,7 +379,7 @@ class WaselApi {
       body: {'email': email.trim(), 'password': password},
       retryWithRefresh: false,
       requiresAuth: false,
-    ) as Map<String, dynamic>;
+    );
     session = AuthSession.fromJson(data);
     await _persistSession();
     return session!;
@@ -426,7 +426,7 @@ class WaselApi {
       },
       retryWithRefresh: false,
       requiresAuth: false,
-    ) as Map<String, dynamic>;
+    );
     session = AuthSession.fromJson(data);
     await _persistSession();
     return session!;
@@ -535,7 +535,7 @@ class WaselApi {
         'deliveryFee': deliveryFee,
         'deliveryFeePaidBy': deliveryFeePaidBy,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> updateRestaurantAvailability({
@@ -558,7 +558,7 @@ class WaselApi {
         'isTemporarilyClosed': isTemporarilyClosed,
         'workingHoursJson': {'open': opensAt, 'close': closesAt},
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> getRestaurantManageMenu(
@@ -600,7 +600,7 @@ class WaselApi {
         };
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
-    return await _request('/restaurants/$restaurantId/manage-menu') as Map<String, dynamic>;
+    return await _request('/restaurants/$restaurantId/manage-menu');
   }
 
   Future<Map<String, dynamic>> createRestaurantCategory({
@@ -620,7 +620,7 @@ class WaselApi {
       '/restaurants/$restaurantId/categories',
       method: 'POST',
       body: {'nameAr': nameAr, 'sortOrder': sortOrder},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> createRestaurantProduct({
@@ -648,7 +648,7 @@ class WaselApi {
         'descriptionAr': descriptionAr,
         'price': price,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> createRestaurantProductOption({
@@ -673,7 +673,7 @@ class WaselApi {
         'optionNameAr': optionNameAr,
         'extraPrice': extraPrice,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> setRestaurantProductAvailability({
@@ -693,7 +693,7 @@ class WaselApi {
       '/restaurants/$restaurantId/products/$productId/availability',
       method: 'PATCH',
       body: {'isAvailable': isAvailable},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> getRestaurantMenu(String restaurantId) async {
@@ -738,7 +738,7 @@ class WaselApi {
         };
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
-    return await _request('/restaurants/$restaurantId/menu', requiresAuth: false) as Map<String, dynamic>;
+    return await _request('/restaurants/$restaurantId/menu', requiresAuth: false);
   }
 
   Future<Map<String, dynamic>> uploadRestaurantProductImage({
@@ -788,7 +788,7 @@ class WaselApi {
       '/restaurants/$restaurantId/products/$productId/image-upload',
       method: 'POST',
       body: {'contentType': contentType, 'size': bytes.length},
-    ) as Map<String, dynamic>;
+    );
 
     final uploadUrl = signed['signedUploadUrl']?.toString();
     final storagePath = signed['storagePath']?.toString();
@@ -831,7 +831,7 @@ class WaselApi {
         'contentType': contentType,
         'size': bytes.length,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   String _newIdempotencyUuidV4() {
@@ -863,7 +863,7 @@ class WaselApi {
         'lng': lng,
         'accuracyMeters': accuracyMeters,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> getOrderDriverLocation(String orderId) async {
@@ -871,7 +871,7 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_order_tracking_snapshot', {'p_order_id': orderId});
       return Map<String, dynamic>.from(result);
     }
-    return await _request('/orders/$orderId/driver-location') as Map<String, dynamic>;
+    return await _request('/orders/$orderId/driver-location');
   }
 
   Future<Map<String, dynamic>> getDrivingRoute({
@@ -895,7 +895,7 @@ class WaselApi {
       'toLat': toLat.toString(),
       'toLng': toLng.toString(),
     }).query;
-    return await _request('/maps/route?$query') as Map<String, dynamic>;
+    return await _request('/maps/route?$query');
   }
 
   Future<Map<String, dynamic>> createOrder({
@@ -983,7 +983,7 @@ class WaselApi {
       method: 'POST',
       body: body,
       extraHeaders: {'Idempotency-Key': idempotencyKey},
-    ) as Map<String, dynamic>;
+    );
 
     final latestPendingRaw = await _sessionStore.read(storageKey);
     if (latestPendingRaw != null) {
@@ -1021,7 +1021,7 @@ class WaselApi {
         if (reason != null) 'reason': reason,
         if (prepMinutes != null) 'prepMinutes': prepMinutes,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> completeDelivery(
@@ -1036,7 +1036,7 @@ class WaselApi {
       '/orders/$orderId/complete-delivery',
       method: 'POST',
       body: {'cashCollected': cashCollected},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> declineDriverOffer(
@@ -1051,7 +1051,7 @@ class WaselApi {
       '/orders/$orderId/decline-driver-offer',
       method: 'POST',
       body: {'reason': reason},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> submitTopup({
@@ -1074,7 +1074,7 @@ class WaselApi {
         'method': method,
         'proofReference': proofReference,
       },
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<List<Map<String, dynamic>>> listAdminDrivers() async {
@@ -1131,7 +1131,7 @@ class WaselApi {
       '/admin/restaurants/$restaurantId/review',
       method: 'PATCH',
       body: {'status': status, 'reason': reason},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<Map<String, dynamic>> assignDriver(
@@ -1146,7 +1146,7 @@ class WaselApi {
       '/orders/$orderId/assign-driver',
       method: 'POST',
       body: {'driverId': driverId},
-    ) as Map<String, dynamic>;
+    );
   }
 
   Future<List<Map<String, dynamic>>> listOrders() async {
@@ -1186,7 +1186,7 @@ class WaselApi {
         return {'profile': profileData, 'wallet': wallet ?? {}, 'transactions': transactions, 'receivables': receivables, 'topupRequests': topups};
       } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
     }
-    return await _request('/driver/wallet') as Map<String, dynamic>;
+    return await _request('/driver/wallet');
   }
 
   Future<Map<String, dynamic>> setDriverOnline(bool online) async {
@@ -1198,7 +1198,7 @@ class WaselApi {
       '/driver/online-status',
       method: 'PATCH',
       body: {'isOnline': online},
-    ) as Map<String, dynamic>;
+    );
   }
 
   void signOut() {
