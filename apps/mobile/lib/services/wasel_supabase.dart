@@ -69,20 +69,33 @@ class WaselSupabase {
     );
   }
 
-  /// New public registrations are CUSTOMER only. Driver and restaurant roles
-  /// are assigned through an admin-issued, verified profile invitation.
-  static Future<AuthResponse> signUpCustomer({
+  /// Public onboarding is limited to the three non-privileged app roles.
+  /// The database trigger validates the allow-list and assigns app_metadata;
+  /// client-supplied metadata is never used directly for authorization.
+  static Future<AuthResponse> signUpAccount({
     required String email,
     required String password,
     required String fullName,
     required String phone,
+    required String role,
+    String? restaurantName,
+    String? restaurantAddress,
   }) {
+    const allowedRoles = {'CUSTOMER', 'DRIVER', 'RESTAURANT_OWNER'};
+    if (!allowedRoles.contains(role)) {
+      throw ArgumentError.value(role, 'role', 'Unsupported public WASEL role');
+    }
     return client.auth.signUp(
       email: email.trim().toLowerCase(),
       password: password,
       data: {
         'full_name': fullName.trim(),
         'phone': phone.trim(),
+        'wasel_role': role,
+        if (restaurantName != null && restaurantName.trim().isNotEmpty)
+          'restaurant_name': restaurantName.trim(),
+        if (restaurantAddress != null && restaurantAddress.trim().isNotEmpty)
+          'restaurant_address': restaurantAddress.trim(),
       },
     );
   }
