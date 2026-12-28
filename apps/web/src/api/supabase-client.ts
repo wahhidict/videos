@@ -167,19 +167,30 @@ export class SupabaseWaselApiClient {
   async register(input: {
     fullName: string; email: string; phone: string; password: string;
     role: 'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER';
+    restaurantName?: string; restaurantAddress?: string;
   }): Promise<AuthSession> {
-    if (input.role !== 'CUSTOMER') {
-      throw new Error('التسجيل العام متاح للزبائن فقط. حسابات السائقين والمطاعم تُفعّل بدعوة إدارية.');
-    }
-    const { data, error } = await client().auth.signUp({
-      email: input.email.trim().toLowerCase(),
-      password: input.password,
-      options: { data: { full_name: input.fullName.trim(), phone: input.phone.trim() } },
+    const { data, error } = await client().functions.invoke('wasel-public-signup', {
+      body: {
+        fullName: input.fullName.trim(),
+        email: input.email.trim().toLowerCase(),
+        phone: input.phone.trim(),
+        password: input.password,
+        role: input.role,
+        restaurantName: input.restaurantName?.trim(),
+        restaurantAddress: input.restaurantAddress?.trim(),
+      },
     });
     if (error) fail(error, 'تعذر إنشاء الحساب.');
-    const mapped = sessionFrom(data.session);
-    if (!mapped) {
-      throw new Error('تم إرسال طلب إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');
+    if (!data || data.created !== true) throw new Error('تعذر إنشاء حساب واصل.');
+    const { data: signedIn, error: signInError } = await client().auth.signInWithPassword({
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
+    });
+    if (signInError) fail(signInError, 'تم إنشاء الحساب لكن تعذر تسجيل الدخول تلقائياً.');
+    const mapped = sessionFrom(signedIn.session);
+    if (!mapped || mapped.roles.length === 0) {
+      await client().auth.signOut();
+      throw new Error('تم إنشاء الحساب لكن لم يظهر دور واصل في الجلسة.');
     }
     this.snapshot = mapped;
     return mapped;
