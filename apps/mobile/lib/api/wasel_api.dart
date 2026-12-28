@@ -1324,7 +1324,7 @@ class WaselApi {
         final profiles = await WaselSupabase.client.from('driver_profiles').select('*').order('user_id');
         final ids = (profiles).map((row) => row['user_id'].toString()).toList();
         if (ids.isEmpty) return [];
-        final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
+        final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified,is_test_account').inFilter('id', ids);
         final zoneIds = (profiles).map((row) => row['zone_id']).whereType<String>().toList();
         final zones = zoneIds.isEmpty
             ? <dynamic>[]
