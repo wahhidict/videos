@@ -98,7 +98,7 @@ class _WaselDemoScreenState extends State<WaselDemoScreen> {
   }
 
   Geographic get _driverPoint {
-    return _route[_routeIndex.clamp(0, _route.length - 1)];
+    return _route[_routeIndex.clamp(0, _route.length - 1).toInt()];
   }
 
   Widget _pill(String text, {Color color = _green}) => Container(
