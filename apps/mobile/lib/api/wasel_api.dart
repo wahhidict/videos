@@ -266,6 +266,9 @@ class WaselApi {
     bool requiresAuth = true,
     Map<String, String>? extraHeaders,
   }) async {
+    if (_useSupabaseBackend) {
+      throw WaselApiException('هذه العملية لم تُنقل بعد إلى Supabase: $path');
+    }
     final currentSession = session;
     if (requiresAuth &&
         (currentSession == null || currentSession.accessToken.trim().isEmpty)) {
@@ -494,6 +497,15 @@ class WaselApi {
     required String deliveryFee,
     required String deliveryFeePaidBy,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_submit_restaurant_application', {
+        'p_zone_id': zoneId, 'p_name_ar': nameAr, 'p_description_ar': descriptionAr,
+        'p_address_text': addressText, 'p_lat': lat, 'p_lng': lng,
+        'p_min_order_amount': minOrderAmount, 'p_delivery_fee': deliveryFee,
+        'p_delivery_fee_paid_by': deliveryFeePaidBy,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/restaurants/applications',
       method: 'POST',
@@ -517,6 +529,13 @@ class WaselApi {
     required String opensAt,
     required String closesAt,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_set_restaurant_availability', {
+        'p_restaurant_id': restaurantId,
+        'p_is_temporarily_closed': isTemporarilyClosed,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/restaurants/$restaurantId/availability',
       method: 'PATCH',
@@ -918,6 +937,13 @@ class WaselApi {
     required String method,
     required String proofReference,
   }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_request_driver_topup', {
+        'p_amount': amount, 'p_method': method,
+        'p_proof_reference': proofReference, 'p_proof_file_url': null,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/driver/topup-requests',
       method: 'POST',
@@ -930,11 +956,27 @@ class WaselApi {
   }
 
   Future<List<Map<String, dynamic>>> listAdminDrivers() async {
+    if (_useSupabaseBackend) {
+      try {
+        final profiles = await WaselSupabase.client.from('driver_profiles').select('*').order('user_id');
+        final ids = (profiles as List).map((row) => row['user_id'].toString()).toList();
+        if (ids.isEmpty) return [];
+        final users = await WaselSupabase.client.from('users').select('id,full_name,email,phone,is_active,is_verified').inFilter('id', ids);
+        final byId = {for (final row in users as List) row['id'].toString(): Map<String, dynamic>.from(row as Map)};
+        return profiles.map((row) => {...Map<String, dynamic>.from(row as Map), ...?byId[row['user_id'].toString()]}).toList();
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data = await _request('/admin/drivers') as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> listAdminRestaurants() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('restaurants').select('*').isFilter('deleted_at', null).order('created_at', ascending: false);
+        return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      } catch (error) { throw WaselApiException(_supabaseErrorMessage(error)); }
+    }
     final data = await _request('/admin/restaurants') as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
@@ -944,6 +986,12 @@ class WaselApi {
     String status,
     String reason,
   ) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_admin_review_restaurant', {
+        'p_restaurant_id': restaurantId, 'p_decision': status, 'p_reason': reason,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/admin/restaurants/$restaurantId/review',
       method: 'PATCH',
@@ -953,6 +1001,12 @@ class WaselApi {
 
   Future<Map<String, dynamic>> assignDriver(
       String orderId, String driverId) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_assign_driver', {
+        'p_order_id': orderId, 'p_driver_id': driverId,
+      });
+      return Map<String, dynamic>.from(result as Map);
+    }
     return await _request(
       '/orders/$orderId/assign-driver',
       method: 'POST',
