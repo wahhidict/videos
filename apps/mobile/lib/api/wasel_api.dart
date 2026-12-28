@@ -625,12 +625,48 @@ class WaselApi {
     if (hours is! Map) return true;
     final daily = hours['daily'];
     if (daily is! Map) return true;
-    final open = daily['open']?.toString() ?? '';
-    final close = daily['close']?.toString() ?? '';
-    int? minutes(String value) {
-      final match = RegExp(r'^(\\d{1,2}):(\\d{2})
-    final data =
-        await _request('/restaurants', requiresAuth: false) as List<dynamic>;
+    final open = _clockMinutes(daily['open']?.toString());
+    final close = _clockMinutes(daily['close']?.toString());
+    if (open == null || close == null) return true;
+    final damascusNow = DateTime.now().toUtc().add(const Duration(hours: 3));
+    final now = damascusNow.hour * 60 + damascusNow.minute;
+    return open <= close ? now >= open && now < close : now >= open || now < close;
+  }
+
+  int? _clockMinutes(String? value) {
+    if (value == null) return null;
+    final parts = value.split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      return null;
+    }
+    return hour * 60 + minute;
+  }
+
+  Future<List<Map<String, dynamic>>> listRestaurants() async {
+    if (_useSupabaseBackend) {
+      try {
+        final data = await WaselSupabase.client.from('restaurants')
+            .select('id,zone_id,name_ar,description_ar,address_text,logo_url,cover_image_url,status,is_temporarily_closed,working_hours_json,min_order_amount,delivery_fee,delivery_fee_paid_by,location,service_zones(city_name,name_ar)')
+            .eq('status', 'ACTIVE').isFilter('deleted_at', null)
+            .order('created_at', ascending: false);
+        return (data as List).map((source) {
+          final row = Map<String, dynamic>.from(source);
+          final zone = row.remove('service_zones');
+          if (zone is Map) {
+            row['city_name'] = zone['city_name'];
+            row['zone_name_ar'] = zone['name_ar'];
+          }
+          row['is_open_now'] = _isRestaurantOpenNow(row);
+          return row;
+        }).toList();
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
+    final data = await _request('/restaurants', requiresAuth: false) as List<dynamic>;
     return data.cast<Map<String, dynamic>>();
   }
 
