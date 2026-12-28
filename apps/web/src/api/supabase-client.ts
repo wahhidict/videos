@@ -26,9 +26,16 @@ function sessionFrom(session: any): AuthSession | null {
   if (!session?.access_token || !session?.user?.id) return null;
   const user = session.user;
   const appId = user.app_metadata?.app_user_id || user.id;
+  const rolePriority: UserRole[] = [
+    'SUPER_ADMIN', 'ADMIN', 'DRIVER',
+    'RESTAURANT_OWNER', 'RESTAURANT_STAFF', 'CUSTOMER',
+  ];
   const roles = Array.isArray(user.app_metadata?.roles)
-    ? user.app_metadata.roles.filter((role: unknown): role is UserRole =>
-        typeof role === 'string' && allowedRoles.has(role as UserRole))
+    ? user.app_metadata.roles
+        .filter((role: unknown): role is UserRole =>
+          typeof role === 'string' && allowedRoles.has(role as UserRole))
+        .sort((a: UserRole, b: UserRole) =>
+          rolePriority.indexOf(a) - rolePriority.indexOf(b))
     : [];
   return {
     accessToken: session.access_token,
