@@ -7,7 +7,7 @@ import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 type Row = Record<string, any>;
-type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'wallets' | 'topups' | 'settlements' | 'commission' | 'audit';
+type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'wallets' | 'topups' | 'settlements' | 'commission' | 'accounts' | 'audit';
 type AdminData = {
   health: Row | null;
   kpis: Row | null;
@@ -19,11 +19,12 @@ type AdminData = {
   topups: Row[];
   receivables: Row[];
   audit: Row[];
+  unlinkedProfiles: Row[];
 };
 
 const emptyData: AdminData = {
   health: null, kpis: null, settings: null, orders: [], zones: [], drivers: [],
-  restaurants: [], topups: [], receivables: [], audit: [],
+  restaurants: [], topups: [], receivables: [], audit: [], unlinkedProfiles: [],
 };
 
 const navigation: Array<{ key: ViewKey; label: string; icon: string; group: string }> = [
@@ -36,6 +37,7 @@ const navigation: Array<{ key: ViewKey; label: string; icon: string; group: stri
   { key: 'topups', label: 'طلبات الشحن', icon: '⇧', group: 'المالية' },
   { key: 'settlements', label: 'التسويات', icon: '⇄', group: 'المالية' },
   { key: 'commission', label: 'العمولات والإعدادات', icon: '%', group: 'الإدارة' },
+  { key: 'accounts', label: 'ربط الحسابات', icon: '♙', group: 'الإدارة' },
   { key: 'audit', label: 'سجل النشاط', icon: '◷', group: 'الإدارة' },
 ];
 
@@ -49,6 +51,7 @@ const pageDescriptions: Record<ViewKey, string> = {
   topups: 'مراجعة طلبات شحن الرصيد واعتمادها بعد التحقق من الإثبات.',
   settlements: 'إغلاق مستحقات أجور التوصيل على المطاعم بتوثيق مرجع التحصيل.',
   commission: 'ضبط نسبة المنصة وإعدادات التشغيل دون افتراض قيم تجارية.',
+  accounts: 'ربط حسابات المطاعم والسائقين والزبائن الموجودة مسبقاً بهوية Supabase Auth عبر دعوات لمرة واحدة.',
   audit: 'مراجعة الإجراءات الإدارية المسجلة في قاعدة البيانات.',
 };
 
@@ -133,6 +136,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [issuedInvite, setIssuedInvite] = useState<Row | null>(null);
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [busyAction, setBusyAction] = useState('');
@@ -182,6 +186,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         waselApi.getAdminTopups(),
         waselApi.getAdminReceivables(),
         waselApi.getAdminAuditLogs(),
+        waselApi.listUnlinkedProfiles(),
       ]);
       const next: AdminData = {
         health: results[0],
@@ -194,6 +199,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
         topups: results[7] || [],
         receivables: results[8] || [],
         audit: results[9] || [],
+        unlinkedProfiles: results[10] || [],
       };
       setData(next);
       setCommissionRate(next.kpis?.commissionRatePercent == null ? '' : String(next.kpis.commissionRatePercent));
@@ -634,6 +640,49 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     </>;
   }
 
+  function renderAccounts() {
+    return (
+      <section className="wa-panel">
+        <div className="wa-panel-head">
+          <div><h3>ربط الحسابات الموجودة</h3><p>هذه الحسابات لا تملك جلسة Supabase Auth بعد. إصدار الدعوة لا يرسل بريداً أو رسالة؛ انسخ الرمز وسلّمه لصاحب الحساب عبر قناة خاصة موثوقة.</p></div>
+          <span className="wa-count">{data.unlinkedProfiles.length} حساب غير مربوط</span>
+        </div>
+        {issuedInvite && (
+          <div className="wa-note" style={{marginBottom:16}}>
+            <b>دعوة جاهزة لـ {issuedInvite.email}</b>
+            <p>تنتهي: {showDate(issuedInvite.expiresAt)}. الرمز يظهر مرة واحدة هنا فقط؛ انسخه الآن واحتفظ به بشكل آمن.</p>
+            <textarea className="wa-input" rows={3} readOnly value={issuedInvite.inviteToken} />
+            <button className="wa-button wa-button-primary" onClick={() => {
+              void navigator.clipboard.writeText(String(issuedInvite.inviteToken))
+                .then(() => setNotice('تم نسخ رمز الدعوة. سلّمه لصاحب الحساب بشكل خاص.'))
+                .catch(() => setError('تعذر النسخ تلقائياً؛ حدّد الرمز وانسخه يدوياً.'));
+            }}>نسخ رمز الدعوة</button>
+            <button className="wa-button wa-button-outline" style={{marginInlineStart:8}} onClick={() => setIssuedInvite(null)}>إخفاء الرمز</button>
+          </div>
+        )}
+        {data.unlinkedProfiles.length === 0 ? (
+          <EmptyState title="لا توجد حسابات غير مربوطة" description="بعد إنشاء الحسابات أو ربطها ستظهر حالتها هنا." />
+        ) : (
+          <div className="wa-table-wrap"><table className="wa-table">
+            <thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الأدوار</th><th>الإجراء</th></tr></thead>
+            <tbody>{data.unlinkedProfiles.map((profile) => (
+              <tr key={profile.app_user_id}>
+                <td className="wa-strong">{showValue(profile.full_name)}</td>
+                <td>{showValue(profile.email)}</td>
+                <td>{showValue(profile.phone)}</td>
+                <td>{Array.isArray(profile.roles) ? profile.roles.join('، ') : showValue(profile.roles)}</td>
+                <td><button className="wa-button wa-button-primary" disabled={busyAction === profile.app_user_id || !profile.email}
+                  onClick={() => void runAction(profile.app_user_id,
+                    async () => { const invite = await waselApi.issueProfileInvite(profile.app_user_id); setIssuedInvite(invite); },
+                    'تم إصدار دعوة ربط الحساب. انسخ الرمز وسلّمه لصاحبه بشكل خاص.')}>إصدار دعوة</button></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </section>
+    );
+  }
+
   function renderAudit() {
     const term = search.trim().toLowerCase();
     const rows = data.audit.filter((item) => !term || [item.action_type, item.entity_type, item.reason, item.request_reference].some((value) => String(value || '').toLowerCase().includes(term)));
@@ -657,6 +706,7 @@ export function AdminDashboard({ session, onLogout }: { session: AuthSession; on
     if (view === 'topups') return renderTopups();
     if (view === 'settlements') return renderSettlements();
     if (view === 'commission') return renderCommission();
+    if (view === 'accounts') return renderAccounts();
     return renderAudit();
   }
 
