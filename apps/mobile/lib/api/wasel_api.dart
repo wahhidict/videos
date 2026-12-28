@@ -543,6 +543,29 @@ class WaselApi {
     return data.cast<Map<String, dynamic>>();
   }
 
+  Future<String> getMyPhone() async {
+    if (_useSupabaseBackend) {
+      try {
+        final userId = session?.userId ?? '';
+        if (userId.isEmpty) return '';
+        final row = await WaselSupabase.client.from('users')
+            .select('phone').eq('id', userId).maybeSingle();
+        return row?['phone']?.toString() ?? '';
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
+    return '';
+  }
+
+  Future<void> updateMyPhone(String phone) async {
+    if (_useSupabaseBackend) {
+      await _supabaseRpc('wasel_update_my_phone', {'p_phone': phone.trim()});
+      return;
+    }
+    throw const WaselApiException('تحديث رقم التواصل متاح عبر Supabase فقط.');
+  }
+
   Future<Map<String, dynamic>> submitRestaurantApplication({
     required String zoneId,
     required String nameAr,
