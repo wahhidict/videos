@@ -1437,6 +1437,13 @@ class WaselApi {
     int? prepMinutes,
   }) async {
     if (_useSupabaseBackend) {
+      if (session?.roles.contains('DRIVER') == true &&
+          targetStatus == 'DRIVER_ACCEPTED') {
+        final result = await _supabaseRpc('wasel_accept_driver_offer', {
+          'p_order_id': orderId,
+        });
+        return Map<String, dynamic>.from(result);
+      }
       final result = await _supabaseRpc('wasel_transition_order_status', {
         'p_order_id': orderId,
         'p_target_status': targetStatus,
@@ -1630,11 +1637,36 @@ class WaselApi {
             .from('orders')
             .select('*,order_items(*),order_status_history(*)')
             .order('created_at', ascending: false);
-        return (data).map((row) {
+        final orders = (data).map((row) {
           final order = Map<String, dynamic>.from(row);
           order['status_history'] = order.remove('order_status_history') ?? [];
           return order;
         }).toList();
+
+        if (session?.roles.contains('DRIVER') == true) {
+          final rawOffers = await _supabaseRpc(
+            'wasel_list_driver_dispatch_offers',
+            const <String, dynamic>{},
+          );
+          if (rawOffers is List) {
+            final existingIds = orders
+                .map((order) => order['id']?.toString())
+                .whereType<String>()
+                .toSet();
+            final offers = rawOffers
+                .whereType<Map>()
+                .map((source) {
+                  final order = Map<String, dynamic>.from(source);
+                  order['status_history'] =
+                      order.remove('order_status_history') ?? [];
+                  return order;
+                })
+                .where((order) => !existingIds.contains(order['id']?.toString()))
+                .toList();
+            return <Map<String, dynamic>>[...offers, ...orders];
+          }
+        }
+        return orders;
       } catch (error) {
         throw WaselApiException(_supabaseErrorMessage(error));
       }
