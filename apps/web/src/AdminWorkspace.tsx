@@ -285,7 +285,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
               <td>{money(order.delivery_fee_d)}<small>{order.delivery_fee_paid_by === 'RESTAURANT' ? 'على المطعم' : 'على الزبون'}</small></td>
               <td>{assigned ? valueOf(assigned.full_name) : 'غير مسند'}</td>
               <td>{order.status === 'READY'
-                ? <small>الإسناد التلقائي لأقرب مجموعة سائقين جارٍ حسب مواقعهم؛ تنتقل الدعوة للمجموعة التالية بعد 30 ثانية بلا قبول.</small>
+                ? <small>الإسناد التلقائي لأقرب مجموعة ضمن نطاق 250 متر؛ تنتقل للمجموعة الأبعد بعد رفض الجميع أو انتهاء مهلة 30 ثانية.</small>
                 : '—'}</td>
             </tr>;
           })}
