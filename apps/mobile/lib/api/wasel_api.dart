@@ -1671,7 +1671,9 @@ class WaselApi {
                       order.remove('order_status_history') ?? [];
                   return order;
                 })
-                .where((order) => !existingIds.contains(order['id']?.toString()))
+                .where(
+                  (order) => !existingIds.contains(order['id']?.toString()),
+                )
                 .toList();
             return <Map<String, dynamic>>[...offers, ...orders];
           }
