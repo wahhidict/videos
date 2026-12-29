@@ -563,6 +563,7 @@ DECLARE
   v_driver record;
   v_wallet_balance numeric(14,2);
   v_required_commission numeric(14,2);
+  v_advance jsonb;
 BEGIN
   IF auth.uid() IS NULL OR v_actor_id IS NULL OR NOT private.has_role('DRIVER') THEN
     RAISE EXCEPTION 'DRIVER_REQUIRED' USING ERRCODE = '42501';
@@ -637,8 +638,11 @@ BEGIN
     UPDATE public.driver_dispatch_offers
        SET status = 'EXPIRED', responded_at = now()
      WHERE id = v_offer.id;
-    PERFORM private.advance_wasel_driver_dispatch(p_order_id);
-    RAISE EXCEPTION 'DRIVER_OFFER_EXPIRED' USING ERRCODE = '22023';
+    v_advance := private.advance_wasel_driver_dispatch(p_order_id);
+    RETURN jsonb_build_object(
+      'id', p_order_id, 'status', 'READY',
+      'offerExpired', true, 'dispatch', v_advance
+    );
   END IF;
 
   SELECT u.is_active, u.is_verified, dp.is_online, dp.is_available_for_dispatch,
@@ -731,6 +735,7 @@ DECLARE
   v_order public.orders%ROWTYPE;
   v_run public.driver_dispatch_runs%ROWTYPE;
   v_offer public.driver_dispatch_offers%ROWTYPE;
+  v_delivery public.deliveries%ROWTYPE;
   v_advance jsonb;
 BEGIN
   IF auth.uid() IS NULL OR v_actor_id IS NULL OR NOT private.has_role('DRIVER') THEN
