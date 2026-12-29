@@ -267,7 +267,7 @@ BEGIN
       FROM eligible e
       CROSS JOIN min_distance m
   )
-  INSERT INTO public.driver_dispatch_offers
+  INSERT INTO public.driver_dispatch_offers AS existing
     (order_id, driver_id, batch_number, distance_m, status)
   SELECT p_order_id, driver_id, batch_number, distance_m, 'QUEUED'
     FROM tiered
@@ -280,7 +280,7 @@ BEGIN
         responded_at = NULL,
         response_reason = NULL,
         created_at = now()
-    WHERE public.driver_dispatch_offers.status = 'CANCELLED';
+    WHERE existing.status = 'CANCELLED';
 
   GET DIAGNOSTICS v_added = ROW_COUNT;
 
@@ -1046,6 +1046,6 @@ SELECT cron.unschedule(jobid)
 
 SELECT cron.schedule(
   'wasel-driver-dispatch-timeouts',
-  '5 seconds',
+  '1 second',
   'SELECT private.process_wasel_driver_dispatch_queue();'
 );
