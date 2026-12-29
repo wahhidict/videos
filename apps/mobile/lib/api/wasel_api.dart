@@ -127,6 +127,16 @@ class WaselApi {
       return 'إعداد نسبة العمولة غير صالح. راجع لوحة الإدارة.';
     if (raw.contains('CASH_AMOUNT_MISMATCH'))
       return 'المبلغ المحصّل لا يطابق إجمالي المبلغ المطلوب من الزبون.';
+    if (raw.contains('ORDER_ALREADY_CLAIMED') ||
+        raw.contains('DRIVER_OFFER_NOT_AVAILABLE')) {
+      return 'وصل سائق آخر للطلب أولاً، أو لم يعد العرض متاحاً. حدّث قائمة الطلبات.';
+    }
+    if (raw.contains('DRIVER_OFFER_EXPIRED')) {
+      return 'انتهت مهلة العرض، وانتقل النظام إلى مجموعة السائقين التالية.';
+    }
+    if (raw.contains('DRIVER_NO_LONGER_ELIGIBLE')) {
+      return 'لم تعد مستوفياً لشروط استلام هذا العرض. حدّث حالة الاتصال والمنطقة.';
+    }
     if (raw.contains('CUSTOMER_AUTH_REQUIRED') ||
         raw.contains('AUTH_REQUIRED')) {
       return 'سجّل الدخول بحساب زبون موثّق للمتابعة.';
