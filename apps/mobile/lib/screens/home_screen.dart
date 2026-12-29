@@ -33,6 +33,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool _isOnline = false;
   String? _error;
   Timer? _driverLocationTimer;
+  Timer? _driverOrdersTimer;
+  bool _driverOrdersRefreshing = false;
 
   bool get _isDriver => widget.session.roles.contains('DRIVER');
   bool get _isRestaurant => widget.session.roles.any(
@@ -94,21 +96,37 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   void _syncDriverLocationTracking() {
     _driverLocationTimer?.cancel();
+    _driverOrdersTimer?.cancel();
     _driverLocationTimer = null;
-    final hasActiveDelivery = _orders.any(
-      (order) => const [
-        'DRIVER_ASSIGNED',
-        'DRIVER_ACCEPTED',
-        'PICKED_UP',
-        'ON_THE_WAY',
-      ].contains(order['status']?.toString()),
-    );
-    if (!_isDriver || !_isOnline || !hasActiveDelivery) return;
-    _sendDriverLocation();
+    _driverOrdersTimer = null;
+    if (!_isDriver || !_isOnline) return;
+
+    // Keep an up-to-date GPS fix while online, before the next order arrives.
+    unawaited(_sendDriverLocation());
+    unawaited(_refreshDriverOrders());
     _driverLocationTimer = Timer.periodic(
       const Duration(seconds: 15),
-      (_) => _sendDriverLocation(),
+      (_) => unawaited(_sendDriverLocation()),
     );
+    // A group offer is not an orders-table assignment yet, so poll the
+    // secure offers RPC while online and display new offers within a few seconds.
+    _driverOrdersTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(_refreshDriverOrders()),
+    );
+  }
+
+  Future<void> _refreshDriverOrders() async {
+    if (!mounted || !_isDriver || !_isOnline || _driverOrdersRefreshing) return;
+    _driverOrdersRefreshing = true;
+    try {
+      final orders = await widget.api.listOrders();
+      if (mounted) setState(() => _orders = orders);
+    } catch (_) {
+      // The next short polling interval retries transient network errors.
+    } finally {
+      _driverOrdersRefreshing = false;
+    }
   }
 
   Future<void> _sendDriverLocation() async {
@@ -143,6 +161,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   @override
   void dispose() {
     _driverLocationTimer?.cancel();
+    _driverOrdersTimer?.cancel();
     super.dispose();
   }
 
@@ -451,56 +470,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     proof.dispose();
   }
 
-  Future<void> _assignDriver(Map<String, dynamic> order) async {
-    try {
-      final drivers = await widget.api.listAdminDrivers();
-      final eligible = drivers
-          .where(
-            (driver) =>
-                driver['is_active'] == true &&
-                driver['is_verified'] == true &&
-                driver['is_online'] == true &&
-                driver['is_available_for_dispatch'] == true &&
-                driver['zone_id'] == order['zone_id'],
-          )
-          .toList();
-      if (!mounted) return;
-      if (eligible.isEmpty) {
-        setState(
-          () => _error = 'لا يوجد سائق متصل ومعتمد في منطقة الطلب حالياً.',
-        );
-        return;
-      }
-      final selected = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: SimpleDialog(
-            title: const Text('إسناد الطلب إلى سائق'),
-            children: eligible
-                .map(
-                  (driver) => SimpleDialogOption(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext, driver['id'].toString()),
-                    child: Text(
-                      (driver['full_name']?.toString() ?? 'سائق') +
-                          ' — ' +
-                          (driver['zone_name_ar']?.toString() ?? ''),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      );
-      if (selected == null) return;
-      await widget.api.assignDriver(order['id'].toString(), selected);
-      await _load();
-    } on WaselApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    }
-  }
-
   Widget _orderActions(Map<String, dynamic> order) {
     final status = order['status']?.toString() ?? '';
     final actions = <Widget>[];
@@ -585,13 +554,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
             label: 'سبب الإلغاء',
           ),
           child: const Text('إلغاء الطلب'),
-        ),
-      );
-    } else if (_isAdmin && status == 'READY') {
-      actions.add(
-        OutlinedButton(
-          onPressed: () => _assignDriver(order),
-          child: const Text('إسناد سائق'),
         ),
       );
     }
