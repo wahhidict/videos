@@ -286,20 +286,15 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       {filteredOrders.length === 0 ? <EmptyState title="لا توجد طلبات" description="ستظهر الطلبات المسجلة هنا بشكل مباشر عند توفرها." /> :
         <div className="wa2-table-wrap"><table className="wa2-table"><thead><tr><th>الطلب</th><th>الحالة</th><th>الطعام</th><th>التوصيل</th><th>السائق</th><th>الإجراء</th></tr></thead><tbody>
           {filteredOrders.map(order => {
-            const eligible = availableDrivers(order);
             const assigned = data.drivers.find(driver => driver.id === order.driver_id);
             return <tr key={order.id}>
               <td className="strong">{valueOf(order.order_number)}<small>{dateOf(order.created_at)}</small></td>
               <td><Status value={order.status} /></td><td>{money(order.food_amount_f)}</td>
               <td>{money(order.delivery_fee_d)}<small>{order.delivery_fee_paid_by === 'RESTAURANT' ? 'على المطعم' : 'على الزبون'}</small></td>
               <td>{assigned ? valueOf(assigned.full_name) : 'غير مسند'}</td>
-              <td>{order.status === 'READY' ? <div className="wa2-inline">
-                <select value={orderDrivers[order.id] || ''} onChange={event => setOrderDrivers(old => ({ ...old, [order.id]: event.target.value }))}>
-                  <option value="">اختر سائقاً</option>{eligible.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · {driver.phone}</option>)}
-                </select>
-                <button className="wa2-button wa2-primary wa2-small" disabled={!orderDrivers[order.id] || busyAction === 'order-' + order.id} onClick={() => void runAction('order-' + order.id, () => waselApi.assignDriver(order.id, orderDrivers[order.id]), 'تم إرسال عرض التوصيل إلى السائق.')}>إسناد</button>
-                {eligible.length === 0 && <small>لا يوجد سائق متاح في المنطقة.</small>}
-              </div> : '—'}</td>
+              <td>{order.status === 'READY'
+                ? <small>الإسناد التلقائي لأقرب مجموعة سائقين جارٍ حسب مواقعهم؛ تنتقل الدعوة للمجموعة التالية بعد 30 ثانية بلا قبول.</small>
+                : '—'}</td>
             </tr>;
           })}
         </tbody></table></div>}
