@@ -897,6 +897,16 @@ BEGIN
      AND OLD.status IS DISTINCT FROM 'READY'
      AND NEW.driver_id IS NULL THEN
     PERFORM private.start_wasel_driver_dispatch(NEW.id);
+  ELSIF NEW.status = 'CANCELLED' THEN
+    UPDATE public.driver_dispatch_offers
+       SET status = 'CANCELLED', responded_at = now()
+     WHERE order_id = NEW.id AND status IN ('QUEUED','OFFERED');
+    UPDATE public.driver_dispatch_runs
+       SET status = 'CANCELLED',
+           current_batch_expires_at = NULL,
+           completed_at = now(),
+           updated_at = now()
+     WHERE order_id = NEW.id AND status = 'SEARCHING';
   END IF;
   RETURN NEW;
 END
