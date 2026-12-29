@@ -212,6 +212,65 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
     setNotice('');
   }
 
+  function renderDashboard() {
+    const recent = data.orders.slice(0, 6);
+    const mappedRestaurants = data.restaurants.filter(restaurant =>
+      !restaurant.deleted_at && Number.isFinite(Number(restaurant.location_lat)) &&
+      Number.isFinite(Number(restaurant.location_lng))
+    );
+    const alerts = [
+      { label: 'طلبات المطاعم بانتظار المراجعة', count: pendingRestaurants, view: 'restaurants' as ViewKey },
+      { label: 'السائقون بانتظار الاعتماد', count: pendingDrivers, view: 'drivers' as ViewKey },
+      { label: 'طلبات شحن الرصيد المعلقة', count: pendingTopups, view: 'finance' as ViewKey },
+      { label: 'مستحقات التوصيل غير المسددة', count: data.receivables.length, view: 'finance' as ViewKey },
+    ];
+    return <>
+      <section className="wa2-hero">
+        <div><span className="wa2-eyebrow"><i /> مركز عمليات واصل</span><h1>أهلاً بعودتك إلى واصل</h1><p>كل ما يحدث في المنصة، واضح أمامك ومتصّل مباشرة بقاعدة البيانات.</p></div>
+        <button className="wa2-button wa2-primary" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? 'جارٍ التحديث…' : '↻ تحديث البيانات'}</button>
+      </section>
+      <section className="wa2-connection">
+        <span className={'wa2-dot ' + (data.health?.database === 'connected' ? 'online' : 'offline')} />
+        <span>قاعدة البيانات: <b>{data.health?.database === 'connected' ? 'Supabase متصل' : 'الاتصال غير مؤكد'}</b></span>
+        <span className="wa2-connection-detail">المزامنة من Supabase مباشرة</span>
+        {lastUpdated && <small>آخر تحديث: {dateOf(lastUpdated)}</small>}
+      </section>
+      <div className="wa2-section-title"><div><h2>ملخص المنصة</h2><p>الأرقام مستخرجة من سجلات واصل الحالية.</p></div></div>
+      <div className="wa2-metrics">
+        <article className="wa2-metric"><span className="wa2-metric-icon pine">▤</span><div><small>إجمالي الطلبات</small><strong>{valueOf(data.kpis?.total_orders, String(data.orders.length))}</strong></div></article>
+        <article className="wa2-metric"><span className="wa2-metric-icon orange">▥</span><div><small>المطاعم النشطة</small><strong>{activeRestaurants}</strong></div></article>
+        <article className="wa2-metric"><span className="wa2-metric-icon gold">⌁</span><div><small>السائقون المعتمدون</small><strong>{approvedDrivers}</strong></div></article>
+        <article className="wa2-metric"><span className="wa2-metric-icon gray">◷</span><div><small>مهام تحتاج متابعة</small><strong>{pendingRestaurants + pendingDrivers + pendingTopups + data.receivables.length}</strong></div></article>
+      </div>
+      <div className="wa2-finance">
+        <div><small>قيمة الطعام (F)</small><b>{money(data.kpis?.food_gmv)}</b></div>
+        <div><small>أجور التوصيل (D)</small><b>{money(data.kpis?.total_delivery_fees)}</b></div>
+        <div><small>عمولات المنصة (C)</small><b>{money(data.kpis?.platform_commission_revenue)}</b></div>
+        <div><small>نسبة العمولة</small><b>{data.kpis?.commissionRatePercent == null ? 'غير محددة' : String(data.kpis.commissionRatePercent) + '%'}</b></div>
+      </div>
+      <div className="wa2-dashboard-grid">
+        <section className="wa2-panel">
+          <div className="wa2-panel-head"><div><h3>آخر الطلبات</h3><p>آخر العمليات المسجلة على المنصة</p></div><button className="wa2-link" onClick={() => goTo('orders')}>عرض الكل ←</button></div>
+          {recent.length === 0 ? <EmptyState title="لا توجد طلبات حتى الآن" description="ستظهر الطلبات هنا تلقائياً فور تسجيل أول طلب حقيقي أو تجريبي." /> :
+            <div className="wa2-table-wrap"><table className="wa2-table"><thead><tr><th>رقم الطلب</th><th>الحالة</th><th>قيمة الطعام</th><th>التوصيل</th><th>التاريخ</th></tr></thead><tbody>
+              {recent.map(order => <tr key={order.id}><td className="strong">{valueOf(order.order_number)}</td><td><Status value={order.status} /></td><td>{money(order.food_amount_f)}</td><td>{money(order.delivery_fee_d)}</td><td>{dateOf(order.created_at)}</td></tr>)}
+            </tbody></table></div>}
+        </section>
+        <section className="wa2-panel">
+          <div className="wa2-panel-head"><div><h3>قائمة المتابعة</h3><p>اضغط للانتقال مباشرة إلى الإجراء المطلوب.</p></div></div>
+          <div className="wa2-alerts">{alerts.map(item => <button key={item.label} onClick={() => goTo(item.view)}><span>{item.label}</span><b>{item.count}</b></button>)}</div>
+        </section>
+      </div>
+      <section className="wa2-panel wa2-map-panel">
+        <div className="wa2-panel-head"><div><h3>خريطة المطاعم في دمشق</h3><p>المواقع المحفوظة في قاعدة البيانات — OpenStreetMap.</p></div><span className="wa2-count">{mappedRestaurants.length} موقع</span></div>
+        {mappedRestaurants.length === 0 ? <EmptyState title="لا توجد مواقع مطاعم على الخريطة بعد" description="عند إضافة إحداثيات المطاعم ستظهر مواقعها هنا تلقائياً." /> :
+          <div className="wa2-map"><MapContainer center={[33.5138, 36.2765]} zoom={12} scrollWheelZoom={false}>
+            <TileLayer attribution="© OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {mappedRestaurants.map(restaurant => <CircleMarker key={restaurant.id} center={[Number(restaurant.location_lat), Number(restaurant.location_lng)]} radius={8} pathOptions={{ color: '#ffffff', weight: 2, fillColor: restaurant.is_open_now ? '#0e4d3b' : '#f25c2a', fillOpacity: 0.95 }}><Popup><b>{valueOf(restaurant.name_ar)}</b><br />{valueOf(restaurant.address_text)}<br /><Status value={restaurant.status} /></Popup></CircleMarker>)}
+          </MapContainer></div>}
+      </section>
+    </>;
+  }
 
   function renderOrders() {
     return <section className="wa2-panel">
