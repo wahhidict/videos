@@ -555,6 +555,7 @@ BEGIN
        AND o.status = 'READY'
        AND o.driver_id IS NULL
        AND dp.is_online = true
+       AND dp.is_available_for_dispatch = true
   ), '[]'::jsonb);
 END
 $function$;
