@@ -244,6 +244,7 @@ BEGIN
          SELECT 1 FROM public.driver_dispatch_offers previous
           WHERE previous.order_id = p_order_id
             AND previous.driver_id = dp.user_id
+            AND previous.status IN ('DECLINED','EXPIRED','ACCEPTED')
        )
        AND NOT EXISTS (
          SELECT 1 FROM public.driver_dispatch_offers other_offer
@@ -270,7 +271,16 @@ BEGIN
     (order_id, driver_id, batch_number, distance_m, status)
   SELECT p_order_id, driver_id, batch_number, distance_m, 'QUEUED'
     FROM tiered
-  ON CONFLICT (order_id, driver_id) DO NOTHING;
+  ON CONFLICT (order_id, driver_id) DO UPDATE
+    SET batch_number = EXCLUDED.batch_number,
+        distance_m = EXCLUDED.distance_m,
+        status = 'QUEUED',
+        offered_at = NULL,
+        expires_at = NULL,
+        responded_at = NULL,
+        response_reason = NULL,
+        created_at = now()
+    WHERE public.driver_dispatch_offers.status = 'CANCELLED';
 
   GET DIAGNOSTICS v_added = ROW_COUNT;
 
@@ -478,6 +488,7 @@ BEGIN
               SELECT 1 FROM public.driver_dispatch_offers previous
                WHERE previous.order_id = o.id
                  AND previous.driver_id = dp.user_id
+                 AND previous.status IN ('DECLINED','EXPIRED','ACCEPTED')
             )
             AND NOT EXISTS (
               SELECT 1 FROM public.orders active_order
