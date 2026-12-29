@@ -101,7 +101,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     _driverOrdersTimer = null;
     if (!_isDriver || !_isOnline) return;
 
-    // Keep an up-to-date GPS fix while online, before the next order arrives.
+    // Publish GPS every 15 seconds while online, including before any order exists,
+    // so the server can rank the next nearest-driver cohort from fresh coordinates.
     unawaited(_sendDriverLocation());
     unawaited(_refreshDriverOrders());
     _driverLocationTimer = Timer.periodic(
