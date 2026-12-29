@@ -524,22 +524,22 @@ BEGIN
 
   RETURN COALESCE((
     SELECT jsonb_agg(
-      to_jsonb(o) ||
       jsonb_build_object(
+        'id', o.id,
+        'order_number', o.order_number,
         'status', 'DRIVER_ASSIGNED',
         'driver_id', v_actor_id,
+        'restaurant_id', o.restaurant_id,
+        'zone_id', o.zone_id,
+        'food_amount_f', o.food_amount_f,
+        'delivery_fee_d', o.delivery_fee_d,
+        'delivery_fee_paid_by', o.delivery_fee_paid_by,
+        'total_customer_due', o.total_customer_due,
+        'is_delivery_completed', o.is_delivery_completed,
+        'is_commission_deducted', o.is_commission_deducted,
+        'created_at', o.created_at,
         'driver_offer_expires_at', offer.expires_at,
-        'driver_dispatch_batch_number', offer.batch_number,
-        'order_items', COALESCE((
-          SELECT jsonb_agg(to_jsonb(item))
-            FROM public.order_items item
-           WHERE item.order_id = o.id
-        ), '[]'::jsonb),
-        'order_status_history', COALESCE((
-          SELECT jsonb_agg(to_jsonb(history) ORDER BY history.created_at)
-            FROM public.order_status_history history
-           WHERE history.order_id = o.id
-        ), '[]'::jsonb)
+        'driver_dispatch_batch_number', offer.batch_number
       )
       ORDER BY offer.distance_m, o.created_at
     )
@@ -953,7 +953,7 @@ BEGIN
     RAISE EXCEPTION 'AUTOMATIC_DRIVER_DISPATCH_IN_PROGRESS' USING ERRCODE = '22023';
   END IF;
 
-  IF v_run.status <> 'EXHAUSTED' THEN
+  IF v_run.status IS DISTINCT FROM 'EXHAUSTED' THEN
     RAISE EXCEPTION 'AUTOMATIC_DRIVER_DISPATCH_MUST_EXHAUST_FIRST' USING ERRCODE = '22023';
   END IF;
 
