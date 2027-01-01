@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:maplibre/maplibre.dart' hide ImageSource;
 
 import '../api/wasel_api.dart';
+import '../widgets/wasel_state_widgets.dart';
 import '../utils/currency.dart';
 import '../widgets/wasel_maplibre_location_picker.dart';
 
@@ -708,9 +709,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         ],
       ),
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFF1592A)),
-            )
+          ? const WaselLoadingState(message: 'جارٍ تحميل بيانات المطعم...')
           : RefreshIndicator(
               color: const Color(0xFFF1592A),
               onRefresh: _load,
@@ -719,21 +718,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
                 children: [
                   if (_error != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEEE7),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          color: Color(0xFFF1592A),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
+                    WaselErrorState(message: _error!, onRetry: _load),
                   if (restaurant == null) ...[
                     Container(
                       padding: const EdgeInsets.all(18),
@@ -1241,12 +1226,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     const SizedBox(height: 18),
                     _sectionTitle('الأقسام', 'أقسام قائمة الطعام في مطعمك'),
                     if (_categories.isEmpty)
-                      const Text(
-                        'ما أضفت أقساماً بعد.',
-                        style: TextStyle(
-                          color: Color(0xFF827A72),
-                          fontSize: 11,
-                        ),
+                      const WaselEmptyState(
+                        icon: Icons.folder_open_outlined,
+                        title: 'لا توجد أقسام بعد',
+                        message: 'أضف قسماً قبل إنشاء أصناف قائمة الطعام.',
                       )
                     else
                       Wrap(
@@ -1277,21 +1260,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       'فعّل أو أوقف ظهور أي صنف للزبائن',
                     ),
                     if (_products.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(17),
-                          border: Border.all(color: const Color(0xFFEEE5DC)),
-                        ),
-                        child: const Text(
-                          'قائمة الطعام فارغة. أضف أول صنف لتبدأ.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF827A72),
-                            fontSize: 11,
-                          ),
-                        ),
+                      const WaselEmptyState(
+                        icon: Icons.restaurant_menu_outlined,
+                        title: 'قائمة الطعام فارغة',
+                        message: 'أضف أول صنف ليظهر للزبائن بعد تفعيله.',
                       )
                     else
                       ..._products.map(

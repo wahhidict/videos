@@ -1147,6 +1147,8 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                     TextFormField(
                       controller: _phone,
                       keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.start,
                       decoration: const InputDecoration(
                         labelText: 'رقم الهاتف للتواصل',
                         prefixIcon: Icon(Icons.phone_outlined),
@@ -1195,7 +1197,10 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
                       label: const Text('اختر موقع التسليم على الخريطة'),
                     ),
                     if (_lat.text.isNotEmpty && _lng.text.isNotEmpty)
-                      Text('تم تحديد الموقع: ${_lat.text}, ${_lng.text}'),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text('تم تحديد الموقع: ${_lat.text}, ${_lng.text}'),
+                      ),
                     if (_lat.text.isEmpty || _lng.text.isEmpty)
                       const Text(
                         'يجب تحديد موقع التسليم على الخريطة قبل إرسال الطلب.',

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'api/wasel_api.dart';
 import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/driver_home_screen.dart';
+import 'screens/restaurant_home_screen.dart';
+import 'theme/wasel_theme.dart';
+import 'widgets/wasel_state_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +71,24 @@ class _WaselAppState extends State<WaselApp> {
 
   bool _isAdminRole(AuthSession session) => session.roles.contains('ADMIN') || session.roles.contains('SUPER_ADMIN');
 
+  Widget _roleHome(AuthSession session) {
+    if (_isAdminRole(session)) {
+      return AdminWebOnlyScreen(onLogout: _onLogout);
+    }
+    if (session.roles.contains('DRIVER')) {
+      return DriverHomeScreen(api: _api, session: session, onLogout: _onLogout);
+    }
+    if (session.roles.contains('RESTAURANT_OWNER') ||
+        session.roles.contains('RESTAURANT_STAFF')) {
+      return RestaurantHomeScreen(api: _api, session: session, onLogout: _onLogout);
+    }
+    return CustomerHomeScreen(
+      api: _api,
+      session: session,
+      onLogout: _onLogout,
+    );
+  }
+
   void _onAuthenticated(AuthSession session) {
     if (!mounted) return;
     setState(() {
@@ -79,7 +99,7 @@ class _WaselAppState extends State<WaselApp> {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => _isAdminRole(session) ? AdminWebOnlyScreen(onLogout: _onLogout) : WaselHomeScreen(api: _api, session: session, onLogout: _onLogout),
+          builder: (_) => _roleHome(session),
         ),
         (route) => false,
       );
@@ -137,70 +157,15 @@ class _WaselAppState extends State<WaselApp> {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFFEEE5DC)),
-          ),
-        ),
-        dividerTheme: const DividerThemeData(
-          color: Color(0xFFEEE5DC),
-          thickness: 1,
-        ),
-        listTileTheme: const ListTileThemeData(
-          iconColor: Color(0xFF145C4C),
-          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFFFF9F3),
-          foregroundColor: Color(0xFF1F1C18),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFF1592A),
-            foregroundColor: Colors.white,
-            minimumSize: const Size(0, 48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
-          ),
-        ),
-        useMaterial3: true,
-        fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: WaselApp.terracotta,
-          primary: WaselApp.terracotta,
-          secondary: WaselApp.pine,
-          surface: const Color(0xFFFAF8F5),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFFAF8F5),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFEEE5DC)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE9E1D8)),
-          ),
-        ),
-      ),
+      theme: WaselTheme.light,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
       home: _restoringSession
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: WaselLoadingState(message: 'جارٍ استعادة الجلسة...'))
           : _session != null
-          ? _isAdminRole(_session!) ? AdminWebOnlyScreen(onLogout: _onLogout) : WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout)
+          ? _roleHome(_session!)
           : _isGuestMode
           ? CustomerHomeScreen(
               api: _api,
