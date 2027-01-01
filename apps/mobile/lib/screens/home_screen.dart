@@ -227,6 +227,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   @override
   void dispose() {
+    unawaited(_backgroundLocation.stop());
     _driverOrdersTimer?.cancel();
     _restaurantOrdersTimer?.cancel();
     final channel = _ordersChannel;
