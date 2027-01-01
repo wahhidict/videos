@@ -167,7 +167,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
     final previous = _ordersChannel;
     if (previous != null) {
-      unawaited(WaselSupabase.client.removeChannel(previous));
+      unawaited(WaselSupabase.unsubscribe(previous));
     }
     final channel = WaselSupabase.client.channel(
       'wasel:user:${widget.session.userId}',
@@ -260,7 +260,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     final channel = _ordersChannel;
     _ordersChannel = null;
     if (channel != null && WaselSupabase.isInitialized) {
-      unawaited(WaselSupabase.client.removeChannel(channel));
+      unawaited(WaselSupabase.unsubscribe(channel));
     }
     super.dispose();
   }
