@@ -29,7 +29,7 @@ class CustomerCatalogFilter {
     required String sortMode,
   }) {
     final normalizedQuery = query.trim().toLowerCase();
-    return restaurants.where((restaurant) {
+    final rows = restaurants.where((restaurant) {
       final city = restaurant['city_name']?.toString().trim();
       if ((city == null || city.isEmpty ? 'دمشق' : city) != selectedCity) {
         return false;
