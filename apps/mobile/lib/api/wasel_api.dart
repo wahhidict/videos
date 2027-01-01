@@ -553,7 +553,11 @@ class WaselApi {
     );
     session = AuthSession.fromJson(data);
     await _persistSession();
-    return session!;
+    final registeredSession = session;
+    if (registeredSession == null) {
+      throw const WaselApiException('تعذر إنشاء جلسة التسجيل.');
+    }
+    return registeredSession;
   }
 
   Future<AuthSession> claimProfileInvite(String inviteToken) async {
