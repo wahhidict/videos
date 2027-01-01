@@ -1900,42 +1900,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  Widget _empty(IconData icon, String title, String detail) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: line),
-    ),
-    child: Column(
-      children: [
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFEEE7),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Icon(icon, color: orange, size: 30),
-        ),
-        const SizedBox(height: 13),
-        Text(
-          title,
-          style: const TextStyle(
-            color: ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          detail,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, fontSize: 11, height: 1.7),
-        ),
-      ],
-    ),
-  );
+  Widget _empty(IconData icon, String title, String message) =>
+      WaselEmptyState(icon: icon, title: title, message: message);
 
   Widget _notice(String message) => Container(
     margin: const EdgeInsets.only(bottom: 12),
