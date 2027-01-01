@@ -39,6 +39,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   final _homeScrollController = ScrollController();
   final _restaurantSectionKey = GlobalKey();
   List<Map<String, dynamic>> _restaurants = [];
+  List<Map<String, dynamic>> _categories = [];
+  List<Map<String, dynamic>> _promotions = [];
   Set<String> _favoriteRestaurantIds = <String>{};
   Timer? _orderRefreshTimer;
   List<Map<String, dynamic>> _serviceZones = [];
@@ -49,6 +51,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _openOnly = false;
   String _sortMode = 'recommended';
   String _query = '';
+  String? _selectedCategoryName;
   String _selectedCity = 'دمشق';
   String? _error;
 
@@ -102,6 +105,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         return false;
       }
       if (_openOnly && r['is_open_now'] != true) return false;
+      if (_selectedCategoryName != null) {
+        final restaurantId = r['id']?.toString();
+        final hasCategory = _categories.any((category) =>
+            category['restaurant_id']?.toString() == restaurantId &&
+            category['name_ar']?.toString() == _selectedCategoryName);
+        if (!hasCategory) return false;
+      }
       if (q.isEmpty) return true;
       final fields = [r['name_ar'], r['description_ar'], r['address_text']];
       return fields.any((v) => (v?.toString().toLowerCase() ?? '').contains(q));
@@ -134,6 +144,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
     try {
       final rows = await widget.api.listRestaurants();
+      final restaurantIds = rows
+          .map((row) => row['id']?.toString())
+          .whereType<String>()
+          .toList();
+      List<Map<String, dynamic>> categories = [];
+      List<Map<String, dynamic>> promotions = [];
+      try {
+        categories = await widget.api.listCustomerCategories(restaurantIds);
+      } catch (_) {
+        categories = [];
+      }
+      try {
+        promotions = await widget.api.listActivePromotions();
+      } catch (_) {
+        promotions = [];
+      }
       List<Map<String, dynamic>> zones = [];
       try {
         zones = await widget.api.listServiceZones();
@@ -143,6 +169,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       if (mounted) {
         setState(() {
           _restaurants = rows;
+          _categories = categories;
+          _promotions = promotions;
           _serviceZones = zones;
         });
       }
@@ -533,44 +561,37 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _categoriesStrip() {
-    const categories = [
-      ('برجر', '🍔'),
-      ('بيتزا', '🍕'),
-      ('حلويات', '🧁'),
-      ('شاورما', '🌯'),
-      ('مشاوي', '🍢'),
-      ('مشروبات', '🥤'),
-    ];
+    final names = _categories
+        .map((category) => category['name_ar']?.toString().trim() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    const icons = {
+      'برجر': '🍔', 'بيتزا': '🍕', 'حلويات': '🧁',
+      'شاورما': '🌯', 'مشاوي': '🍢', 'مشروبات': '🥤',
+    };
+    final items = <String>['الكل', ...names];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 13),
-          child: Text(
-            'التصنيفات',
-            style: TextStyle(
-              color: ink,
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
+          child: Text('التصنيفات', style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w900)),
         ),
         SizedBox(
           height: 92,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
+            itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(width: 17),
             itemBuilder: (_, index) {
-              final item = categories[index];
-              final selected = _query == item.$1;
+              final name = items[index];
+              final selected = _selectedCategoryName == (name == 'الكل' ? null : name);
               return InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  _search.text = item.$1;
-                  setState(() => _query = item.$1);
-                },
+                onTap: () => setState(() => _selectedCategoryName = name == 'الكل' ? null : name),
                 child: SizedBox(
                   width: 65,
                   child: Column(
@@ -579,38 +600,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          color: selected
-                              ? const Color(0xFFEAF2ED)
-                              : Colors.white,
+                          color: selected ? const Color(0xFFEAF2ED) : Colors.white,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selected ? pine : line,
-                            width: selected ? 1.5 : 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: ink.withOpacity(.045),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          border: Border.all(color: selected ? pine : line, width: selected ? 1.5 : 1),
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          item.$2,
-                          style: const TextStyle(fontSize: 29),
-                        ),
+                        child: Text(icons[name] ?? (name == 'الكل' ? '✦' : '🍽️'), style: const TextStyle(fontSize: 25)),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        item.$1,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: selected ? pine : ink,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: selected ? pine : muted, fontSize: 10, fontWeight: selected ? FontWeight.w900 : FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -618,7 +617,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             },
           ),
         ),
-        const SizedBox(height: 20),
       ],
     );
   }
@@ -1597,7 +1595,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _offersPage() {
-    final offers = _offerRestaurants;
+    final offers = _promotions;
     return RefreshIndicator(
       color: orange,
       onRefresh: _loadRestaurants,
@@ -1605,59 +1603,43 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         children: [
-          const Text(
-            'العروض والمزايا',
-            style: TextStyle(
-              color: ink,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
+          const Text('العروض والمزايا', style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          const Text(
-            'العروض الفعلية ومزايا التوصيل المتاحة من المطاعم',
-            style: TextStyle(color: muted, fontSize: 12),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(17),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0E4D3B), Color(0xFF155D48)],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Row(
-              children: [
-                Icon(
-                  Icons.local_offer_rounded,
-                  color: Color(0xFFF2A93B),
-                  size: 28,
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'اكتشف المطاعم التي تتحمّل رسوم التوصيل أو تعرض خصومات مفعّلة.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      height: 1.55,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const Text('العروض المعتمدة والسارية من مطاعم واصل', style: TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 18),
           if (offers.isEmpty)
-            _empty(
-              Icons.local_offer_outlined,
-              'لا توجد عروض مفعّلة حالياً',
-              'عندما يضيف أحد المطاعم عرضاً أو يفعّل التوصيل على حسابه سيظهر هنا.',
-            )
+            _empty(Icons.local_offer_outlined, 'لا توجد عروض سارية حالياً',
+              'ستظهر هنا العروض التي اعتمدتها الإدارة ضمن فترة صلاحيتها.')
           else
-            ...offers.map(_restaurantCard),
+            ...offers.map((offer) {
+              final title = offer['title_ar']?.toString() ?? 'عرض من واصل';
+              final details = offer['details_ar']?.toString() ?? '';
+              final discount = offer['discount_label']?.toString() ?? '';
+              final restaurant = offer['restaurant_name_ar']?.toString() ?? 'مطعم مشارك';
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Icon(Icons.local_offer_rounded, color: orange),
+                        const SizedBox(width: 9),
+                        Expanded(child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900))),
+                        if (discount.isNotEmpty) Chip(label: Text(discount), visualDensity: VisualDensity.compact),
+                      ]),
+                      if (details.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(details, style: const TextStyle(color: muted, height: 1.5)),
+                      ],
+                      const SizedBox(height: 10),
+                      Text('من $restaurant', style: const TextStyle(color: pine, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
+              );
+            }),
         ],
       ),
     );
