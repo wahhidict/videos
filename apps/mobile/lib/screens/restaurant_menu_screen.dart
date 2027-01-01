@@ -680,7 +680,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     if (result == null || !mounted) return;
     setState(() {
       _selectedOptions[id] = Set<String>.from(
-        result['selectedOptions'] as List<String>,
+        (result['selectedOptions'] as List? ?? const []).whereType<String>().toList(),
       );
       _itemNotes[id] = (result['note'] as String? ?? '').trim();
       _quantities[id] = (_quantities[id] ?? 0) + 1;
@@ -1088,8 +1088,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
   Future<void> _checkout() async {
     if (_itemCount == 0) return;
     if (widget.api.session == null) {
-      if (widget.onAuthenticationRequired != null) {
-        widget.onAuthenticationRequired!.call();
+      final onAuthenticationRequired = widget.onAuthenticationRequired;
+      if (onAuthenticationRequired != null) {
+        onAuthenticationRequired();
       } else {
         setState(() => _error = 'سجّل الدخول قبل إتمام الطلب.');
       }

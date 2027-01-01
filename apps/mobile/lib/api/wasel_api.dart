@@ -473,7 +473,11 @@ class WaselApi {
     );
     session = AuthSession.fromJson(data);
     await _persistSession();
-    return session!;
+    final authenticatedSession = session;
+    if (authenticatedSession == null) {
+      throw const WaselApiException('تعذر إنشاء جلسة تسجيل الدخول.');
+    }
+    return authenticatedSession;
   }
 
   Future<AuthSession> register({
@@ -512,14 +516,15 @@ class WaselApi {
           current = refreshed.session ?? current;
         } catch (_) {}
         session = _sessionFromSupabase(current);
-        if (session!.roles.isEmpty) {
+        final registeredSession = session;
+        if (registeredSession == null || registeredSession.roles.isEmpty) {
           await WaselSupabase.signOut();
           session = null;
           throw const WaselApiException(
             'تم إنشاء الحساب لكن لم يصل دور واصل من قاعدة البيانات. راجع إعداد التسجيل.',
           );
         }
-        return session!;
+        return registeredSession;
       } catch (error) {
         if (error is WaselApiException) rethrow;
         throw WaselApiException(_supabaseErrorMessage(error));

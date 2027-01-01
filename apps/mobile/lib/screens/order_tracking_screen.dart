@@ -837,7 +837,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(22, 4, 22, 0),
                 child: Text(
-                  'يتم تحديث حالة الطلب تلقائياً كل 15 ثانية. لا يعرض هذا الإصدار موقع السائق الحي بعد.',
+                  'يتم تحديث حالة الطلب وموقع السائق تلقائياً. قد يتأخر ظهور الموقع عند ضعف الاتصال أو توقف مشاركة GPS.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _muted, fontSize: 9, height: 1.5),
                 ),

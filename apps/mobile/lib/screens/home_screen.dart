@@ -42,12 +42,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool get _isRestaurant => widget.session.roles.any(
     (role) => role == 'RESTAURANT_OWNER' || role == 'RESTAURANT_STAFF',
   );
-  bool get _isAdmin =>
-      widget.session.roles.contains('ADMIN') ||
-      widget.session.roles.contains('SUPER_ADMIN');
   bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
   bool get _isCustomerOnly =>
-      _isCustomer && !_isDriver && !_isRestaurant && !_isAdmin;
+      _isCustomer && !_isDriver && !_isRestaurant;
 
   /// A driver may go online only after the account and assigned zone are active.
   /// The server remains the final authority and rechecks every transition.
@@ -61,7 +58,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   String get _roleLabel {
-    if (_isAdmin) return 'الإدارة';
     if (_isRestaurant) return 'المطعم';
     if (_isDriver) return 'سائق توصيل';
     if (_isCustomer) return 'زبون';
@@ -944,7 +940,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                               ? 'لوحة السائق'
                               : _isRestaurant
                               ? 'إدارة مطعمك على واصل'
-                              : 'لوحة متابعة واصل',
+                              : 'لوحة المستخدم',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -1144,8 +1140,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                   ? 'طلبات المطعم'
                   : _isDriver
                   ? 'طلباتي المسندة'
-                  : _isAdmin
-                  ? 'كل الطلبات'
                   : 'طلباتي',
               style: Theme.of(context).textTheme.titleLarge,
             ),
