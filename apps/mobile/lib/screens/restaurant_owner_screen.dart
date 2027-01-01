@@ -718,21 +718,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
                 children: [
                   if (_error != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEEE7),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          color: Color(0xFFF1592A),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
+                    WaselErrorState(message: _error!, onRetry: _load),
                   if (restaurant == null) ...[
                     Container(
                       padding: const EdgeInsets.all(18),
