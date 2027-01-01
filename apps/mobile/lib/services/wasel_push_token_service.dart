@@ -65,10 +65,12 @@ class WaselPushTokenService {
   Future<void> revokeCurrentDevice() async {
     await _refreshSubscription?.cancel();
     _refreshSubscription = null;
-    final token = _lastRegisteredToken;
-    _lastRegisteredToken = null;
-    if (token == null || !isConfigured) return;
+    if (!isConfigured) return;
     try {
+      final token = _lastRegisteredToken ??
+          await FirebaseMessaging.instance.getToken();
+      _lastRegisteredToken = null;
+      if (token == null || token.isEmpty) return;
       await WaselSupabase.client
           .from('device_push_tokens')
           .update({'revoked_at': DateTime.now().toUtc().toIso8601String()})
