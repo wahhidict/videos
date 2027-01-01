@@ -73,7 +73,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
       await SharePlus.instance.share(
         ShareParams(
           title: 'مشاركة $restaurantName',
-          text: lines.join('\\n'),
+          text: lines.join('\n'),
         ),
       );
     } catch (_) {
