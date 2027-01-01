@@ -7,7 +7,6 @@ import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/demo_mode_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,13 +60,14 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
-            onDemo: _openDemo,
           ),
         ),
         (route) => false,
       );
     });
   }
+
+  bool _isAdminRole(AuthSession session) => session.roles.contains('ADMIN') || session.roles.contains('SUPER_ADMIN');
 
   void _onAuthenticated(AuthSession session) {
     if (!mounted) return;
@@ -79,8 +79,7 @@ class _WaselAppState extends State<WaselApp> {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              WaselHomeScreen(api: _api, session: session, onLogout: _onLogout),
+          builder: (_) => _isAdminRole(session) ? AdminWebOnlyScreen(onLogout: _onLogout) : WaselHomeScreen(api: _api, session: session, onLogout: _onLogout),
         ),
         (route) => false,
       );
@@ -101,15 +100,8 @@ class _WaselAppState extends State<WaselApp> {
           onBrowseAsGuest: () {
             _navigatorKey.currentState?.pop();
           },
-          onDemo: _openDemo,
         ),
       ),
-    );
-  }
-
-  void _openDemo() {
-    _navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => const WaselDemoScreen()),
     );
   }
 
@@ -129,7 +121,6 @@ class _WaselAppState extends State<WaselApp> {
             api: _api,
             onAuthenticated: _onAuthenticated,
             onBrowseAsGuest: _onBrowseAsGuest,
-            onDemo: _openDemo,
           ),
         ),
         (route) => false,
@@ -209,7 +200,7 @@ class _WaselAppState extends State<WaselApp> {
       home: _restoringSession
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _session != null
-          ? WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout)
+          ? _isAdminRole(_session!) ? AdminWebOnlyScreen(onLogout: _onLogout) : WaselHomeScreen(api: _api, session: _session!, onLogout: _onLogout)
           : _isGuestMode
           ? CustomerHomeScreen(
               api: _api,
@@ -220,8 +211,26 @@ class _WaselAppState extends State<WaselApp> {
               api: _api,
               onAuthenticated: _onAuthenticated,
               onBrowseAsGuest: _onBrowseAsGuest,
-              onDemo: _openDemo,
-            ),
+              ),
     );
   }
+}
+
+
+class AdminWebOnlyScreen extends StatelessWidget {
+  const AdminWebOnlyScreen({super.key, required this.onLogout});
+  final VoidCallback onLogout;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('إدارة واصل'), actions: [TextButton(onPressed: onLogout, child: const Text('تسجيل الخروج'))]),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.admin_panel_settings_outlined, size: 56),
+      const SizedBox(height: 16),
+      const Text('لوحة الإدارة متاحة عبر الويب فقط', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      const Text('افتح لوحة إدارة واصل من المتصفح لإدارة المنصة.', textAlign: TextAlign.center),
+      const SizedBox(height: 18),
+      const SelectableText('https://videos-dh7.pages.dev', textAlign: TextAlign.center),
+    ]))),
+  );
 }
