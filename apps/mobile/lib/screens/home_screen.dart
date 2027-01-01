@@ -34,7 +34,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   String? _error;
   Timer? _driverLocationTimer;
   Timer? _driverOrdersTimer;
+  Timer? _restaurantOrdersTimer;
   bool _driverOrdersRefreshing = false;
+  bool _restaurantOrdersRefreshing = false;
 
   bool get _isDriver => widget.session.roles.contains('DRIVER');
   bool get _isRestaurant => widget.session.roles.any(
@@ -100,6 +102,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         _isOnline = online;
       });
       _syncDriverLocationTracking();
+      _syncRestaurantOrderUpdates();
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -130,6 +133,33 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       const Duration(seconds: 5),
       (_) => unawaited(_refreshDriverOrders()),
     );
+  }
+
+  void _syncRestaurantOrderUpdates() {
+    _restaurantOrdersTimer?.cancel();
+    _restaurantOrdersTimer = null;
+    if (!_isRestaurant) return;
+
+    // Keep the merchant's foreground order inbox current without requiring
+    // manual refresh after a customer checks out.
+    unawaited(_refreshRestaurantOrders());
+    _restaurantOrdersTimer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => unawaited(_refreshRestaurantOrders()),
+    );
+  }
+
+  Future<void> _refreshRestaurantOrders() async {
+    if (!mounted || !_isRestaurant || _restaurantOrdersRefreshing) return;
+    _restaurantOrdersRefreshing = true;
+    try {
+      final orders = await widget.api.listOrders();
+      if (mounted) setState(() => _orders = orders);
+    } catch (_) {
+      // Preserve the last inbox and retry on the next foreground interval.
+    } finally {
+      _restaurantOrdersRefreshing = false;
+    }
   }
 
   Future<void> _refreshDriverOrders() async {
@@ -178,6 +208,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   void dispose() {
     _driverLocationTimer?.cancel();
     _driverOrdersTimer?.cancel();
+    _restaurantOrdersTimer?.cancel();
     super.dispose();
   }
 
