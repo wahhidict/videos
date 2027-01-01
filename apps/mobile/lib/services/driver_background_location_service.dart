@@ -39,7 +39,7 @@ class DriverBackgroundLocationService {
       }
 
       await stop();
-      const settings = AndroidSettings(
+      final settings = AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 10,
         intervalDuration: Duration(seconds: 10),
