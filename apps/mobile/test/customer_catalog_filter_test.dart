@@ -20,6 +20,7 @@ void main() {
         selectedCategoryName: 'بيتزا',
         openOnly: false,
         query: '',
+        sortMode: 'recommended',
       );
 
       expect(result.map((row) => row['id']).toList(), ['r1']);
