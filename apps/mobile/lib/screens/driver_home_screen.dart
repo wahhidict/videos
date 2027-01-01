@@ -1,4 +1,3 @@
-import '../api/wasel_api.dart';
 import 'home_screen.dart';
 
 /// Driver-only route entry. Shared order workflow primitives remain in
