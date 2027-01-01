@@ -9,6 +9,8 @@ import 'screens/driver_home_screen.dart';
 import 'screens/restaurant_home_screen.dart';
 import 'theme/wasel_theme.dart';
 import 'widgets/wasel_state_widgets.dart';
+import 'utils/wasel_role_destination.dart';
+import 'services/wasel_push_token_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +31,7 @@ class WaselApp extends StatefulWidget {
 class _WaselAppState extends State<WaselApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final WaselApi _api = WaselApi(onSessionExpired: _onSessionExpired);
+  final WaselPushTokenService _pushTokens = WaselPushTokenService();
   AuthSession? _session;
   bool _restoringSession = true;
   bool _isGuestMode = false;
@@ -46,6 +49,7 @@ class _WaselAppState extends State<WaselApp> {
       _session = _api.session;
       _restoringSession = false;
     });
+    if (_session != null) unawaited(_pushTokens.registerCurrentDevice());
   }
 
   void _onSessionExpired() {
@@ -54,6 +58,7 @@ class _WaselAppState extends State<WaselApp> {
       _session = null;
       _isGuestMode = false;
     });
+    unawaited(_pushTokens.registerCurrentDevice());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
@@ -72,21 +77,16 @@ class _WaselAppState extends State<WaselApp> {
   bool _isAdminRole(AuthSession session) => session.roles.contains('ADMIN') || session.roles.contains('SUPER_ADMIN');
 
   Widget _roleHome(AuthSession session) {
-    if (_isAdminRole(session)) {
-      return AdminWebOnlyScreen(onLogout: _onLogout);
+    switch (resolveWaselRoleDestination(session.roles)) {
+      case WaselRoleDestination.admin:
+        return AdminWebOnlyScreen(onLogout: _onLogout);
+      case WaselRoleDestination.driver:
+        return DriverHomeScreen(api: _api, session: session, onLogout: _onLogout);
+      case WaselRoleDestination.restaurant:
+        return RestaurantHomeScreen(api: _api, session: session, onLogout: _onLogout);
+      case WaselRoleDestination.customer:
+        return CustomerHomeScreen(api: _api, session: session, onLogout: _onLogout);
     }
-    if (session.roles.contains('DRIVER')) {
-      return DriverHomeScreen(api: _api, session: session, onLogout: _onLogout);
-    }
-    if (session.roles.contains('RESTAURANT_OWNER') ||
-        session.roles.contains('RESTAURANT_STAFF')) {
-      return RestaurantHomeScreen(api: _api, session: session, onLogout: _onLogout);
-    }
-    return CustomerHomeScreen(
-      api: _api,
-      session: session,
-      onLogout: _onLogout,
-    );
   }
 
   void _onAuthenticated(AuthSession session) {
@@ -126,6 +126,7 @@ class _WaselAppState extends State<WaselApp> {
   }
 
   void _onLogout() {
+    unawaited(_pushTokens.revokeCurrentDevice());
     _api.signOut();
     if (mounted) {
       setState(() {
@@ -146,6 +147,12 @@ class _WaselAppState extends State<WaselApp> {
         (route) => false,
       );
     });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_pushTokens.dispose());
+    super.dispose();
   }
 
   @override
