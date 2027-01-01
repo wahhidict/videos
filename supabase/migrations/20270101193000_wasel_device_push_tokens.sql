@@ -43,4 +43,3 @@ CREATE POLICY device_push_tokens_delete_own
 
 REVOKE ALL ON TABLE public.device_push_tokens FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.device_push_tokens TO authenticated;
-GRANT USAGE, SELECT ON SEQUENCE public.device_push_tokens_id_seq TO authenticated;
