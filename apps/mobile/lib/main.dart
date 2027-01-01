@@ -8,6 +8,7 @@ import 'screens/customer_home_screen.dart';
 import 'screens/driver_home_screen.dart';
 import 'screens/restaurant_home_screen.dart';
 import 'theme/wasel_theme.dart';
+import 'widgets/wasel_state_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -163,7 +164,7 @@ class _WaselAppState extends State<WaselApp> {
         child: child ?? const SizedBox.shrink(),
       ),
       home: _restoringSession
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: WaselLoadingState(message: 'جارٍ استعادة الجلسة...'))
           : _session != null
           ? _roleHome(_session!)
           : _isGuestMode
