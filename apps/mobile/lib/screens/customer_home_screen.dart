@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../widgets/wasel_logo.dart';
+import '../widgets/wasel_state_widgets.dart';
 import 'restaurant_menu_screen.dart';
 import 'order_tracking_screen.dart';
 
@@ -221,21 +222,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             _favoriteRestaurantIds.contains(restaurant['id']?.toString()),
       )
       .toList();
-
-  bool _hasRestaurantOffer(Map<String, dynamic> restaurant) {
-    final discount = _amount(
-      restaurant['discount_percent'] ??
-          restaurant['discount_percentage'] ??
-          restaurant['offer_percent'],
-    );
-    final offerTitle = restaurant['offer_title']?.toString().trim() ?? '';
-    return restaurant['delivery_fee_paid_by'] == 'RESTAURANT' ||
-        discount > 0 ||
-        offerTitle.isNotEmpty;
-  }
-
-  List<Map<String, dynamic>> get _offerRestaurants =>
-      _restaurants.where(_hasRestaurantOffer).toList();
 
   Future<void> _loadOrders({bool silent = false}) async {
     if (widget.session == null) return;
@@ -1368,10 +1354,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               child: _notice(_error!),
             ),
           if (_loading && _restaurants.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(child: CircularProgressIndicator(color: orange)),
-            )
+            const WaselLoadingState(message: 'جارٍ تحميل المطاعم والتصنيفات...')
           else if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 35),
