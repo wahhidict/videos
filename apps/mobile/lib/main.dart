@@ -76,8 +76,6 @@ class _WaselAppState extends State<WaselApp> {
     });
   }
 
-  bool _isAdminRole(AuthSession session) => session.roles.contains('ADMIN') || session.roles.contains('SUPER_ADMIN');
-
   Widget _roleHome(AuthSession session) {
     switch (resolveWaselRoleDestination(session.roles)) {
       case WaselRoleDestination.admin:
