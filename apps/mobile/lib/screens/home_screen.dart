@@ -646,18 +646,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
           ),
         );
       }
-    } else if (_isCustomer && (status == 'PENDING' || status == 'ACCEPTED')) {
-      actions.add(
-        OutlinedButton(
-          onPressed: () => _requestReasonedTransition(
-            order,
-            'CANCELLED',
-            title: 'إلغاء الطلب',
-            label: 'سبب الإلغاء',
-          ),
-          child: const Text('إلغاء الطلب'),
-        ),
-      );
     }
 
     return Wrap(spacing: 8, runSpacing: 4, children: actions);
