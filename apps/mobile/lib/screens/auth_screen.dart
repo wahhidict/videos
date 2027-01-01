@@ -369,6 +369,8 @@ class _AuthScreenState extends State<AuthScreen> {
       key: const Key('wasel_phone_field'),
       controller: _phone,
       keyboardType: TextInputType.phone,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.start,
       textInputAction: TextInputAction.next,
       decoration: _fieldDecoration(hint: 'رقم الهاتف', icon: LucideIcons.phone),
       validator: (value) =>
