@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:maplibre/maplibre.dart' hide ImageSource;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show RealtimeChannel, RealtimeSubscribeStatus;
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
+import '../services/wasel_supabase.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({
@@ -33,6 +36,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   String? _error;
   DateTime? _lastUpdated;
   Map<String, dynamic>? _driverLocation;
+  RealtimeChannel? _orderChannel;
+  bool _realtimeConnected = false;
 
   static const _lightMapStyle = 'assets/maps/wasel-damascus-style.json';
   static const _darkMapStyle = 'assets/maps/wasel-damascus-dark-style.json';
@@ -49,19 +54,52 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     super.initState();
     _order = Map<String, dynamic>.from(widget.order);
     if (!_isTerminal) {
+      unawaited(_subscribeToOrderChanges());
       _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-        _refreshOrder(silent: true);
-        _refreshDriverLocation();
+        // Realtime drives order status; polling is retained as a fallback.
+        if (!_realtimeConnected) unawaited(_refreshOrder(silent: true));
+        unawaited(_refreshDriverLocation());
       });
     }
-    _refreshOrder(silent: true);
-    _refreshDriverLocation();
+    unawaited(_refreshOrder(silent: true));
+    unawaited(_refreshDriverLocation());
   }
 
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    final channel = _orderChannel;
+    if (channel != null) unawaited(WaselSupabase.unsubscribe(channel));
     super.dispose();
+  }
+
+  Future<void> _subscribeToOrderChanges() async {
+    if (!WaselSupabase.isInitialized || _isTerminal) return;
+    try {
+      final orderId = _order['id']?.toString();
+      if (orderId == null || orderId.isEmpty) return;
+      final channel = await WaselSupabase.subscribeToOrder(
+        orderId: orderId,
+        onChange: (_) {
+          if (mounted) unawaited(_refreshOrder(silent: true));
+        },
+        onStatus: (status) {
+          if (!mounted) return;
+          final connected = status == RealtimeSubscribeStatus.subscribed;
+          if (_realtimeConnected != connected) {
+            setState(() => _realtimeConnected = connected);
+          }
+          if (connected) unawaited(_refreshOrder(silent: true));
+        },
+      );
+      if (!mounted) {
+        await WaselSupabase.unsubscribe(channel);
+        return;
+      }
+      _orderChannel = channel;
+    } catch (_) {
+      // The 15-second polling fallback remains active if Realtime is unavailable.
+    }
   }
 
   String get _status => _order['status']?.toString() ?? 'PENDING';
