@@ -1226,12 +1226,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                     const SizedBox(height: 18),
                     _sectionTitle('الأقسام', 'أقسام قائمة الطعام في مطعمك'),
                     if (_categories.isEmpty)
-                      const Text(
-                        'ما أضفت أقساماً بعد.',
-                        style: TextStyle(
-                          color: Color(0xFF827A72),
-                          fontSize: 11,
-                        ),
+                      const WaselEmptyState(
+                        icon: Icons.folder_open_outlined,
+                        title: 'لا توجد أقسام بعد',
+                        message: 'أضف قسماً قبل إنشاء أصناف قائمة الطعام.',
                       )
                     else
                       Wrap(
@@ -1262,21 +1260,10 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       'فعّل أو أوقف ظهور أي صنف للزبائن',
                     ),
                     if (_products.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(17),
-                          border: Border.all(color: const Color(0xFFEEE5DC)),
-                        ),
-                        child: const Text(
-                          'قائمة الطعام فارغة. أضف أول صنف لتبدأ.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF827A72),
-                            fontSize: 11,
-                          ),
-                        ),
+                      const WaselEmptyState(
+                        icon: Icons.restaurant_menu_outlined,
+                        title: 'قائمة الطعام فارغة',
+                        message: 'أضف أول صنف ليظهر للزبائن بعد تفعيله.',
                       )
                     else
                       ..._products.map(
