@@ -775,6 +775,68 @@ class WaselApi {
     return data.cast<Map<String, dynamic>>();
   }
 
+  Future<List<Map<String, dynamic>>> listActivePromotions() async {
+    if (_useSupabaseBackend) {
+      try {
+        final now = DateTime.now().toUtc().toIso8601String();
+        final rows = await WaselSupabase.client
+            .from('promotions')
+            .select('id,restaurant_id,title_ar,details_ar,discount_label,starts_at,ends_at,restaurants!inner(name_ar,status,deleted_at)')
+            .eq('status', 'APPROVED')
+            .lte('starts_at', now)
+            .gte('ends_at', now)
+            .eq('restaurants.status', 'ACTIVE')
+            .isFilter('restaurants.deleted_at', null)
+            .order('ends_at');
+        return (rows as List).map((source) {
+          final row = Map<String, dynamic>.from(source);
+          final restaurant = row.remove('restaurants');
+          row['restaurant_name_ar'] = restaurant is Map
+              ? restaurant['name_ar']
+              : null;
+          return row;
+        }).toList();
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
+    final rows = await _request('/promotions', requiresAuth: false) as List<dynamic>;
+    return rows.cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> listCustomerCategories(
+    List<String> restaurantIds,
+  ) async {
+    if (restaurantIds.isEmpty) return [];
+    if (_useSupabaseBackend) {
+      try {
+        final client = WaselSupabase.client;
+        final categories = await client
+            .from('categories')
+            .select('id,restaurant_id,name_ar,sort_order')
+            .inFilter('restaurant_id', restaurantIds)
+            .order('sort_order');
+        final products = await client
+            .from('products')
+            .select('id,restaurant_id,category_id')
+            .inFilter('restaurant_id', restaurantIds)
+            .eq('is_available', true)
+            .eq('is_deleted', false);
+        final activeCategoryIds = (products as List)
+            .map((row) => row['category_id']?.toString())
+            .whereType<String>()
+            .toSet();
+        return (categories as List)
+            .map((row) => Map<String, dynamic>.from(row))
+            .where((row) => activeCategoryIds.contains(row['id']?.toString()))
+            .toList();
+      } catch (error) {
+        throw WaselApiException(_supabaseErrorMessage(error));
+      }
+    }
+    return [];
+  }
+
   Future<Map<String, dynamic>?> getMyRestaurant() async {
     if (_useSupabaseBackend) {
       try {
