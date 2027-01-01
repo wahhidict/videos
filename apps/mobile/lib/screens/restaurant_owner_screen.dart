@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:maplibre/maplibre.dart' hide ImageSource;
 
 import '../api/wasel_api.dart';
+import '../widgets/wasel_state_widgets.dart';
 import '../utils/currency.dart';
 import '../widgets/wasel_maplibre_location_picker.dart';
 
@@ -708,9 +709,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
         ],
       ),
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFF1592A)),
-            )
+          ? const WaselLoadingState(message: 'جارٍ تحميل بيانات المطعم...')
           : RefreshIndicator(
               color: const Color(0xFFF1592A),
               onRefresh: _load,
