@@ -244,7 +244,9 @@ class WaselSupabase {
   }) async {
     final accessToken = client.auth.currentSession?.accessToken;
     if (accessToken == null || accessToken.isEmpty) {
-      throw StateError('A signed-in session is required for private order updates.');
+      throw StateError(
+        'A signed-in session is required for private order updates.',
+      );
     }
 
     // Private Realtime topics use the caller's JWT for realtime.messages RLS.

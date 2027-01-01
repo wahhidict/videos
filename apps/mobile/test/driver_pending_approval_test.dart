@@ -55,21 +55,14 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: WaselHomeScreen(
-            api: api,
-            session: session,
-            onLogout: () {},
-          ),
+          home: WaselHomeScreen(api: api, session: session, onLogout: () {}),
         ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('حسابك قيد مراجعة الإدارة'), findsOneWidget);
-      expect(
-        find.text('استقبال الطلبات غير متاح حالياً'),
-        findsOneWidget,
-      );
+      expect(find.text('استقبال الطلبات غير متاح حالياً'), findsOneWidget);
       final toggle = tester.widget<SwitchListTile>(
         find.byType(SwitchListTile).first,
       );

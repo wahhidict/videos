@@ -1667,8 +1667,7 @@ class WaselApi {
           return order;
         }).toList();
 
-        if (includeDriverOffers &&
-            session?.roles.contains('DRIVER') == true) {
+        if (includeDriverOffers && session?.roles.contains('DRIVER') == true) {
           final rawOffers = await _supabaseRpc(
             'wasel_list_driver_dispatch_offers',
             const <String, dynamic>{},

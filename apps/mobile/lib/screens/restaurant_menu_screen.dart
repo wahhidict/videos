@@ -61,7 +61,9 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     final name = widget.restaurant['name_ar']?.toString().trim();
     final address = widget.restaurant['address_text']?.toString().trim();
     final description = widget.restaurant['description_ar']?.toString().trim();
-    final restaurantName = (name == null || name.isEmpty) ? 'مطعم على واصل' : name;
+    final restaurantName = (name == null || name.isEmpty)
+        ? 'مطعم على واصل'
+        : name;
     final lines = <String>[
       'جرّب $restaurantName على تطبيق واصل | WASEL',
       if (address != null && address.isNotEmpty) 'العنوان: $address',
@@ -71,10 +73,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
 
     try {
       await SharePlus.instance.share(
-        ShareParams(
-          title: 'مشاركة $restaurantName',
-          text: lines.join('\n'),
-        ),
+        ShareParams(title: 'مشاركة $restaurantName', text: lines.join('\n')),
       );
     } catch (_) {
       if (!mounted) return;

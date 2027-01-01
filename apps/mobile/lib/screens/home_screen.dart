@@ -214,8 +214,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   Future<void> _toggleOnline(bool online) async {
     if (online && !_driverCanReceiveOrders) {
-      setState(() => _error =
-          'لا يمكنك تفعيل استقبال الطلبات قبل اعتماد حسابك وتفعيل منطقة خدمتك من الإدارة.');
+      setState(
+        () => _error = 'لا يمكنك تفعيل استقبال الطلبات قبل اعتماد حسابك وتفعيل منطقة خدمتك من الإدارة.',
+      );
       return;
     }
     setState(() => _error = null);
@@ -424,8 +425,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   Future<void> _submitTopup() async {
     if (!_driverCanReceiveOrders) {
-      setState(() => _error =
-          'يمكنك طلب شحن رصيد العمولات بعد اعتماد حساب السائق وتفعيل منطقة خدمتك.');
+      setState(
+        () => _error = 'يمكنك طلب شحن رصيد العمولات بعد اعتماد حساب السائق وتفعيل منطقة خدمتك.',
+      );
       return;
     }
     final amount = TextEditingController();
@@ -1042,7 +1044,9 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: OutlinedButton.icon(
-                        onPressed: _driverCanReceiveOrders ? _submitTopup : null,
+                        onPressed: _driverCanReceiveOrders
+                            ? _submitTopup
+                            : null,
                         icon: const Icon(Icons.account_balance_wallet_outlined),
                         label: const Text('طلب شحن الرصيد'),
                       ),
