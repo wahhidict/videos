@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../api/wasel_api.dart';
@@ -138,6 +137,14 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     if (!started && mounted) {
       setState(() => _error =
           'تعذر بدء تتبع الموقع بالخلفية. فعّل الموقع الدقيق والسماح بالموقع طوال الوقت من إعدادات Android ثم أعد المحاولة.');
+      if (_isOnline) {
+        try {
+          await widget.api.setDriverOnline(false);
+          if (mounted) setState(() => _isOnline = false);
+        } catch (_) {
+          // Keep the explicit error visible; the backend remains authoritative.
+        }
+      }
     }
     return started;
   }
