@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
+import '../services/wasel_supabase.dart';
 import 'restaurant_menu_screen.dart';
 import 'customer_home_screen.dart';
 import 'restaurant_owner_screen.dart';
@@ -37,6 +39,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   Timer? _restaurantOrdersTimer;
   bool _driverOrdersRefreshing = false;
   bool _restaurantOrdersRefreshing = false;
+  RealtimeChannel? _ordersChannel;
 
   bool get _isDriver => widget.session.roles.contains('DRIVER');
   bool get _isRestaurant => widget.session.roles.any(
@@ -45,6 +48,12 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
   bool get _isCustomerOnly =>
       _isCustomer && !_isDriver && !_isRestaurant;
+
+  double get _unpaidReceivablesAmount =>
+      (_walletData?['receivables'] as List? ?? const []).where((row) =>
+          row is Map && (row['status']?.toString() ?? 'UNPAID') == 'UNPAID')
+          .fold<double>(0, (total, row) => total +
+              (double.tryParse(row['amount_d']?.toString() ?? '0') ?? 0));
 
   /// A driver may go online only after the account and assigned zone are active.
   /// The server remains the final authority and rechecks every transition.
@@ -99,6 +108,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       });
       _syncDriverLocationTracking();
       _syncRestaurantOrderUpdates();
+      _subscribeToOrderChanges();
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -143,6 +153,40 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       const Duration(seconds: 8),
       (_) => unawaited(_refreshRestaurantOrders()),
     );
+  }
+
+  void _subscribeToOrderChanges() {
+    final activeRole = _isDriver || _isRestaurant;
+    if (!activeRole || !WaselSupabase.isInitialized) return;
+    final previous = _ordersChannel;
+    if (previous != null) {
+      unawaited(WaselSupabase.client.removeChannel(previous));
+    }
+    final channel = WaselSupabase.client.channel(
+      'wasel-role-orders-${widget.session.userId}',
+    );
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'orders',
+      callback: (_) {
+        if (_isRestaurant) {
+          unawaited(_refreshRestaurantOrders());
+        } else if (_isDriver && _isOnline) {
+          unawaited(_refreshDriverOrders());
+        }
+      },
+    );
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'deliveries',
+      callback: (_) {
+        if (_isDriver && _isOnline) unawaited(_refreshDriverOrders());
+      },
+    );
+    _ordersChannel = channel;
+    channel.subscribe();
   }
 
   Future<void> _refreshRestaurantOrders() async {
@@ -205,6 +249,11 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     _driverLocationTimer?.cancel();
     _driverOrdersTimer?.cancel();
     _restaurantOrdersTimer?.cancel();
+    final channel = _ordersChannel;
+    _ordersChannel = null;
+    if (channel != null && WaselSupabase.isInitialized) {
+      unawaited(WaselSupabase.client.removeChannel(channel));
+    }
     super.dispose();
   }
 
@@ -1032,9 +1081,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     ListTile(
                       title: const Text('مستحقات التوصيل على المطاعم'),
                       trailing: Text(
-                        (_walletData!['receivables'] as List? ?? const [])
-                            .length
-                            .toString(),
+                        formatSyp(_unpaidReceivablesAmount),
                       ),
                     ),
                     Padding(
@@ -1152,4 +1199,22 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       ),
     );
   }
+}
+
+class DriverHomeScreen extends WaselHomeScreen {
+  const DriverHomeScreen({
+    super.key,
+    required super.api,
+    required super.session,
+    required super.onLogout,
+  }) : assert(session.roles.contains('DRIVER'));
+}
+
+class RestaurantHomeScreen extends WaselHomeScreen {
+  const RestaurantHomeScreen({
+    super.key,
+    required super.api,
+    required super.session,
+    required super.onLogout,
+  }) : assert(session.roles.contains('RESTAURANT_OWNER') || session.roles.contains('RESTAURANT_STAFF'));
 }
