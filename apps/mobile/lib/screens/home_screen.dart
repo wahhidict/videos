@@ -1200,21 +1200,3 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     );
   }
 }
-
-class DriverHomeScreen extends WaselHomeScreen {
-  const DriverHomeScreen({
-    super.key,
-    required super.api,
-    required super.session,
-    required super.onLogout,
-  }) : assert(session.roles.contains('DRIVER'));
-}
-
-class RestaurantHomeScreen extends WaselHomeScreen {
-  const RestaurantHomeScreen({
-    super.key,
-    required super.api,
-    required super.session,
-    required super.onLogout,
-  }) : assert(session.roles.contains('RESTAURANT_OWNER') || session.roles.contains('RESTAURANT_STAFF'));
-}
