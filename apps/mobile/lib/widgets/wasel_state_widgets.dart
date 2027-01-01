@@ -46,3 +46,33 @@ class WaselErrorState extends StatelessWidget {
     ),
   );
 }
+
+class WaselEmptyState extends StatelessWidget {
+  const WaselEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 38, color: WaselTheme.pine.withOpacity(.55)),
+        const SizedBox(height: 12),
+        Text(title, textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Text(message, textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54, height: 1.5)),
+      ],
+    ),
+  );
+}
