@@ -107,6 +107,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         selectedCategoryName: _selectedCategoryName,
         openOnly: _openOnly,
         query: _query,
+        sortMode: _sortMode,
       );
 
   List<Map<String, dynamic>> get _visiblePromotions =>
