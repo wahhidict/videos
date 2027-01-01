@@ -60,7 +60,7 @@ class _WaselAppState extends State<WaselApp> {
       _session = null;
       _isGuestMode = false;
     });
-    unawaited(_pushTokens.registerCurrentDevice());
+    unawaited(_pushTokens.revokeCurrentDevice());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
@@ -97,6 +97,7 @@ class _WaselAppState extends State<WaselApp> {
       _session = session;
       _isGuestMode = false;
     });
+    unawaited(_pushTokens.registerCurrentDevice());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navigatorKey.currentState?.pushAndRemoveUntil(
