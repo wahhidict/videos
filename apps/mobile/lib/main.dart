@@ -127,9 +127,9 @@ class _WaselAppState extends State<WaselApp> {
     );
   }
 
-  void _onLogout() {
-    unawaited(_pushTokens.revokeCurrentDevice());
-    _api.signOut();
+  Future<void> _onLogout() async {
+    await _pushTokens.revokeCurrentDevice();
+    await _api.signOut();
     if (mounted) {
       setState(() {
         _session = null;
