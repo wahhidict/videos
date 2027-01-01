@@ -44,6 +44,7 @@ void main() {
         selectedCategoryName: 'مشاوي',
         openOnly: true,
         query: '',
+        sortMode: 'recommended',
       );
       expect(result.map((row) => row['id']).toList(), ['r1']);
     });
