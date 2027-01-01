@@ -64,14 +64,13 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   String get _roleLabel {
     if (_isRestaurant) return 'المطعم';
     if (_isDriver) return 'سائق توصيل';
-    if (_isCustomer) return 'زبون';
     return widget.session.roles.join('، ');
   }
 
   @override
   void initState() {
     super.initState();
-    if (!_isCustomerOnly) _load();
+    _load();
   }
 
   Future<void> _load() async {
@@ -1126,12 +1125,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                 ),
               ),
             if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(),
-                ),
-              ),
+              const WaselLoadingState(message: 'جارٍ تحديث الطلبات...'),
             const SizedBox(height: 12),
             Text(
               _isRestaurant
@@ -1142,7 +1136,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (!_isLoading && _orders.isEmpty)
-              const Text('لا توجد طلبات حالياً.')
+              const WaselEmptyState(icon: Icons.receipt_long_outlined, title: 'لا توجد طلبات حالياً', message: 'ستظهر الطلبات الجديدة هنا عند ورودها.')
             else
               ..._orders.map(_orderCard),
           ],
