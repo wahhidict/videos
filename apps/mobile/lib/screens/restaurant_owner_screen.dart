@@ -367,7 +367,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                             child: const Text('إزالة الصورة'),
                           ),
                         const Text(
-                          'ستُرفع الصورة إلى تخزين واصل الآمن على Cloudflare R2',
+                          'ستُحفظ الصورة في تخزين واصل الآمن.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Color(0xFF827A72),
