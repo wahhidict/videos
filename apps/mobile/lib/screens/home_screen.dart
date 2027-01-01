@@ -8,8 +8,6 @@ import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../services/wasel_supabase.dart';
 import '../widgets/wasel_state_widgets.dart';
-import 'restaurant_menu_screen.dart';
-import 'customer_home_screen.dart';
 import 'restaurant_owner_screen.dart';
 
 class WaselHomeScreen extends StatefulWidget {
@@ -29,7 +27,6 @@ class WaselHomeScreen extends StatefulWidget {
 }
 
 class _WaselHomeScreenState extends State<WaselHomeScreen> {
-  List<Map<String, dynamic>> _restaurants = [];
   List<Map<String, dynamic>> _orders = [];
   Map<String, dynamic>? _walletData;
   bool _isLoading = true;
@@ -46,9 +43,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool get _isRestaurant => widget.session.roles.any(
     (role) => role == 'RESTAURANT_OWNER' || role == 'RESTAURANT_STAFF',
   );
-  bool get _isCustomer => widget.session.roles.contains('CUSTOMER');
-  bool get _isCustomerOnly =>
-      _isCustomer && !_isDriver && !_isRestaurant;
 
   double get _unpaidReceivablesAmount =>
       (_walletData?['receivables'] as List? ?? const []).where((row) =>
@@ -94,16 +88,12 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
         walletData = await widget.api.getDriverWallet();
         online = walletData['profile']?['is_online'] == true;
       }
-      final results = await Future.wait([
-        _isCustomer
-            ? widget.api.listRestaurants()
-            : Future.value(<Map<String, dynamic>>[]),
-        widget.api.listOrders(includeDriverOffers: _isDriver && online),
-      ]);
+      final orders = await widget.api.listOrders(
+        includeDriverOffers: _isDriver && online,
+      );
       if (!mounted) return;
       setState(() {
-        _restaurants = results[0];
-        _orders = results[1];
+        _orders = orders;
         _walletData = walletData;
         _isOnline = online;
       });
@@ -886,17 +876,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     );
   }
 
-  Future<void> _openRestaurant(Map<String, dynamic> restaurant) async {
-    final changed = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            RestaurantMenuScreen(api: widget.api, restaurant: restaurant),
-      ),
-    );
-    if (changed == true) await _load();
-  }
-
   Future<void> _openRestaurantPortal() async {
     await Navigator.push<void>(
       context,
@@ -907,13 +886,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isCustomerOnly) {
-      return CustomerHomeScreen(
-        api: widget.api,
-        session: widget.session,
-        onLogout: widget.onLogout,
-      );
-    }
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F3),
       appBar: AppBar(
@@ -1153,30 +1125,6 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                   onTap: _openRestaurantPortal,
                 ),
               ),
-            if (_isCustomer) ...[
-              Text(
-                'المطاعم النشطة',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              if (!_isLoading && _restaurants.isEmpty)
-                const Text('لا توجد مطاعم نشطة حالياً.')
-              else
-                ..._restaurants.map(
-                  (restaurant) => Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.restaurant),
-                      ),
-                      title: Text(restaurant['name_ar']?.toString() ?? 'مطعم'),
-                      subtitle: Text(
-                        restaurant['description_ar']?.toString() ?? '',
-                      ),
-                      trailing: const Icon(Icons.chevron_left),
-                      onTap: () => _openRestaurant(restaurant),
-                    ),
-                  ),
-                ),
-            ],
             if (_isLoading)
               const Center(
                 child: Padding(
