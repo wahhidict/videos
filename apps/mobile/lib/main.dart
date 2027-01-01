@@ -86,7 +86,6 @@ class _WaselAppState extends State<WaselApp> {
       api: _api,
       session: session,
       onLogout: _onLogout,
-      onRequireAuth: _showAuthFromGuest,
     );
   }
 
