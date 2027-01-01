@@ -7,6 +7,7 @@ import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../widgets/wasel_logo.dart';
 import '../widgets/wasel_state_widgets.dart';
+import '../utils/customer_catalog_filter.dart';
 import 'restaurant_menu_screen.dart';
 import 'order_tracking_screen.dart';
 
@@ -98,45 +99,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   double _amount(dynamic value) =>
       double.tryParse(value?.toString() ?? '') ?? 0;
 
-  List<Map<String, dynamic>> get _visibleRestaurants {
-    final q = _query.trim().toLowerCase();
-    final rows = _restaurants.where((r) {
-      final city = r['city_name']?.toString().trim();
-      if ((city == null || city.isEmpty ? 'دمشق' : city) != _selectedCity) {
-        return false;
-      }
-      if (_openOnly && r['is_open_now'] != true) return false;
-      if (_selectedCategoryName != null) {
-        final restaurantId = r['id']?.toString();
-        final hasCategory = _categories.any((category) =>
-            category['restaurant_id']?.toString() == restaurantId &&
-            category['name_ar']?.toString() == _selectedCategoryName);
-        if (!hasCategory) return false;
-      }
-      if (q.isEmpty) return true;
-      final fields = [r['name_ar'], r['description_ar'], r['address_text']];
-      return fields.any((v) => (v?.toString().toLowerCase() ?? '').contains(q));
-    }).toList();
+  List<Map<String, dynamic>> get _visibleRestaurants =>
+      CustomerCatalogFilter.visibleRestaurants(
+        restaurants: _restaurants,
+        categories: _categories,
+        selectedCity: _selectedCity,
+        selectedCategoryName: _selectedCategoryName,
+        openOnly: _openOnly,
+        query: _query,
+      );
 
-    rows.sort((a, b) {
-      switch (_sortMode) {
-        case 'delivery_fee':
-          final aFee = a['delivery_fee_paid_by'] == 'RESTAURANT'
-              ? 0.0
-              : _amount(a['delivery_fee']);
-          final bFee = b['delivery_fee_paid_by'] == 'RESTAURANT'
-              ? 0.0
-              : _amount(b['delivery_fee']);
-          return aFee.compareTo(bFee);
-        case 'minimum_order':
-          return _amount(a['min_order_amount'])
-              .compareTo(_amount(b['min_order_amount']));
-        default:
-          return 0;
-      }
-    });
-    return rows;
-  }
+  List<Map<String, dynamic>> get _visiblePromotions =>
+      CustomerCatalogFilter.activePromotions(_promotions);
 
   Future<void> _loadRestaurants() async {
     setState(() {
@@ -1578,7 +1552,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Widget _offersPage() {
-    final offers = _promotions;
+    final offers = _visiblePromotions;
     return RefreshIndicator(
       color: orange,
       onRefresh: _loadRestaurants,
