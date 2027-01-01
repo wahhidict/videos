@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:maplibre/maplibre.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
@@ -54,6 +55,33 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
     _notes.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _shareRestaurant() async {
+    final name = widget.restaurant['name_ar']?.toString().trim();
+    final address = widget.restaurant['address_text']?.toString().trim();
+    final description = widget.restaurant['description_ar']?.toString().trim();
+    final restaurantName = (name == null || name.isEmpty) ? 'مطعم على واصل' : name;
+    final lines = <String>[
+      'جرّب $restaurantName على تطبيق واصل | WASEL',
+      if (address != null && address.isNotEmpty) 'العنوان: $address',
+      if (description != null && description.isNotEmpty) description,
+      'اطلب وجبتك بسهولة عبر واصل.',
+    ];
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          title: 'مشاركة $restaurantName',
+          text: lines.join('\\n'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذرت مشاركة بيانات المطعم حالياً.')),
+      );
+    }
   }
 
   Future<void> _loadMenu() async {
@@ -235,7 +263,7 @@ class _RestaurantMenuScreenState extends State<RestaurantMenuScreen> {
               shape: const CircleBorder(),
               child: IconButton(
                 tooltip: 'مشاركة المطعم',
-                onPressed: () {},
+                onPressed: _shareRestaurant,
                 icon: const Icon(
                   Icons.share_outlined,
                   color: Color(0xFF1F1C18),
