@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../services/wasel_supabase.dart';
+import '../widgets/wasel_state_widgets.dart';
 import 'restaurant_menu_screen.dart';
 import 'customer_home_screen.dart';
 import 'restaurant_owner_screen.dart';
@@ -1137,13 +1138,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               ),
             ],
             if (_error != null)
-              Card(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(_error!),
-                ),
-              ),
+              WaselErrorState(message: _error!, onRetry: _load),
             if (_isRestaurant)
               Card(
                 child: ListTile(
