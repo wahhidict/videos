@@ -1351,7 +1351,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _notice(_error!),
+              child: WaselErrorState(message: _error!, onRetry: _loadRestaurants),
             ),
           if (_loading && _restaurants.isEmpty)
             const WaselLoadingState(message: 'جارٍ تحميل المطاعم والتصنيفات...')
