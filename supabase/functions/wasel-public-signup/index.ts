@@ -101,6 +101,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
+  // Return a stable, user-safe duplicate error before Auth's insert trigger
+  // turns an existing WASEL profile into a generic "database error".
+  const { data: emailMatch, error: emailLookupError } = await admin
+    .from("users")
+    .select("id")
+    .eq("email", email)
+    .limit(1)
+    .maybeSingle();
+  const { data: phoneMatch, error: phoneLookupError } = await admin
+    .from("users")
+    .select("id")
+    .eq("phone", phone)
+    .limit(1)
+    .maybeSingle();
+
+  if (emailLookupError || phoneLookupError) {
+    return jsonResponse({ error: "signup_precheck_failed" }, 503);
+  }
+  if (emailMatch || phoneMatch) {
+    return jsonResponse({ error: "email_or_phone_already_registered" }, 409);
+  }
+
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
@@ -118,7 +140,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (error) {
     const message = error.message ?? "";
-    if (/already registered|already exists|email exists/i.test(message)) {
+    if (/already registered|already exists|email exists|duplicate key|users_email_key|EMAIL_PROFILE_EXISTS_USE_ADMIN_LINK|PHONE_ALREADY_REGISTERED/i.test(message)) {
       return jsonResponse({ error: "email_or_phone_already_registered" }, 409);
     }
     return jsonResponse({ error: "account_creation_failed" }, 400);
