@@ -92,8 +92,8 @@ BEGIN
        AND o.restaurant_sla_status = 'WAITING'
        AND o.restaurant_response_due_at <= now()
      ORDER BY o.restaurant_response_due_at, o.created_at
-     FOR UPDATE OF o SKIP LOCKED
      LIMIT p_limit
+     FOR UPDATE OF o SKIP LOCKED
   LOOP
     UPDATE public.orders
        SET restaurant_sla_status = 'ESCALATED',
