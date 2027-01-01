@@ -26,6 +26,7 @@ class CustomerCatalogFilter {
     required String? selectedCategoryName,
     required bool openOnly,
     required String query,
+    required String sortMode,
   }) {
     final normalizedQuery = query.trim().toLowerCase();
     return restaurants.where((restaurant) {
@@ -50,6 +51,25 @@ class CustomerCatalogFilter {
       return fields.any(
         (value) => (value?.toString().toLowerCase() ?? '').contains(normalizedQuery),
       );
-    }).toList(growable: false);
+    }).toList();
+    rows.sort((a, b) {
+      switch (sortMode) {
+        case 'delivery_fee':
+          final aFee = a['delivery_fee_paid_by'] == 'RESTAURANT'
+              ? 0.0
+              : double.tryParse(a['delivery_fee']?.toString() ?? '') ?? 0;
+          final bFee = b['delivery_fee_paid_by'] == 'RESTAURANT'
+              ? 0.0
+              : double.tryParse(b['delivery_fee']?.toString() ?? '') ?? 0;
+          return aFee.compareTo(bFee);
+        case 'minimum_order':
+          final aMinimum = double.tryParse(a['min_order_amount']?.toString() ?? '') ?? 0;
+          final bMinimum = double.tryParse(b['min_order_amount']?.toString() ?? '') ?? 0;
+          return aMinimum.compareTo(bMinimum);
+        default:
+          return 0;
+      }
+    });
+    return rows;
   }
 }
