@@ -1878,15 +1878,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Widget _empty(IconData icon, String title, String message) =>
       WaselEmptyState(icon: icon, title: title, message: message);
 
-  Widget _notice(String message) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      color: orange.withOpacity(.08),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Text(message, style: const TextStyle(color: orange, fontSize: 11)),
-  );
 
   @override
   Widget build(BuildContext context) {
