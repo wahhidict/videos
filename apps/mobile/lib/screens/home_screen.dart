@@ -47,6 +47,17 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool get _isCustomerOnly =>
       _isCustomer && !_isDriver && !_isRestaurant && !_isAdmin;
 
+  /// A driver may go online only after the account and assigned zone are active.
+  /// The server remains the final authority and rechecks every transition.
+  bool get _driverCanReceiveOrders {
+    final profile = _walletData?['profile'];
+    if (profile is! Map) return false;
+    return profile['is_active'] == true &&
+        profile['is_verified'] == true &&
+        profile['zone_id'] != null &&
+        profile['zone_is_active'] == true;
+  }
+
   String get _roleLabel {
     if (_isAdmin) return 'الإدارة';
     if (_isRestaurant) return 'المطعم';
@@ -67,16 +78,20 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
-        widget.api.listRestaurants(),
-        widget.api.listOrders(),
-      ]);
       Map<String, dynamic>? walletData;
       var online = false;
       if (_isDriver) {
+        // Load eligibility first. Pending/offline drivers must not poll for
+        // dispatch offers, which they are not yet permitted to receive.
         walletData = await widget.api.getDriverWallet();
         online = walletData['profile']?['is_online'] == true;
       }
+      final results = await Future.wait([
+        _isCustomer
+            ? widget.api.listRestaurants()
+            : Future.value(<Map<String, dynamic>>[]),
+        widget.api.listOrders(includeDriverOffers: _isDriver && online),
+      ]);
       if (!mounted) return;
       setState(() {
         _restaurants = results[0];
@@ -121,7 +136,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     if (!mounted || !_isDriver || !_isOnline || _driverOrdersRefreshing) return;
     _driverOrdersRefreshing = true;
     try {
-      final orders = await widget.api.listOrders();
+      final orders = await widget.api.listOrders(includeDriverOffers: true);
       if (mounted) setState(() => _orders = orders);
     } catch (_) {
       // The next short polling interval retries transient network errors.
@@ -167,6 +182,11 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   Future<void> _toggleOnline(bool online) async {
+    if (online && !_driverCanReceiveOrders) {
+      setState(() => _error =
+          'لا يمكنك تفعيل استقبال الطلبات قبل اعتماد حسابك وتفعيل منطقة خدمتك من الإدارة.');
+      return;
+    }
     setState(() => _error = null);
     try {
       final result = await widget.api.setDriverOnline(online);
@@ -372,6 +392,11 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   Future<void> _submitTopup() async {
+    if (!_driverCanReceiveOrders) {
+      setState(() => _error =
+          'يمكنك طلب شحن رصيد العمولات بعد اعتماد حساب السائق وتفعيل منطقة خدمتك.');
+      return;
+    }
     final amount = TextEditingController();
     final proof = TextEditingController();
     var method = 'BANK_OR_TRANSFER';
@@ -929,20 +954,41 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
               ),
             ),
             if (_isDriver && _walletData != null) ...[
+              if (!_driverCanReceiveOrders)
+                Card(
+                  color: const Color(0xFFFFF1EA),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.hourglass_top_rounded,
+                      color: Color(0xFFB85A2C),
+                    ),
+                    title: const Text(
+                      'حسابك قيد مراجعة الإدارة',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'لن تتمكن من الاتصال أو استقبال طلبات حتى تعتمد الإدارة حسابك وتفعّل منطقة خدمتك. لا تحتاج لرفع وثائق في مرحلة الاختبار الحالية.',
+                    ),
+                  ),
+                ),
               Card(
                 child: Column(
                   children: [
                     SwitchListTile(
                       value: _isOnline,
-                      onChanged: _toggleOnline,
-                      title: const Text('متاح لاستلام الطلبات'),
+                      onChanged: _driverCanReceiveOrders ? _toggleOnline : null,
+                      title: Text(
+                        _driverCanReceiveOrders
+                            ? 'متاح لاستلام الطلبات'
+                            : 'استقبال الطلبات غير متاح حالياً',
+                      ),
                       subtitle: Text(
-                        (_walletData!['profile']?['is_verified'] == true
+                        _driverCanReceiveOrders
                             ? 'المنطقة: ' +
                                   (_walletData!['profile']?['zone_name_ar']
                                           ?.toString() ??
                                       'غير محددة')
-                            : 'بانتظار اعتماد الإدارة وتعيين منطقة خدمة'),
+                            : 'يظهر خيار الاتصال بعد اعتماد الحساب وتفعيل منطقة خدمة صالحة.',
                       ),
                     ),
                     ListTile(
@@ -965,7 +1011,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: OutlinedButton.icon(
-                        onPressed: _submitTopup,
+                        onPressed: _driverCanReceiveOrders ? _submitTopup : null,
                         icon: const Icon(Icons.account_balance_wallet_outlined),
                         label: const Text('طلب شحن الرصيد'),
                       ),
