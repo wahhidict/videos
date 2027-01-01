@@ -237,11 +237,19 @@ class WaselSupabase {
         .createSignedUrl(objectPath, expiresInSeconds);
   }
 
-  static RealtimeChannel subscribeToOrder({
+  static Future<RealtimeChannel> subscribeToOrder({
     required String orderId,
     required void Function(PostgresChangePayload payload) onChange,
     required void Function(RealtimeSubscribeStatus status) onStatus,
-  }) {
+  }) async {
+    final accessToken = client.auth.currentSession?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) {
+      throw StateError('A signed-in session is required for private order updates.');
+    }
+
+    // Private Realtime topics use the caller's JWT for realtime.messages RLS.
+    await client.realtime.setAuth(accessToken);
+
     final channel = client.channel(
       'wasel:order:$orderId',
       opts: const RealtimeChannelConfig(private: true),
