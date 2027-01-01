@@ -137,6 +137,15 @@ class WaselApi {
     if (raw.contains('DRIVER_NO_LONGER_ELIGIBLE')) {
       return 'لم تعد مستوفياً لشروط استلام هذا العرض. حدّث حالة الاتصال والمنطقة.';
     }
+    if (raw.contains('DRIVER_ONLINE_REQUIREMENTS_NOT_MET')) {
+      return 'لا يمكنك الاتصال قبل اعتماد حساب السائق وتعيين منطقة خدمة فعّالة من الإدارة.';
+    }
+    if (raw.contains('DRIVER_SERVICE_ZONE_COVERAGE_NOT_CONFIGURED')) {
+      return 'منطقة الخدمة غير مكتملة جغرافياً. على الإدارة ضبط حدود التغطية قبل تفعيل السائقين.';
+    }
+    if (raw.contains('DRIVER_PROFILE_NOT_FOUND')) {
+      return 'لم يتم العثور على ملف السائق. تواصل مع الإدارة لمراجعته.';
+    }
     if (raw.contains('CUSTOMER_AUTH_REQUIRED') ||
         raw.contains('AUTH_REQUIRED')) {
       return 'سجّل الدخول بحساب زبون موثّق للمتابعة.';
@@ -167,6 +176,9 @@ class WaselApi {
     if (raw.contains('invalid_password_length'))
       return 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
     if (raw.contains('invalid_email')) return 'أدخل بريداً إلكترونياً صحيحاً.';
+    if (raw.toLowerCase().contains('permission denied for table users')) {
+      return 'تعذر تحميل ملف المستخدم بسبب صلاحيات قاعدة البيانات. حدّث التطبيق أو أعد المحاولة بعد إصلاح الخادم.';
+    }
     if (raw.contains('signup_service_not_configured'))
       return 'خدمة إنشاء الحساب غير مهيأة على Supabase.';
     if (raw.contains('restaurant_details_required'))
@@ -1640,7 +1652,9 @@ class WaselApi {
     );
   }
 
-  Future<List<Map<String, dynamic>>> listOrders() async {
+  Future<List<Map<String, dynamic>>> listOrders({
+    bool includeDriverOffers = false,
+  }) async {
     if (_useSupabaseBackend) {
       try {
         final data = await WaselSupabase.client
@@ -1653,7 +1667,8 @@ class WaselApi {
           return order;
         }).toList();
 
-        if (session?.roles.contains('DRIVER') == true) {
+        if (includeDriverOffers &&
+            session?.roles.contains('DRIVER') == true) {
           final rawOffers = await _supabaseRpc(
             'wasel_list_driver_dispatch_offers',
             const <String, dynamic>{},
@@ -1700,7 +1715,7 @@ class WaselApi {
         final profile = await client
             .from('driver_profiles')
             .select(
-              '*,users!inner(full_name,is_verified,is_active),service_zones(name_ar)',
+              '*,users!inner(full_name,is_verified,is_active),service_zones(name_ar,is_active)',
             )
             .eq('user_id', driverId)
             .maybeSingle();
@@ -1739,6 +1754,9 @@ class WaselApi {
         profileData['zone_name_ar'] = zoneData is Map
             ? zoneData['name_ar']
             : null;
+        profileData['zone_is_active'] = zoneData is Map
+            ? zoneData['is_active'] == true
+            : false;
         return {
           'profile': profileData,
           'wallet': wallet ?? {},
