@@ -108,7 +108,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       });
       _syncDriverLocationTracking();
       _syncRestaurantOrderUpdates();
-      _subscribeToOrderChanges();
+      unawaited(_subscribeToOrderChanges());
     } on WaselApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -155,15 +155,23 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     );
   }
 
-  void _subscribeToOrderChanges() {
+  Future<void> _subscribeToOrderChanges() async {
     final activeRole = _isDriver || _isRestaurant;
     if (!activeRole || !WaselSupabase.isInitialized) return;
+    final accessToken = WaselSupabase.client.auth.currentSession?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) return;
+    try {
+      await WaselSupabase.client.realtime.setAuth(accessToken);
+    } catch (_) {
+      return; // Existing foreground polling remains as a fallback.
+    }
     final previous = _ordersChannel;
     if (previous != null) {
       unawaited(WaselSupabase.client.removeChannel(previous));
     }
     final channel = WaselSupabase.client.channel(
-      'wasel-role-orders-${widget.session.userId}',
+      'wasel:user:${widget.session.userId}',
+      opts: const RealtimeChannelConfig(private: true),
     );
     channel.onPostgresChanges(
       event: PostgresChangeEvent.all,
