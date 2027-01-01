@@ -5,7 +5,8 @@ import 'api/wasel_api.dart';
 import 'services/wasel_supabase.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/driver_home_screen.dart';
+import 'screens/restaurant_home_screen.dart';
 import 'theme/wasel_theme.dart';
 
 Future<void> main() async {
