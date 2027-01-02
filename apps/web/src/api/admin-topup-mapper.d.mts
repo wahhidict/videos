@@ -1,6 +1,6 @@
-type AdminTopupSource = Record<string, unknown> & { id: string; driver_id: string; status: string; created_at: string; updated_at: string };
-type AdminDriverSource = { full_name?: string | null; phone?: string | null; email?: string | null } | null | undefined;
-type AdminProofSource = { proof_reference?: string | null } | null | undefined;
+type AdminTopupSource = Record<string, any>;
+type AdminDriverSource = Record<string, any> | null | undefined;
+type AdminProofSource = Record<string, any> | null | undefined;
 export function mapAdminTopupRecord(
   topup: AdminTopupSource,
   driver: AdminDriverSource,
