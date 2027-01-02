@@ -339,6 +339,34 @@ $function$
 REVOKE ALL ON FUNCTION public.wasel_set_restaurant_availability(uuid,boolean,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.wasel_set_restaurant_availability(uuid,boolean,text,text) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.wasel_my_restaurant_location(p_restaurant_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, auth, extensions
+AS $function$
+DECLARE
+  v_actor uuid := private.current_app_user_id();
+  v_lat double precision;
+  v_lng double precision;
+BEGIN
+  IF auth.uid() IS NULL OR v_actor IS NULL OR p_restaurant_id IS NULL THEN
+    RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE='28000';
+  END IF;
+  SELECT ST_Y(location::public.geometry), ST_X(location::public.geometry)
+    INTO v_lat,v_lng
+    FROM public.restaurants
+   WHERE id=p_restaurant_id AND owner_user_id=v_actor AND deleted_at IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'RESTAURANT_NOT_FOUND_OR_NOT_OWNED' USING ERRCODE='42501';
+  END IF;
+  RETURN jsonb_build_object('restaurantId',p_restaurant_id,'lat',v_lat,'lng',v_lng);
+END
+$function$;
+REVOKE ALL ON FUNCTION public.wasel_my_restaurant_location(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.wasel_my_restaurant_location(uuid) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.wasel_owner_update_restaurant_location(
   p_restaurant_id uuid,
   p_lat double precision,
