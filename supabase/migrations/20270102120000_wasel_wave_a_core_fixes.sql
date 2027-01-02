@@ -345,6 +345,30 @@ $function$
 REVOKE ALL ON FUNCTION public.wasel_set_restaurant_availability(uuid,boolean,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.wasel_set_restaurant_availability(uuid,boolean,text,text) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.wasel_admin_list_restaurant_locations()
+RETURNS TABLE(restaurant_id uuid, latitude double precision, longitude double precision)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, auth, extensions
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR private.current_app_user_id() IS NULL
+     OR NOT (private.has_role('ADMIN') OR private.has_role('SUPER_ADMIN')) THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501';
+  END IF;
+  RETURN QUERY
+    SELECT r.id,
+           ST_Y(r.location::public.geometry),
+           ST_X(r.location::public.geometry)
+      FROM public.restaurants r
+     WHERE r.deleted_at IS NULL
+       AND r.location IS NOT NULL;
+END
+$function$;
+REVOKE ALL ON FUNCTION public.wasel_admin_list_restaurant_locations() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.wasel_admin_list_restaurant_locations() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.wasel_my_restaurant_location(p_restaurant_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
