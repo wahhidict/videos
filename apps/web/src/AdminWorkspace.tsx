@@ -150,6 +150,8 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
   const [commissionRate, setCommissionRate] = useState('');
   const [commissionReason, setCommissionReason] = useState('');
   const [balanceThreshold, setBalanceThreshold] = useState('');
+  const [minimumDriverBalance, setMinimumDriverBalance] = useState('0');
+  const [minimumDriverBalanceReason, setMinimumDriverBalanceReason] = useState('تحديث الحد الأدنى لرصيد السائق');
   const [offerTimeout, setOfferTimeout] = useState('');
   const [zoneForm, setZoneForm] = useState({
     cityName: 'دمشق', nameAr: '', baseDeliveryFee: '', centerLat: '33.5138',
@@ -200,6 +202,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       setCommissionRate(next.kpis?.commissionRatePercent == null ? '' : String(next.kpis.commissionRatePercent));
       setBalanceThreshold(next.settings?.low_balance_warning_threshold == null ? '' : String(next.settings.low_balance_warning_threshold));
       setOfferTimeout(next.settings?.driver_offer_timeout_seconds == null ? '' : String(next.settings.driver_offer_timeout_seconds));
+      setMinimumDriverBalance(next.settings?.minimum_driver_prepaid_balance == null ? '0' : String(next.settings.minimum_driver_prepaid_balance));
       setLastUpdated(new Date().toISOString());
       const labels = ['الاتصال', 'المؤشرات', 'الإعدادات', 'الطلبات', 'المناطق', 'السائقون', 'المطاعم', 'طلبات الشحن', 'المستحقات', 'سجل النشاط', 'ربط الحسابات'];
       const failures = results.flatMap((result, index) => result.status === 'rejected'
@@ -556,7 +559,10 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
         <div className="wa2-panel-head"><div><h3>إعدادات التشغيل</h3><p>اترك حد الرصيد فارغاً لتعطيل التنبيه. لا يتم حظر السائق تلقائياً.</p></div></div>
         <div className="wa2-form">
           <label>حد تنبيه انخفاض رصيد السائق<input inputMode="decimal" value={balanceThreshold} onChange={event => setBalanceThreshold(event.target.value)} placeholder="فارغ = معطّل" /></label>
+          <label>الحد الأدنى الإلزامي لرصيد السائق<input inputMode="decimal" value={minimumDriverBalance} onChange={event => setMinimumDriverBalance(event.target.value)} placeholder="0 = لا يوجد حد عام" /></label>
+          <label>سبب تعديل الحد الأدنى<input value={minimumDriverBalanceReason} onChange={event => setMinimumDriverBalanceReason(event.target.value)} placeholder="سبب واضح — مطلوب" /></label>
           <label>مهلة عرض الطلب للسائق (ثانية)<input type="number" min="5" max="3600" value={offerTimeout} onChange={event => setOfferTimeout(event.target.value)} placeholder="المدة بالثواني" /></label>
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={minimumDriverBalance.trim() === '' || !/^\\d+(\\.\\d{1,2})?$/.test(minimumDriverBalance) || Number(minimumDriverBalance) < 0 || minimumDriverBalanceReason.trim().length < 3 || busyAction === 'minimum-driver-balance'} onClick={() => void runAction('minimum-driver-balance', () => waselApi.updateAdminDriverMinimumBalance(minimumDriverBalance, minimumDriverBalanceReason.trim()), 'تم تحديث الحد الأدنى الإلزامي لرصيد السائق.')}>حفظ الحد الأدنى الإلزامي</button></div>
           <div className="wide"><button className="wa2-button wa2-primary" disabled={balanceThreshold.trim() !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(balanceThreshold)} onClick={() => {
             const timeout = offerTimeout.trim() ? Number(offerTimeout) : undefined;
             if (timeout !== undefined && (!Number.isInteger(timeout) || timeout < 5 || timeout > 3600)) { setError('أدخل مهلة صحيحة بين 5 و3600 ثانية.'); return; }
