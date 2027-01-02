@@ -46,9 +46,10 @@ test('restaurant location and hours writes enforce ownership/zone and validate H
   assert.match(migration, /wasel_my_restaurant_location/);
   assert.match(migration, /wasel_owner_update_restaurant_location/);
   assert.match(migration, /owner_user_id=v_actor/);
-  assert.match(migration, /ST_Covers\(z\.coverage_polygon/);
-  assert.match(migration, /wasel_set_restaurant_availability\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\)/);
-  assert.ok(migration.includes("p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+  assert.match(migration, /ST_Covers\\(z\\.coverage_polygon/);
+  assert.match(migration, /wasel_set_restaurant_availability\\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\\)/);
+  assert.ok(migration.includes("p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
+  assert.ok(migration.includes("p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
 });
 
 test('dispatch batches the nearest distance cohort for 30 seconds and has a server-side single winner gate', () => {
