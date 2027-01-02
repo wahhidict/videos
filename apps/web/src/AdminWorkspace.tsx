@@ -438,7 +438,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       if (parsed.type !== 'Polygon' || !Array.isArray(parsed.coordinates)) { setError('يجب أن تكون حدود المنطقة من نوع Polygon.'); return; }
       const lat = Number(zoneForm.centerLat);
       const lng = Number(zoneForm.centerLng);
-      if (!zoneForm.nameAr.trim() || !/^\\d+(\\.\\d{1,2})?$/.test(zoneForm.baseDeliveryFee) ||
+      if (!zoneForm.nameAr.trim() || !/^\d+(\.\d{1,2})?$/.test(zoneForm.baseDeliveryFee) ||
           !Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
         setError('تحقق من اسم المنطقة والأجرة والإحداثيات.'); return;
       }
@@ -505,7 +505,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
           </label>
           <label>المبلغ<input inputMode="decimal" value={walletAdjustment.amount} onChange={event => setWalletAdjustment(old => ({ ...old, amount: event.target.value }))} placeholder="المبلغ الموجب" /></label>
           <label>سبب العملية<input value={walletAdjustment.reason} onChange={event => setWalletAdjustment(old => ({ ...old, reason: event.target.value }))} placeholder="سبب واضح — مطلوب" /></label>
-          <div className="wide"><button className="wa2-button wa2-primary" disabled={!walletAdjustment.driverId || !/^\\d+(\\.\\d{1,2})?$/.test(walletAdjustment.amount) || Number(walletAdjustment.amount) <= 0 || walletAdjustment.reason.trim().length < 3 || busyAction === 'wallet-adjust'} onClick={() => void runAction('wallet-adjust', async () => {
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={!walletAdjustment.driverId || !/^\d+(\.\d{1,2})?$/.test(walletAdjustment.amount) || Number(walletAdjustment.amount) <= 0 || walletAdjustment.reason.trim().length < 3 || busyAction === 'wallet-adjust'} onClick={() => void runAction('wallet-adjust', async () => {
             const result = await waselApi.adjustAdminDriverWallet({
               driverId: walletAdjustment.driverId, direction: walletAdjustment.direction,
               amount: walletAdjustment.amount, reason: walletAdjustment.reason.trim(),
@@ -562,8 +562,8 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
           <label>الحد الأدنى الإلزامي لرصيد السائق<input inputMode="decimal" value={minimumDriverBalance} onChange={event => setMinimumDriverBalance(event.target.value)} placeholder="0 = لا يوجد حد عام" /></label>
           <label>سبب تعديل الحد الأدنى<input value={minimumDriverBalanceReason} onChange={event => setMinimumDriverBalanceReason(event.target.value)} placeholder="سبب واضح — مطلوب" /></label>
           <label>مهلة عرض الطلب للسائق (ثانية)<input type="number" min="5" max="3600" value={offerTimeout} onChange={event => setOfferTimeout(event.target.value)} placeholder="المدة بالثواني" /></label>
-          <div className="wide"><button className="wa2-button wa2-primary" disabled={minimumDriverBalance.trim() === '' || !/^\\d+(\\.\\d{1,2})?$/.test(minimumDriverBalance) || Number(minimumDriverBalance) < 0 || minimumDriverBalanceReason.trim().length < 3 || busyAction === 'minimum-driver-balance'} onClick={() => void runAction('minimum-driver-balance', () => waselApi.updateAdminDriverMinimumBalance(minimumDriverBalance, minimumDriverBalanceReason.trim()), 'تم تحديث الحد الأدنى الإلزامي لرصيد السائق.')}>حفظ الحد الأدنى الإلزامي</button></div>
-          <div className="wide"><button className="wa2-button wa2-primary" disabled={balanceThreshold.trim() !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(balanceThreshold)} onClick={() => {
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={minimumDriverBalance.trim() === '' || !/^\d+(\.\d{1,2})?$/.test(minimumDriverBalance) || Number(minimumDriverBalance) < 0 || minimumDriverBalanceReason.trim().length < 3 || busyAction === 'minimum-driver-balance'} onClick={() => void runAction('minimum-driver-balance', () => waselApi.updateAdminDriverMinimumBalance(minimumDriverBalance, minimumDriverBalanceReason.trim()), 'تم تحديث الحد الأدنى الإلزامي لرصيد السائق.')}>حفظ الحد الأدنى الإلزامي</button></div>
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={balanceThreshold.trim() !== '' && !/^\d+(\.\d{1,2})?$/.test(balanceThreshold)} onClick={() => {
             const timeout = offerTimeout.trim() ? Number(offerTimeout) : undefined;
             if (timeout !== undefined && (!Number.isInteger(timeout) || timeout < 5 || timeout > 3600)) { setError('أدخل مهلة صحيحة بين 5 و3600 ثانية.'); return; }
             void runAction('settings', () => waselApi.updateAdminSettings({
