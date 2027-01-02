@@ -1,9 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { waselApi } from './api/client';
 import type { AuthSession } from './api/client';
-import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import './styles/admin-workspace.css';
+
+type RestaurantPointPickerProps = {
+  latitude: number;
+  longitude: number;
+  onChange: (latitude: number, longitude: number) => void;
+};
+
+function RestaurantPointPicker({ latitude, longitude, onChange }: RestaurantPointPickerProps) {
+  useMapEvents({
+    click(event) { onChange(event.latlng.lat, event.latlng.lng); },
+  });
+  return (
+    <CircleMarker
+      center={[latitude, longitude]}
+      radius={10}
+      pathOptions={{ color: '#0E4D3B', fillColor: '#F25C2A', fillOpacity: 0.95, weight: 3 }}
+    >
+      <Popup>موقع المطعم المحدد</Popup>
+    </CircleMarker>
+  );
+}
 
 type Row = Record<string, any>;
 type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'finance' | 'settings' | 'accounts' | 'audit';
@@ -116,6 +137,8 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
   const [busyAction, setBusyAction] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
   const [restaurantReasons, setRestaurantReasons] = useState<Record<string, string>>({});
+  const [restaurantLocationDrafts, setRestaurantLocationDrafts] = useState<Record<string, { lat: number; lng: number }>>({});
+  const [restaurantLocationReasons, setRestaurantLocationReasons] = useState<Record<string, string>>({});
   const [driverReasons, setDriverReasons] = useState<Record<string, string>>({});
   const [driverZones, setDriverZones] = useState<Record<string, string>>({});
   const [topupReasons, setTopupReasons] = useState<Record<string, string>>({});
@@ -319,6 +342,50 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
               <span>المنطقة <b>{valueOf(restaurant.zone_name_ar)}</b></span>
               <span>أجرة التوصيل <b>{money(restaurant.delivery_fee)}</b></span>
             </div>
+            {Number.isFinite(Number(restaurant.location_lat)) && Number.isFinite(Number(restaurant.location_lng)) && (
+              (() => {
+                const current = restaurantLocationDrafts[restaurant.id] || {
+                  lat: Number(restaurant.location_lat), lng: Number(restaurant.location_lng),
+                };
+                const reasonText = restaurantLocationReasons[restaurant.id] || '';
+                return <div className="wa2-location-editor">
+                  <b>تصحيح موقع المطعم</b>
+                  <p>انقر على الخريطة لتحديد الموقع الجديد. لا يمكن الحفظ خارج منطقة الخدمة أو أثناء وجود طلبات نشطة.</p>
+                  <MapContainer
+                    center={[current.lat, current.lng]}
+                    zoom={15}
+                    scrollWheelZoom={false}
+                    style={{ height: 220, width: '100%', borderRadius: 14, marginTop: 10 }}
+                  >
+                    <TileLayer
+                      attribution='&copy; OpenStreetMap contributors'
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    <RestaurantPointPicker
+                      latitude={current.lat}
+                      longitude={current.lng}
+                      onChange={(lat, lng) => setRestaurantLocationDrafts(old => ({
+                        ...old, [restaurant.id]: { lat, lng },
+                      }))}
+                    />
+                  </MapContainer>
+                  <div className="wa2-review">
+                    <input
+                      value={reasonText}
+                      onChange={event => setRestaurantLocationReasons(old => ({ ...old, [restaurant.id]: event.target.value }))}
+                      placeholder="سبب تعديل الموقع — مطلوب"
+                    />
+                    <button
+                      className="wa2-button wa2-primary"
+                      disabled={reasonText.trim().length < 3 || busyAction === 'restaurant-location-' + restaurant.id}
+                      onClick={() => void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(
+                        restaurant.id, current.lat, current.lng, reasonText.trim(),
+                      ), 'تم تحديث موقع المطعم والتحقق منه داخل منطقة الخدمة.')}
+                    >حفظ الموقع الجديد</button>
+                  </div>
+                </div>;
+              })()
+            )}
             {restaurant.status === 'PENDING_REVIEW' && !restaurant.deleted_at && <div className="wa2-review">
               {issue && <p className="wa2-hint">{issue}</p>}
               <input value={reason} onChange={event => setRestaurantReasons(old => ({ ...old, [restaurant.id]: event.target.value }))} placeholder="سبب الاعتماد أو الرفض — مطلوب" />
