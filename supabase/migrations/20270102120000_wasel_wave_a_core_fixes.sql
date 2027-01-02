@@ -657,11 +657,19 @@ BEGIN
   END IF;
 
   IF p_is_online THEN
-    SELECT COALESCE(w.prepaid_balance_p, 0), COALESCE(ps.minimum_driver_prepaid_balance, 0)
-      INTO v_wallet_balance, v_minimum_balance
-      FROM public.driver_wallets w
-      LEFT JOIN public.platform_settings ps ON ps.id = 1
-     WHERE w.driver_id = v_actor_id;
+    SELECT COALESCE(prepaid_balance_p, 0)
+      INTO v_wallet_balance
+      FROM public.driver_wallets
+     WHERE driver_id = v_actor_id
+     FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'DRIVER_WALLET_NOT_FOUND'
+        USING ERRCODE = 'P0002';
+    END IF;
+    SELECT COALESCE(minimum_driver_prepaid_balance, 0)
+      INTO v_minimum_balance
+      FROM public.platform_settings
+     WHERE id = 1;
     v_wallet_balance := COALESCE(v_wallet_balance, 0);
     v_minimum_balance := COALESCE(v_minimum_balance, 0);
     IF v_wallet_balance < v_minimum_balance THEN
