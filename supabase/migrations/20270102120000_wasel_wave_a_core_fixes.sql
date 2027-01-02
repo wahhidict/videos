@@ -234,11 +234,16 @@ $function$;
 REVOKE ALL ON FUNCTION public.wasel_order_tracking_snapshot(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.wasel_order_tracking_snapshot(uuid) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.wasel_set_restaurant_availability(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private', 'auth', 'extensions'
+CREATE OR REPLACE FUNCTION public.wasel_set_restaurant_availability(
+  p_restaurant_id uuid,
+  p_is_temporarily_closed boolean,
+  p_opens_at text,
+  p_closes_at text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, auth, extensions
 AS $function$
 DECLARE
   v_actor_id uuid := private.current_app_user_id();
@@ -247,7 +252,8 @@ BEGIN
   IF auth.uid() IS NULL OR v_actor_id IS NULL
      OR p_restaurant_id IS NULL OR p_is_temporarily_closed IS NULL
      OR p_opens_at IS NULL OR p_closes_at IS NULL
-     OR p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+     OR p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+     OR p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN
     RAISE EXCEPTION 'INVALID_RESTAURANT_AVAILABILITY_REQUEST' USING ERRCODE = '22023';
   END IF;
 
@@ -277,7 +283,7 @@ BEGIN
     'workingHours', jsonb_build_object('open', btrim(p_opens_at), 'close', btrim(p_closes_at))
   );
 END
-$function$
+$function$;
 ;
      OR p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
     RAISE EXCEPTION 'INVALID_RESTAURANT_AVAILABILITY_REQUEST' USING ERRCODE = '22023';
@@ -465,6 +471,7 @@ BEGIN
   IF p_driver_id IS NULL OR p_direction IS NULL OR p_direction NOT IN ('CREDIT','DEBIT')
      OR p_amount IS NULL OR p_amount <= 0 OR p_amount > 1000000000
      OR p_amount::text IN ('NaN','Infinity','-Infinity')
+     OR p_amount <> round(p_amount,2)
      OR p_reason IS NULL OR length(btrim(p_reason)) < 3 OR length(p_reason)>500
      OR p_request_id IS NULL THEN
     RAISE EXCEPTION 'INVALID_WALLET_ADJUSTMENT' USING ERRCODE='22023';
