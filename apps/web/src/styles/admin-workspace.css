@@ -199,6 +199,19 @@
 }
 .wa2-form textarea { resize: vertical; min-height: 115px; line-height: 1.7; direction: ltr; text-align: left; font-family: ui-monospace, monospace; }
 .wa2-form .wide { grid-column: 1/-1; }
+.wa2-form select {
+  width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--wa2-line);
+  border-radius: 9px; background: #fff; color: var(--wa2-ink);
+  padding: 9px 11px; font: inherit; font-size: 10px;
+}
+.wa2-location-editor {
+  margin-top: 14px; padding: 13px; border: 1px solid var(--wa2-line);
+  border-radius: 14px; background: #fbfaf7;
+}
+.wa2-location-editor > b { display: block; color: var(--wa2-ink); font-size: 11px; }
+.wa2-location-editor > p { margin: 5px 0 0; color: var(--wa2-muted); font-size: 9px; line-height: 1.7; }
+.wa2-location-editor .leaflet-container { z-index: 0; }
+
 .wa2-zone-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .wa2-zone { border: 1px solid #ecefe8; border-radius: 12px; padding: 13px; }
 .wa2-zone > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
