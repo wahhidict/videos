@@ -6,6 +6,7 @@ on:
     branches:
       - wasel-delivery
       - wasel-supabase-unification
+      - cleanup/wave-3
     paths:
       - "apps/mobile/**"
       - "backend/**"
