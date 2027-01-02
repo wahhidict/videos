@@ -1,5 +1,6 @@
 import type { AuthSession, UserRole } from './client';
 import { waselSupabase } from './supabase';
+import { mapAdminTopupRecord } from './admin-topup-mapper.mjs';
 
 type Row = Record<string, any>;
 
@@ -416,8 +417,7 @@ export class SupabaseWaselApiClient {
       } else if (path) {
         proofUrl = path;
       }
-      return {...t,...driver,driver_id:t.driver_id,driver_name:driver.full_name,
-        proof_reference:proof.proof_reference,proof_file_url:proofUrl};
+      return mapAdminTopupRecord(t, driver, proofUrl, proof);
     }));
   }
 
@@ -498,6 +498,19 @@ export class SupabaseWaselApiClient {
     requireAdmin(this.snapshot);
     return invokeRpc('wasel_admin_review_driver',{
       p_driver_id:driverId,p_approve:isVerified,p_zone_id:zoneId,p_reason:reason,
+    });
+  }
+
+  async adjustAdminDriverWallet(input:{
+    driverId:string;direction:'CREDIT'|'DEBIT';amount:string;reason:string;requestId:string;
+  }){
+    requireAdmin(this.snapshot);
+    return invokeRpc('wasel_admin_adjust_driver_wallet',{
+      p_driver_id:input.driverId,
+      p_direction:input.direction,
+      p_amount:numberOf(input.amount),
+      p_reason:input.reason,
+      p_request_id:input.requestId,
     });
   }
 
