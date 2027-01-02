@@ -188,7 +188,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#D5D1CA",
+        "line-color": "#B8B1A5",
         "line-width": [
           "interpolate",
           [
@@ -198,11 +198,11 @@
             "zoom"
           ],
           8,
-          1.2,
+          1.5,
           12,
-          3.5,
+          4.1,
           16,
-          8
+          9
         ]
       }
     },
@@ -233,7 +233,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FFFFFF",
+        "line-color": "#FFFDF8",
         "line-width": [
           "interpolate",
           [
@@ -243,11 +243,11 @@
             "zoom"
           ],
           8,
-          0.7,
+          1,
           12,
-          2.4,
+          3,
           16,
-          6
+          7
         ]
       }
     },
@@ -277,7 +277,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FFFFFF",
+        "line-color": "#E7E1D8",
         "line-width": [
           "interpolate",
           [
@@ -287,13 +287,13 @@
             "zoom"
           ],
           11,
-          0.35,
+          0.5,
           14,
-          1.2,
+          1.5,
           16,
-          3.2
+          3.6
         ],
-        "line-opacity": 0.95
+        "line-opacity": 1
       }
     },
     {
@@ -337,14 +337,14 @@
         "text-font": [
           "Noto Sans Regular"
         ],
-        "text-size": 10,
+        "text-size": 11,
         "text-max-angle": 30,
         "text-allow-overlap": false
       },
       "paint": {
-        "text-color": "#65717C",
-        "text-halo-color": "#FFFFFF",
-        "text-halo-width": 1
+        "text-color": "#26332F",
+        "text-halo-color": "#FAF8F5",
+        "text-halo-width": 1.6
       }
     },
     {
@@ -416,9 +416,9 @@
         "text-ignore-placement": false
       },
       "paint": {
-        "text-color": "#46515B",
-        "text-halo-color": "#F4F6F8",
-        "text-halo-width": 1.2
+        "text-color": "#1F1C18",
+        "text-halo-color": "#FAF8F5",
+        "text-halo-width": 1.8
       }
     }
   ]
