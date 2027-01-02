@@ -1,0 +1,42 @@
+import { spawnSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const mobile = resolve(root, 'apps/mobile');
+const shell = process.platform === 'win32';
+
+function run(command, cwd) {
+  console.log(`\n> ${command}\n`);
+  const result = spawnSync(command, {
+    cwd,
+    stdio: 'inherit',
+    shell,
+    env: process.env,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
+}
+
+run('npm ci', root);
+if (process.env.DATABASE_URL) {
+  run('npm run test:db', root);
+} else {
+  console.log('DATABASE_URL is not set; isolated PostGIS database integration tests are skipped.');
+}
+run('npm run test:domain', root);
+run('npm run test:topup', root);
+run('npm run test:wave-a', root);
+run('npm run build:web', root);
+run('npm run build:api', root);
+run('flutter pub get', mobile);
+run('dart format lib test', mobile);
+run('flutter analyze --no-fatal-infos', mobile);
+run('flutter test --dart-define=WASEL_USE_SUPABASE=false', mobile);
+run(
+  'flutter build apk --debug --dart-define=WASEL_USE_SUPABASE=true --dart-define=SUPABASE_URL=https://tvylfueqtysgwroeoanm.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY',
+  mobile,
+);
+console.log('\nWave A verification completed.');
