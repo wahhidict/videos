@@ -21,10 +21,15 @@ function run(command, cwd) {
 }
 
 run('npm ci', root);
-if (process.env.DATABASE_URL) {
+if (process.env.WASEL_TEST_DATABASE_URL) {
+  const testDatabaseHost = new URL(process.env.WASEL_TEST_DATABASE_URL).hostname;
+  if (!['localhost', '127.0.0.1', '::1'].includes(testDatabaseHost)) {
+    throw new Error('WASEL_TEST_DATABASE_URL must point to a local isolated PostGIS test database; remote databases are blocked.');
+  }
+  process.env.DATABASE_URL = process.env.WASEL_TEST_DATABASE_URL;
   run('npm run test:db', root);
 } else {
-  console.log('DATABASE_URL is not set; isolated PostGIS database integration tests are skipped.');
+  console.log('WASEL_TEST_DATABASE_URL is not set; isolated PostGIS database integration tests are skipped.');
 }
 run('npm run test:domain', root);
 run('npm run test:topup', root);
