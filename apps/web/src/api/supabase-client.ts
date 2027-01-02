@@ -434,18 +434,20 @@ export class SupabaseWaselApiClient {
     if(!restaurants.length)return [];
     const ownerIds=[...new Set(restaurants.map(x=>x.owner_user_id))];
     const zoneIds=[...new Set(restaurants.map(x=>x.zone_id))];
-    const [users,zones]=await Promise.all([
+    const [users,zones,points]=await Promise.all([
       rows('users',q=>q.select('id,full_name,email,phone').in('id',ownerIds)),
       rows('service_zones',q=>q.select('id,name_ar,city_name').in('id',zoneIds)),
+      invokeRpc('wasel_admin_list_restaurant_locations',{}),
     ]);
+    const pointById = new Map((Array.isArray(points) ? points : []).map((point: Row) => [point.restaurant_id, point]));
     return restaurants.map(r=>{
       const owner=users.find(x=>x.id===r.owner_user_id)||{};
       const zone=zones.find(x=>x.id===r.zone_id)||{};
-      const point=(r.location as any)?.coordinates;
+      const point=pointById.get(r.id) as Row | undefined;
       return {...r,owner_name:owner.full_name,owner_email:owner.email,owner_phone:owner.phone,
         zone_name_ar:zone.name_ar||null,
-        location_lng:Array.isArray(point)?point[0]:null,
-        location_lat:Array.isArray(point)?point[1]:null,
+        location_lng:point?.longitude ?? null,
+        location_lat:point?.latitude ?? null,
         is_open_now:r.status==='ACTIVE'&&!r.is_temporarily_closed};
     });
   }
