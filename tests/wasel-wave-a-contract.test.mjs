@@ -45,8 +45,60 @@ test('restaurant location and hours writes enforce ownership/zone and validate H
   assert.match(migration, /owner_user_id=v_actor/);
   assert.match(migration, /ST_Covers\(z\.coverage_polygon/);
   assert.match(migration, /wasel_set_restaurant_availability\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\)/);
-  assert.match(migration, /p_opens_at !~/);
-  assert.match(migration, /p_closes_at !~/);
+  assert.ok(migration.includes("p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+});
+
+test('dispatch batches the nearest distance cohort for 30 seconds and has a server-side single winner gate', () => {
+  assert.match(dispatch, /COALESCE\(driver_offer_timeout_seconds, 30\)/);
+  assert.match(dispatch, /floor\(\(e\.distance_m - m\.minimum_m\) \/ v_band\)::integer \+ 1/);
+  assert.match(dispatch, /SELECT \* INTO v_order[\s\S]*FOR UPDATE/);
+  assert.match(dispatch, /Atomically make this driver the only winner and cancel every sibling\/farther offer/);
+  assert.match(dispatch, /SET status = CASE WHEN driver_id = v_actor_id THEN 'ACCEPTED' ELSE 'CANCELLED' END/);
+});
+
+test('mobile tracking uses fit-to-points framing, approximate dashed segments, and a draggable sheet', () => {
+  assert.match(tracking, /CameraUpdate\.points\(/);
+  assert.match(tracking, /approximateSegments/);
+  assert.match(tracking, /DraggableScrollableSheet\(/);
+  assert.match(tracking, /مسار تقريبي · لا يوجد ETA/);
+  assert.match(tracking, /المطعم/);
+  assert.match(tracking, /السائق/);
+  assert.match(tracking, /الزبون/);
+});
+
+test('restaurant owner loads and saves the existing restaurant coordinates', () => {
+  assert.match(owner, /_restaurantLat = currentRestaurantLat/);
+  assert.match(owner, /_chooseExistingRestaurantLocation/);
+  assert.match(owner, /updateMyRestaurantLocation\(/);
+});
+"));
+  assert.ok(migration.includes("p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+});
+
+test('dispatch batches the nearest distance cohort for 30 seconds and has a server-side single winner gate', () => {
+  assert.match(dispatch, /COALESCE\(driver_offer_timeout_seconds, 30\)/);
+  assert.match(dispatch, /floor\(\(e\.distance_m - m\.minimum_m\) \/ v_band\)::integer \+ 1/);
+  assert.match(dispatch, /SELECT \* INTO v_order[\s\S]*FOR UPDATE/);
+  assert.match(dispatch, /Atomically make this driver the only winner and cancel every sibling\/farther offer/);
+  assert.match(dispatch, /SET status = CASE WHEN driver_id = v_actor_id THEN 'ACCEPTED' ELSE 'CANCELLED' END/);
+});
+
+test('mobile tracking uses fit-to-points framing, approximate dashed segments, and a draggable sheet', () => {
+  assert.match(tracking, /CameraUpdate\.points\(/);
+  assert.match(tracking, /approximateSegments/);
+  assert.match(tracking, /DraggableScrollableSheet\(/);
+  assert.match(tracking, /مسار تقريبي · لا يوجد ETA/);
+  assert.match(tracking, /المطعم/);
+  assert.match(tracking, /السائق/);
+  assert.match(tracking, /الزبون/);
+});
+
+test('restaurant owner loads and saves the existing restaurant coordinates', () => {
+  assert.match(owner, /_restaurantLat = currentRestaurantLat/);
+  assert.match(owner, /_chooseExistingRestaurantLocation/);
+  assert.match(owner, /updateMyRestaurantLocation\(/);
+});
+"));
 });
 
 test('dispatch batches the nearest distance cohort for 30 seconds and has a server-side single winner gate', () => {
