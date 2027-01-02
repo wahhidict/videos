@@ -304,7 +304,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       destinationPoint,
       ...routePoints,
     ];
-    final approximateSegments = <Feature>[];
+    final approximateSegments = <Feature<LineString>>[];
     if (!hasDrivingRoute && driverPoint != null) {
       for (var index = 0; index < 7; index++) {
         final start = index * 0.14;
@@ -314,7 +314,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               lat: driverPoint.lat + (destinationPoint.lat - driverPoint.lat) * t,
             );
         approximateSegments.add(
-          Feature(geometry: LineString.from([interpolate(start), interpolate(end)])),
+          Feature<LineString>(geometry: LineString.from([interpolate(start), interpolate(end)])),
         );
       }
     }
