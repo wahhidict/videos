@@ -345,7 +345,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
               <span>المنطقة <b>{valueOf(restaurant.zone_name_ar)}</b></span>
               <span>أجرة التوصيل <b>{money(restaurant.delivery_fee)}</b></span>
             </div>
-            {Number.isFinite(Number(restaurant.location_lat)) && Number.isFinite(Number(restaurant.location_lng)) && (
+            {restaurant.location_lat != null && restaurant.location_lng != null && Number.isFinite(Number(restaurant.location_lat)) && Number.isFinite(Number(restaurant.location_lng)) && (
               (() => {
                 const current = restaurantLocationDrafts[restaurant.id] || {
                   lat: Number(restaurant.location_lat), lng: Number(restaurant.location_lng),
