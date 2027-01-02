@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - wasel-delivery
+      - fix/wave-a-core
     paths-ignore:
       - "docs/**"
       - "*.md"
@@ -13,6 +14,7 @@ on:
       - wasel-delivery
       - cleanup/wave-1
       - cleanup/wave-2
+      - cleanup/wave-3
 
 permissions:
   contents: read
@@ -40,6 +42,9 @@ jobs:
 
       - name: Domain tests
         run: npm run test:domain
+
+      - name: Topup identity regression test
+        run: npm run test:topup
 
       - name: Build web app
         run: npm run build:web
