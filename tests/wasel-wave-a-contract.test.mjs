@@ -37,7 +37,7 @@ test('manual wallet adjustment is admin-only, idempotent, atomic, audited, and c
 test('driver online guard uses the configured minimum prepaid balance', () => {
   assert.match(migration, /DRIVER_PREPAID_BALANCE_BELOW_MINIMUM/);
   assert.match(migration, /minimum_driver_prepaid_balance/);
-  assert.match(migration, /FROM public\\.driver_wallets[\\s\\S]*FOR UPDATE/);
+  assert.match(migration, /FROM public\.driver_wallets[\s\S]*FOR UPDATE/);
   assert.match(migration, /wasel_admin_update_driver_balance_minimum/);
 });
 
@@ -46,8 +46,8 @@ test('restaurant location and hours writes enforce ownership/zone and validate H
   assert.match(migration, /wasel_my_restaurant_location/);
   assert.match(migration, /wasel_owner_update_restaurant_location/);
   assert.match(migration, /owner_user_id=v_actor/);
-  assert.match(migration, /ST_Covers\\(z\\.coverage_polygon/);
-  assert.match(migration, /wasel_set_restaurant_availability\\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\\)/);
+  assert.match(migration, /ST_Covers\(z\.coverage_polygon/);
+  assert.match(migration, /wasel_set_restaurant_availability\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\)/);
   assert.ok(migration.includes("p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
   assert.ok(migration.includes("p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
 });
