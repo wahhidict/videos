@@ -69,9 +69,12 @@ jobs:
           if gradle_path.exists():
               gradle_text = gradle_path.read_text(encoding="utf-8")
               gradle_text = gradle_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 24")
+              gradle_text = gradle_text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 37")
               gradle_path.write_text(gradle_text, encoding="utf-8")
               if "minSdk = 24" not in gradle_text:
                   raise SystemExit("MapLibre requires Android minSdk 24")
+              if "compileSdk = 37" not in gradle_text:
+                  raise SystemExit("permission_handler_android requires Android compileSdk 37")
           debug_manifest = Path("android/app/src/debug/AndroidManifest.xml")
           debug_manifest.parent.mkdir(parents=True, exist_ok=True)
           debug_manifest.write_text(
