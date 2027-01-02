@@ -72,14 +72,17 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       final phone = await widget.api.getMyPhone();
       double? currentRestaurantLat;
       double? currentRestaurantLng;
+      currentRestaurantLat = double.tryParse(restaurant?['location_lat']?.toString() ?? '');
+      currentRestaurantLng = double.tryParse(restaurant?['location_lng']?.toString() ?? '');
       final rawLocation = restaurant?['location'];
-      if (rawLocation is Map && rawLocation['coordinates'] is List) {
+      if ((currentRestaurantLat == null || currentRestaurantLng == null) &&
+          rawLocation is Map && rawLocation['coordinates'] is List) {
         final coordinates = rawLocation['coordinates'] as List;
         if (coordinates.length >= 2 && coordinates[0] is num && coordinates[1] is num) {
           currentRestaurantLng = (coordinates[0] as num).toDouble();
           currentRestaurantLat = (coordinates[1] as num).toDouble();
         }
-      } else if (rawLocation is String) {
+      } else if ((currentRestaurantLat == null || currentRestaurantLng == null) && rawLocation is String) {
         final match = RegExp(r'POINT\s*\(\s*(-?[0-9.]+)\s+(-?[0-9.]+)\s*\)', caseSensitive: false).firstMatch(rawLocation);
         if (match != null) {
           currentRestaurantLng = double.tryParse(match.group(1)!);
