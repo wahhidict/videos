@@ -52,6 +52,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   String? _error;
   DateTime? _lastUpdated;
   Map<String, dynamic>? _driverLocation;
+  MapController? _trackingMapController;
   RealtimeChannel? _orderChannel;
   bool _realtimeConnected = false;
 
@@ -202,7 +203,38 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         _order['id'].toString(),
       );
       if (!mounted) return;
-      setState(() => _driverLocation = result);
+      final snapshot = Map<String, dynamic>.from(result);
+      setState(() => _driverLocation = snapshot);
+      final points = <Geographic>[];
+      for (final key in ['restaurant', 'driver', 'destination']) {
+        final value = snapshot[key];
+        if (value is Map && value['lat'] is num && value['lng'] is num) {
+          final lat = (value['lat'] as num).toDouble();
+          final lng = (value['lng'] as num).toDouble();
+          if (lat.isFinite && lng.isFinite && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            points.add(Geographic(lon: lng, lat: lat));
+          }
+        }
+      }
+      final route = snapshot['route'];
+      final coordinates = route is Map ? route['coordinates'] : null;
+      if (coordinates is List) {
+        for (final pair in coordinates.whereType<List>()) {
+          if (pair.length >= 2 && pair[0] is num && pair[1] is num) {
+            final lng = (pair[0] as num).toDouble();
+            final lat = (pair[1] as num).toDouble();
+            if (lat.isFinite && lng.isFinite && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+              points.add(Geographic(lon: lng, lat: lat));
+            }
+          }
+        }
+      }
+      final controller = _trackingMapController;
+      if (controller != null && points.length >= 2) {
+        await controller.animateCamera(
+          CameraUpdate.points(points, margin: const EdgeInsets.fromLTRB(44, 44, 44, 56), maxZoom: 15),
+        );
+      }
     } catch (_) {
       // Order status remains usable if GPS or routing is temporarily unavailable.
     }
@@ -270,6 +302,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       if (restaurantPoint != null) restaurantPoint,
       if (driverPoint != null) driverPoint,
       destinationPoint,
+      ...routePoints,
     ];
     final approximateSegments = <Feature>[];
     if (!hasDrivingRoute && driverPoint != null) {
@@ -292,6 +325,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         children: [
           Positioned.fill(
             child: MapLibreMap(
+              onMapCreated: (controller) {
+                _trackingMapController = controller;
+              },
               options: MapOptions(
                 style: MapStyle.asset(isDark ? _darkMapStyle : _lightMapStyle),
                 initCamera: CameraUpdate.points(
@@ -799,7 +835,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: MediaQuery.sizeOf(context).height * 0.62,
+                  height: MediaQuery.sizeOf(context).height * 0.58,
                   child: _driverMapCard(),
                 ),
                 DraggableScrollableSheet(
