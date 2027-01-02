@@ -500,6 +500,77 @@ REVOKE ALL ON FUNCTION public.wasel_admin_adjust_driver_wallet(uuid,text,numeric
 GRANT EXECUTE ON FUNCTION public.wasel_admin_adjust_driver_wallet(uuid,text,numeric,text,uuid)
   TO authenticated;
 
+ALTER TABLE public.platform_settings
+  ADD COLUMN IF NOT EXISTS minimum_driver_prepaid_balance numeric(14,2) NOT NULL DEFAULT 0;
+
+DO $migration$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid='public.platform_settings'::regclass
+       AND conname='platform_settings_minimum_driver_prepaid_balance_check'
+  ) THEN
+    ALTER TABLE public.platform_settings
+      ADD CONSTRAINT platform_settings_minimum_driver_prepaid_balance_check
+      CHECK (minimum_driver_prepaid_balance >= 0);
+  END IF;
+END
+$migration$;
+
+CREATE OR REPLACE FUNCTION public.wasel_admin_update_driver_balance_minimum(
+  p_minimum_balance numeric,
+  p_reason text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, auth, extensions
+AS $function$
+DECLARE
+  v_actor uuid := private.current_app_user_id();
+  v_previous numeric(14,2);
+  v_request text := gen_random_uuid()::text;
+BEGIN
+  IF auth.uid() IS NULL OR v_actor IS NULL
+     OR NOT (private.has_role('ADMIN') OR private.has_role('SUPER_ADMIN')) THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501';
+  END IF;
+  IF p_minimum_balance IS NULL OR p_minimum_balance < 0
+     OR p_minimum_balance > 1000000000
+     OR p_minimum_balance::text IN ('NaN','Infinity','-Infinity')
+     OR p_minimum_balance <> round(p_minimum_balance,2)
+     OR p_reason IS NULL OR length(btrim(p_reason)) < 3 OR length(p_reason)>500 THEN
+    RAISE EXCEPTION 'INVALID_DRIVER_BALANCE_MINIMUM' USING ERRCODE='22023';
+  END IF;
+
+  SELECT minimum_driver_prepaid_balance INTO v_previous
+    FROM public.platform_settings
+   WHERE id=1
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PLATFORM_SETTINGS_NOT_FOUND' USING ERRCODE='P0002';
+  END IF;
+
+  UPDATE public.platform_settings
+     SET minimum_driver_prepaid_balance=p_minimum_balance,
+         updated_at=now()
+   WHERE id=1;
+
+  INSERT INTO public.audit_logs
+    (actor_user_id,action_type,entity_type,entity_id,previous_value,new_value,reason,request_reference)
+  VALUES
+    (v_actor,'DRIVER_BALANCE_MINIMUM_UPDATED','platform_settings','1',
+     v_previous::text,p_minimum_balance::text,btrim(p_reason),v_request);
+
+  RETURN jsonb_build_object(
+    'previousMinimumBalance',v_previous,
+    'minimumBalance',p_minimum_balance
+  );
+END
+$function$;
+REVOKE ALL ON FUNCTION public.wasel_admin_update_driver_balance_minimum(numeric,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.wasel_admin_update_driver_balance_minimum(numeric,text) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.wasel_set_driver_online(p_is_online boolean)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -551,7 +622,7 @@ BEGIN
   END IF;
 
   IF p_is_online THEN
-    SELECT COALESCE(w.prepaid_balance_p, 0), COALESCE(ps.low_balance_warning_threshold, 0)
+    SELECT COALESCE(w.prepaid_balance_p, 0), COALESCE(ps.minimum_driver_prepaid_balance, 0)
       INTO v_wallet_balance, v_minimum_balance
       FROM public.driver_wallets w
       LEFT JOIN public.platform_settings ps ON ps.id = 1
