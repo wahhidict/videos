@@ -34,14 +34,22 @@ class AuthSession {
   };
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
+    String requiredString(String key) {
+      final value = json[key];
+      if (value is! String || value.trim().isEmpty) {
+        throw WaselApiException('بيانات الجلسة غير مكتملة: $key');
+      }
+      return value;
+    }
+
     final rolesJson = json['roles'];
     return AuthSession(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      userId: json['userId'] as String,
-      email: json['email'] as String,
+      accessToken: requiredString('accessToken'),
+      refreshToken: requiredString('refreshToken'),
+      userId: requiredString('userId'),
+      email: requiredString('email'),
       roles: rolesJson is List
-          ? rolesJson.map((value) => value.toString()).toList()
+          ? rolesJson.whereType<String>().where((role) => role.isNotEmpty).toList(growable: false)
           : const [],
     );
   }
@@ -545,7 +553,11 @@ class WaselApi {
     );
     session = AuthSession.fromJson(data);
     await _persistSession();
-    return session!;
+    final registeredSession = session;
+    if (registeredSession == null) {
+      throw const WaselApiException('تعذر إنشاء جلسة التسجيل.');
+    }
+    return registeredSession;
   }
 
   Future<AuthSession> claimProfileInvite(String inviteToken) async {

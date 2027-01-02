@@ -11,6 +11,8 @@ on:
   pull_request:
     branches:
       - wasel-delivery
+      - cleanup/wave-1
+      - cleanup/wave-2
 
 permissions:
   contents: read

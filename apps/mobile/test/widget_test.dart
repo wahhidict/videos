@@ -3,7 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wasel_mobile/main.dart';
 
+void _noop() {}
+
 void main() {
+  testWidgets('admin entry is web-only and exposes the administration URL', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: AdminWebOnlyScreen(onLogout: _noop)),
+    );
+    expect(find.text('لوحة الإدارة متاحة عبر الويب فقط'), findsOneWidget);
+    expect(find.text('https://videos-dh7.pages.dev'), findsOneWidget);
+  });
+
   testWidgets('renders the Arabic WASEL login screen', (tester) async {
     const storageChannel = MethodChannel(
       'plugins.it_nomads.com/flutter_secure_storage',
@@ -47,3 +57,5 @@ void main() {
     expect(visiblePasswordEditor.obscureText, isFalse);
   });
 }
+
+

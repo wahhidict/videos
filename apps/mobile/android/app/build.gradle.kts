@@ -17,7 +17,7 @@ val hasReleaseSigning = listOf(
 
 android {
     namespace = "com.wasel.platform.wasel_mobile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

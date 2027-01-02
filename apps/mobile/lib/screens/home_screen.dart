@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../services/wasel_supabase.dart';
+import '../services/driver_background_location_service.dart';
+import '../utils/driver_wallet_summary.dart';
 import '../widgets/wasel_state_widgets.dart';
 import 'restaurant_owner_screen.dart';
 
@@ -32,7 +33,8 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   bool _isLoading = true;
   bool _isOnline = false;
   String? _error;
-  Timer? _driverLocationTimer;
+  final DriverBackgroundLocationService _backgroundLocation =
+      DriverBackgroundLocationService();
   Timer? _driverOrdersTimer;
   Timer? _restaurantOrdersTimer;
   bool _driverOrdersRefreshing = false;
@@ -45,10 +47,7 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   );
 
   double get _unpaidReceivablesAmount =>
-      (_walletData?['receivables'] as List? ?? const []).where((row) =>
-          row is Map && (row['status']?.toString() ?? 'UNPAID') == 'UNPAID')
-          .fold<double>(0, (total, row) => total +
-              (double.tryParse(row['amount_d']?.toString() ?? '0') ?? 0));
+      DriverWalletSummary.unpaidReceivablesTotal(_walletData?['receivables']);
 
   /// A driver may go online only after the account and assigned zone are active.
   /// The server remains the final authority and rechecks every transition.
@@ -109,26 +108,45 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
   }
 
   void _syncDriverLocationTracking() {
-    _driverLocationTimer?.cancel();
     _driverOrdersTimer?.cancel();
-    _driverLocationTimer = null;
+    unawaited(_backgroundLocation.stop());
     _driverOrdersTimer = null;
-    if (!_isDriver || !_isOnline) return;
+    if (!_isDriver || !_isOnline) {
+      unawaited(_backgroundLocation.stop());
+      return;
+    }
 
-    // Publish GPS every 15 seconds while online, including before any order exists,
-    // so the server can rank the next nearest-driver cohort from fresh coordinates.
-    unawaited(_sendDriverLocation());
+    unawaited(_startDriverBackgroundTracking());
     unawaited(_refreshDriverOrders());
-    _driverLocationTimer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) => unawaited(_sendDriverLocation()),
-    );
-    // A group offer is not an orders-table assignment yet, so poll the
-    // secure offers RPC while online and display new offers within a few seconds.
+    // Driver dispatch offers are served by a secure RPC rather than the
+    // orders table, so keep a short foreground refresh as a fallback.
     _driverOrdersTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => unawaited(_refreshDriverOrders()),
     );
+  }
+
+  Future<bool> _startDriverBackgroundTracking() async {
+    final started = await _backgroundLocation.start(
+      onPosition: (position) => widget.api.updateDriverLocation(
+        lat: position.latitude,
+        lng: position.longitude,
+        accuracyMeters: position.accuracy,
+      ),
+    );
+    if (!started && mounted) {
+      setState(() => _error =
+          'تعذر بدء تتبع الموقع بالخلفية. فعّل الموقع الدقيق والسماح بالموقع طوال الوقت من إعدادات Android ثم أعد المحاولة.');
+      if (_isOnline) {
+        try {
+          await widget.api.setDriverOnline(false);
+          if (mounted) setState(() => _isOnline = false);
+        } catch (_) {
+          // Keep the explicit error visible; the backend remains authoritative.
+        }
+      }
+    }
+    return started;
   }
 
   void _syncRestaurantOrderUpdates() {
@@ -213,38 +231,10 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
     }
   }
 
-  Future<void> _sendDriverLocation() async {
-    if (!mounted || !_isOnline) return;
-    try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) return;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever)
-        return;
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-      if (!mounted || !_isOnline || position.accuracy > 100) return;
-      await widget.api.updateDriverLocation(
-        lat: position.latitude,
-        lng: position.longitude,
-        accuracyMeters: position.accuracy,
-      );
-    } catch (_) {
-      // Location reporting is retried on the next foreground interval.
-    }
-  }
 
   @override
   void dispose() {
-    _driverLocationTimer?.cancel();
+    unawaited(_backgroundLocation.stop());
     _driverOrdersTimer?.cancel();
     _restaurantOrdersTimer?.cancel();
     final channel = _ordersChannel;
@@ -263,11 +253,19 @@ class _WaselHomeScreenState extends State<WaselHomeScreen> {
       return;
     }
     setState(() => _error = null);
+    if (online) {
+      final locationReady = await _startDriverBackgroundTracking();
+      if (!locationReady) return;
+    } else {
+      await _backgroundLocation.stop();
+    }
     try {
       final result = await widget.api.setDriverOnline(online);
       if (mounted) setState(() => _isOnline = result['is_online'] == true);
+      if (!online) await _backgroundLocation.stop();
       await _load();
     } on WaselApiException catch (error) {
+      if (online) await _backgroundLocation.stop();
       if (mounted) setState(() => _error = error.message);
     }
   }

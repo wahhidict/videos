@@ -1,6 +1,3 @@
-import 'package:flutter/widgets.dart';
-
-import '../api/wasel_api.dart';
 import 'home_screen.dart';
 
 /// Restaurant-only route entry. Shared order workflow primitives remain in
@@ -11,8 +8,5 @@ class RestaurantHomeScreen extends WaselHomeScreen {
     required super.api,
     required super.session,
     required super.onLogout,
-  }) : assert(
-          session.roles.contains('RESTAURANT_OWNER') ||
-              session.roles.contains('RESTAURANT_STAFF'),
-        );
+  });
 }
