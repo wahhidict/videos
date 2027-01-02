@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const mobile = resolve(root, 'apps/mobile');
-const shell = process.platform === 'win32';
+const shell = true;
 
 function run(command, cwd) {
   console.log(`\n> ${command}\n`);
