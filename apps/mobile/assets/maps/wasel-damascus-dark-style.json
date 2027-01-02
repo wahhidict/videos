@@ -189,7 +189,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#3A4652",
+        "line-color": "#4B5A62",
         "line-width": [
           "interpolate",
           [
@@ -199,11 +199,11 @@
             "zoom"
           ],
           8,
-          1.2,
+          1.5,
           12,
-          3.5,
+          4.1,
           16,
-          8
+          9
         ]
       }
     },
@@ -234,7 +234,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#9AA6B2",
+        "line-color": "#D2DBD8",
         "line-width": [
           "interpolate",
           [
@@ -244,11 +244,11 @@
             "zoom"
           ],
           8,
-          0.7,
+          1,
           12,
-          2.4,
+          3,
           16,
-          6
+          7
         ]
       }
     },
@@ -278,7 +278,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#6E7C88",
+        "line-color": "#9AA8A4",
         "line-width": [
           "interpolate",
           [
@@ -288,13 +288,13 @@
             "zoom"
           ],
           11,
-          0.35,
+          0.5,
           14,
-          1.2,
+          1.5,
           16,
-          3.2
+          3.6
         ],
-        "line-opacity": 0.95
+        "line-opacity": 1
       }
     },
     {
@@ -338,14 +338,14 @@
         "text-font": [
           "Noto Sans Regular"
         ],
-        "text-size": 10,
+        "text-size": 11,
         "text-max-angle": 30,
         "text-allow-overlap": false
       },
       "paint": {
-        "text-color": "#B8C2CC",
-        "text-halo-color": "#121A22",
-        "text-halo-width": 1
+        "text-color": "#F0F5F1",
+        "text-halo-color": "#18211F",
+        "text-halo-width": 1.6
       }
     },
     {
@@ -417,9 +417,9 @@
         "text-ignore-placement": false
       },
       "paint": {
-        "text-color": "#E1E8EE",
-        "text-halo-color": "#121A22",
-        "text-halo-width": 1.2
+        "text-color": "#F4F7F4",
+        "text-halo-color": "#18211F",
+        "text-halo-width": 1.8
       }
     }
   ]

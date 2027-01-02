@@ -13,7 +13,10 @@
     "build:api": "npm run build --workspace wasel-backend",
     "test:domain": "node --test tests/wasel-domain.test.mjs",
     "test:db": "node --test tests/wasel-db.integration.test.mjs",
-    "test:api-e2e": "node tests/wasel-api.e2e.mjs"
+    "test:api-e2e": "node tests/wasel-api.e2e.mjs",
+    "test:topup": "node --test tests/wasel-topup-mapping.test.mjs",
+    "test:wave-a": "node --test tests/wasel-wave-a-contract.test.mjs",
+    "verify:wave-a": "node scripts/verify-wave-a.mjs"
   },
   "engines": {
     "node": ">=22 <23",

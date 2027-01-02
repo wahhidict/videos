@@ -145,6 +145,12 @@ class WaselApi {
     if (raw.contains('DRIVER_NO_LONGER_ELIGIBLE')) {
       return 'لم تعد مستوفياً لشروط استلام هذا العرض. حدّث حالة الاتصال والمنطقة.';
     }
+    if (raw.contains('DRIVER_PREPAID_BALANCE_BELOW_MINIMUM')) {
+      return 'رصيد محفظتك أقل من الحد المطلوب لاستقبال الطلبات. اشحن المحفظة ثم حاول الاتصال مجدداً.';
+    }
+    if (raw.contains('DRIVER_WALLET_INSUFFICIENT_BALANCE')) {
+      return 'لا يمكن خصم هذا المبلغ لأن رصيد المحفظة غير كافٍ.';
+    }
     if (raw.contains('DRIVER_ONLINE_REQUIREMENTS_NOT_MET')) {
       return 'لا يمكنك الاتصال قبل اعتماد حساب السائق وتعيين منطقة خدمة فعّالة من الإدارة.';
     }
@@ -858,7 +864,17 @@ class WaselApi {
             .eq('owner_user_id', session?.userId ?? '')
             .isFilter('deleted_at', null)
             .maybeSingle();
-        return data == null ? null : Map<String, dynamic>.from(data);
+        if (data == null) return null;
+        final restaurant = Map<String, dynamic>.from(data);
+        final location = await WaselSupabase.client.rpc(
+          'wasel_my_restaurant_location',
+          params: {'p_restaurant_id': restaurant['id']},
+        );
+        if (location is Map) {
+          restaurant['location_lat'] = location['lat'];
+          restaurant['location_lng'] = location['lng'];
+        }
+        return restaurant;
       } catch (error) {
         throw WaselApiException(_supabaseErrorMessage(error));
       }
@@ -967,6 +983,8 @@ class WaselApi {
       final result = await _supabaseRpc('wasel_set_restaurant_availability', {
         'p_restaurant_id': restaurantId,
         'p_is_temporarily_closed': isTemporarilyClosed,
+        'p_opens_at': opensAt,
+        'p_closes_at': closesAt,
       });
       return Map<String, dynamic>.from(result);
     }
@@ -977,6 +995,28 @@ class WaselApi {
         'isTemporarilyClosed': isTemporarilyClosed,
         'workingHoursJson': {'open': opensAt, 'close': closesAt},
       },
+    );
+  }
+
+  Future<Map<String, dynamic>> updateMyRestaurantLocation({
+    required String restaurantId,
+    required double lat,
+    required double lng,
+    String reason = 'تحديث موقع المطعم من حساب صاحبه',
+  }) async {
+    if (_useSupabaseBackend) {
+      final result = await _supabaseRpc('wasel_owner_update_restaurant_location', {
+        'p_restaurant_id': restaurantId,
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_reason': reason,
+      });
+      return Map<String, dynamic>.from(result);
+    }
+    return await _request(
+      '/restaurants/$restaurantId/location',
+      method: 'PATCH',
+      body: {'lat': lat, 'lng': lng, 'reason': reason},
     );
   }
 

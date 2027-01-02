@@ -1,9 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { waselApi } from './api/client';
 import type { AuthSession } from './api/client';
-import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import './styles/admin-workspace.css';
+
+type RestaurantPointPickerProps = {
+  latitude: number;
+  longitude: number;
+  onChange: (latitude: number, longitude: number) => void;
+};
+
+function RestaurantPointPicker({ latitude, longitude, onChange }: RestaurantPointPickerProps) {
+  useMapEvents({
+    click(event) { onChange(event.latlng.lat, event.latlng.lng); },
+  });
+  return (
+    <CircleMarker
+      center={[latitude, longitude]}
+      radius={10}
+      pathOptions={{ color: '#0E4D3B', fillColor: '#F25C2A', fillOpacity: 0.95, weight: 3 }}
+    >
+      <Popup>موقع المطعم المحدد</Popup>
+    </CircleMarker>
+  );
+}
 
 type Row = Record<string, any>;
 type ViewKey = 'dashboard' | 'orders' | 'restaurants' | 'drivers' | 'zones' | 'finance' | 'settings' | 'accounts' | 'audit';
@@ -116,13 +137,21 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
   const [busyAction, setBusyAction] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
   const [restaurantReasons, setRestaurantReasons] = useState<Record<string, string>>({});
+  const [restaurantLocationDrafts, setRestaurantLocationDrafts] = useState<Record<string, { lat: number; lng: number }>>({});
+  const [restaurantLocationReasons, setRestaurantLocationReasons] = useState<Record<string, string>>({});
   const [driverReasons, setDriverReasons] = useState<Record<string, string>>({});
   const [driverZones, setDriverZones] = useState<Record<string, string>>({});
   const [topupReasons, setTopupReasons] = useState<Record<string, string>>({});
+  const [walletAdjustment, setWalletAdjustment] = useState({
+    driverId: '', direction: 'CREDIT' as 'CREDIT' | 'DEBIT', amount: '', reason: '',
+    requestId: crypto.randomUUID(),
+  });
   const [settlementInputs, setSettlementInputs] = useState<Record<string, { reference: string; notes: string }>>({});
   const [commissionRate, setCommissionRate] = useState('');
   const [commissionReason, setCommissionReason] = useState('');
   const [balanceThreshold, setBalanceThreshold] = useState('');
+  const [minimumDriverBalance, setMinimumDriverBalance] = useState('0');
+  const [minimumDriverBalanceReason, setMinimumDriverBalanceReason] = useState('تحديث الحد الأدنى لرصيد السائق');
   const [offerTimeout, setOfferTimeout] = useState('');
   const [zoneForm, setZoneForm] = useState({
     cityName: 'دمشق', nameAr: '', baseDeliveryFee: '', centerLat: '33.5138',
@@ -173,6 +202,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       setCommissionRate(next.kpis?.commissionRatePercent == null ? '' : String(next.kpis.commissionRatePercent));
       setBalanceThreshold(next.settings?.low_balance_warning_threshold == null ? '' : String(next.settings.low_balance_warning_threshold));
       setOfferTimeout(next.settings?.driver_offer_timeout_seconds == null ? '' : String(next.settings.driver_offer_timeout_seconds));
+      setMinimumDriverBalance(next.settings?.minimum_driver_prepaid_balance == null ? '0' : String(next.settings.minimum_driver_prepaid_balance));
       setLastUpdated(new Date().toISOString());
       const labels = ['الاتصال', 'المؤشرات', 'الإعدادات', 'الطلبات', 'المناطق', 'السائقون', 'المطاعم', 'طلبات الشحن', 'المستحقات', 'سجل النشاط', 'ربط الحسابات'];
       const failures = results.flatMap((result, index) => result.status === 'rejected'
@@ -315,6 +345,50 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
               <span>المنطقة <b>{valueOf(restaurant.zone_name_ar)}</b></span>
               <span>أجرة التوصيل <b>{money(restaurant.delivery_fee)}</b></span>
             </div>
+            {restaurant.location_lat != null && restaurant.location_lng != null && Number.isFinite(Number(restaurant.location_lat)) && Number.isFinite(Number(restaurant.location_lng)) && (
+              (() => {
+                const current = restaurantLocationDrafts[restaurant.id] || {
+                  lat: Number(restaurant.location_lat), lng: Number(restaurant.location_lng),
+                };
+                const reasonText = restaurantLocationReasons[restaurant.id] || '';
+                return <div className="wa2-location-editor">
+                  <b>تصحيح موقع المطعم</b>
+                  <p>انقر على الخريطة لتحديد الموقع الجديد. لا يمكن الحفظ خارج منطقة الخدمة أو أثناء وجود طلبات نشطة.</p>
+                  <MapContainer
+                    center={[current.lat, current.lng]}
+                    zoom={15}
+                    scrollWheelZoom={false}
+                    style={{ height: 220, width: '100%', borderRadius: 14, marginTop: 10 }}
+                  >
+                    <TileLayer
+                      attribution='&copy; OpenStreetMap contributors'
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    <RestaurantPointPicker
+                      latitude={current.lat}
+                      longitude={current.lng}
+                      onChange={(lat, lng) => setRestaurantLocationDrafts(old => ({
+                        ...old, [restaurant.id]: { lat, lng },
+                      }))}
+                    />
+                  </MapContainer>
+                  <div className="wa2-review">
+                    <input
+                      value={reasonText}
+                      onChange={event => setRestaurantLocationReasons(old => ({ ...old, [restaurant.id]: event.target.value }))}
+                      placeholder="سبب تعديل الموقع — مطلوب"
+                    />
+                    <button
+                      className="wa2-button wa2-primary"
+                      disabled={reasonText.trim().length < 3 || busyAction === 'restaurant-location-' + restaurant.id}
+                      onClick={() => void runAction('restaurant-location-' + restaurant.id, () => waselApi.updateAdminRestaurantLocation(
+                        restaurant.id, current.lat, current.lng, reasonText.trim(),
+                      ), 'تم تحديث موقع المطعم والتحقق منه داخل منطقة الخدمة.')}
+                    >حفظ الموقع الجديد</button>
+                  </div>
+                </div>;
+              })()
+            )}
             {restaurant.status === 'PENDING_REVIEW' && !restaurant.deleted_at && <div className="wa2-review">
               {issue && <p className="wa2-hint">{issue}</p>}
               <input value={reason} onChange={event => setRestaurantReasons(old => ({ ...old, [restaurant.id]: event.target.value }))} placeholder="سبب الاعتماد أو الرفض — مطلوب" />
@@ -364,7 +438,7 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       if (parsed.type !== 'Polygon' || !Array.isArray(parsed.coordinates)) { setError('يجب أن تكون حدود المنطقة من نوع Polygon.'); return; }
       const lat = Number(zoneForm.centerLat);
       const lng = Number(zoneForm.centerLng);
-      if (!zoneForm.nameAr.trim() || !/^\\d+(\\.\\d{1,2})?$/.test(zoneForm.baseDeliveryFee) ||
+      if (!zoneForm.nameAr.trim() || !/^\d+(\.\d{1,2})?$/.test(zoneForm.baseDeliveryFee) ||
           !Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
         setError('تحقق من اسم المنطقة والأجرة والإحداثيات.'); return;
       }
@@ -401,16 +475,46 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
       <section className="wa2-panel">
         <div className="wa2-panel-head"><div><h3>طلبات شحن رصيد السائقين</h3><p>لا يُضاف الرصيد المسبق إلا بعد موافقة الإدارة.</p></div><span className="wa2-count">{pendingTopups} معلّق</span></div>
         {data.topups.length === 0 ? <EmptyState title="لا توجد طلبات شحن" description="ستظهر طلبات الشحن هنا عند تقديمها من حسابات السائقين." /> :
-          <div className="wa2-records">{data.topups.map(topup => <article className="wa2-record" key={topup.id}>
-            <div className="wa2-record-heading"><div><h4>{valueOf(topup.driver_name)}</h4><p>{valueOf(topup.phone)} · {valueOf(topup.email)}</p></div><Status value={topup.status} /></div>
-            <div className="wa2-facts"><span>المبلغ <b>{money(topup.amount)}</b></span><span>الطريقة <b>{topup.method === 'CASH_AT_OFFICE' ? 'نقداً' : 'تحويل مالي'}</b></span><span>مرجع الإثبات <b>{valueOf(topup.proof_reference)}</b></span><span>التاريخ <b>{dateOf(topup.created_at)}</b></span></div>
-            {topup.proof_file_url && <a className="wa2-proof" href={topup.proof_file_url} target="_blank" rel="noreferrer">فتح إثبات التحويل ↗</a>}
-            {topup.status === 'PENDING' && <div className="wa2-review">
-              <input value={topupReasons[topup.id] || ''} onChange={event => setTopupReasons(old => ({ ...old, [topup.id]: event.target.value }))} placeholder="سبب الاعتماد أو الرفض — مطلوب" />
-              <button className="wa2-button wa2-primary" disabled={(topupReasons[topup.id] || '').trim().length < 3 || busyAction === 'topup-' + topup.id} onClick={() => void runAction('topup-' + topup.id, () => waselApi.reviewAdminTopup(topup.id, true, topupReasons[topup.id].trim()), 'تم اعتماد الشحن وإضافة الرصيد.')}>اعتماد الشحن</button>
-              <button className="wa2-button wa2-danger" disabled={(topupReasons[topup.id] || '').trim().length < 3 || busyAction === 'topup-' + topup.id} onClick={() => void runAction('topup-' + topup.id, () => waselApi.reviewAdminTopup(topup.id, false, topupReasons[topup.id].trim()), 'تم رفض طلب الشحن.')}>رفض</button>
-            </div>}
-          </article>)}</div>}
+          <div className="wa2-records">{data.topups.map(topup => {
+            const requestId = String(topup.topup_request_id || '');
+            return <article className="wa2-record" key={requestId}>
+              <div className="wa2-record-heading"><div><h4>{valueOf(topup.driver_name)}</h4><p>{valueOf(topup.phone)} · {valueOf(topup.email)}</p></div><Status value={topup.status} /></div>
+              <div className="wa2-facts"><span>المبلغ <b>{money(topup.amount)}</b></span><span>الطريقة <b>{topup.method === 'CASH_AT_OFFICE' ? 'نقداً' : 'تحويل مالي'}</b></span><span>مرجع الإثبات <b>{valueOf(topup.proof_reference)}</b></span><span>التاريخ <b>{dateOf(topup.created_at)}</b></span></div>
+              {topup.proof_file_url && <a className="wa2-proof" href={topup.proof_file_url} target="_blank" rel="noreferrer">فتح إثبات التحويل ↗</a>}
+              {topup.status === 'PENDING' && <div className="wa2-review">
+                <input value={topupReasons[requestId] || ''} onChange={event => setTopupReasons(old => ({ ...old, [requestId]: event.target.value }))} placeholder="سبب الاعتماد أو الرفض — مطلوب" />
+                <button className="wa2-button wa2-primary" disabled={requestId.length < 10 || (topupReasons[requestId] || '').trim().length < 3 || busyAction === 'topup-' + requestId} onClick={() => void runAction('topup-' + requestId, () => waselApi.reviewAdminTopup(requestId, true, topupReasons[requestId].trim()), 'تم اعتماد الشحن وإضافة الرصيد.')}>اعتماد الشحن</button>
+                <button className="wa2-button wa2-danger" disabled={requestId.length < 10 || (topupReasons[requestId] || '').trim().length < 3 || busyAction === 'topup-' + requestId} onClick={() => void runAction('topup-' + requestId, () => waselApi.reviewAdminTopup(requestId, false, topupReasons[requestId].trim()), 'تم رفض طلب الشحن.')}>رفض</button>
+              </div>}
+            </article>;
+          })}</div>}
+      </section>
+      <section className="wa2-panel">
+        <div className="wa2-panel-head"><div><h3>تعديل رصيد سائق مباشرة</h3><p>إيداع أو خصم إداري فوري مع سبب إلزامي وسجل محاسبي وتدقيق.</p></div></div>
+        <div className="wa2-form">
+          <label>السائق
+            <select value={walletAdjustment.driverId} onChange={event => setWalletAdjustment(old => ({ ...old, driverId: event.target.value }))}>
+              <option value="">اختر السائق</option>
+              {data.drivers.map(driver => <option key={driver.id} value={driver.id}>{valueOf(driver.full_name)} · {valueOf(driver.phone)}</option>)}
+            </select>
+          </label>
+          <label>نوع العملية
+            <select value={walletAdjustment.direction} onChange={event => setWalletAdjustment(old => ({ ...old, direction: event.target.value as 'CREDIT' | 'DEBIT' }))}>
+              <option value="CREDIT">إيداع رصيد</option><option value="DEBIT">خصم رصيد</option>
+            </select>
+          </label>
+          <label>المبلغ<input inputMode="decimal" value={walletAdjustment.amount} onChange={event => setWalletAdjustment(old => ({ ...old, amount: event.target.value }))} placeholder="المبلغ الموجب" /></label>
+          <label>سبب العملية<input value={walletAdjustment.reason} onChange={event => setWalletAdjustment(old => ({ ...old, reason: event.target.value }))} placeholder="سبب واضح — مطلوب" /></label>
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={!walletAdjustment.driverId || !/^\d+(\.\d{1,2})?$/.test(walletAdjustment.amount) || Number(walletAdjustment.amount) <= 0 || walletAdjustment.reason.trim().length < 3 || busyAction === 'wallet-adjust'} onClick={() => void runAction('wallet-adjust', async () => {
+            const result = await waselApi.adjustAdminDriverWallet({
+              driverId: walletAdjustment.driverId, direction: walletAdjustment.direction,
+              amount: walletAdjustment.amount, reason: walletAdjustment.reason.trim(),
+              requestId: walletAdjustment.requestId,
+            });
+            setWalletAdjustment({ driverId: '', direction: 'CREDIT', amount: '', reason: '', requestId: crypto.randomUUID() });
+            return result;
+          }, 'تم تعديل رصيد السائق وتسجيل العملية في السجل المالي والتدقيق.')}>تنفيذ تعديل الرصيد</button></div>
+        </div>
       </section>
       <section className="wa2-panel">
         <div className="wa2-panel-head"><div><h3>مستحقات التوصيل للمطاعم</h3><p>سجّل مرجع التحصيل عند تسوية كل مستحق مع الاحتفاظ بسجل العملية.</p></div><span className="wa2-count">{data.receivables.length} مستحق غير مسدد</span></div>
@@ -455,8 +559,11 @@ export function AdminWorkspace({ session, onLogout }: { session: AuthSession; on
         <div className="wa2-panel-head"><div><h3>إعدادات التشغيل</h3><p>اترك حد الرصيد فارغاً لتعطيل التنبيه. لا يتم حظر السائق تلقائياً.</p></div></div>
         <div className="wa2-form">
           <label>حد تنبيه انخفاض رصيد السائق<input inputMode="decimal" value={balanceThreshold} onChange={event => setBalanceThreshold(event.target.value)} placeholder="فارغ = معطّل" /></label>
+          <label>الحد الأدنى الإلزامي لرصيد السائق<input inputMode="decimal" value={minimumDriverBalance} onChange={event => setMinimumDriverBalance(event.target.value)} placeholder="0 = لا يوجد حد عام" /></label>
+          <label>سبب تعديل الحد الأدنى<input value={minimumDriverBalanceReason} onChange={event => setMinimumDriverBalanceReason(event.target.value)} placeholder="سبب واضح — مطلوب" /></label>
           <label>مهلة عرض الطلب للسائق (ثانية)<input type="number" min="5" max="3600" value={offerTimeout} onChange={event => setOfferTimeout(event.target.value)} placeholder="المدة بالثواني" /></label>
-          <div className="wide"><button className="wa2-button wa2-primary" disabled={balanceThreshold.trim() !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(balanceThreshold)} onClick={() => {
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={minimumDriverBalance.trim() === '' || !/^\d+(\.\d{1,2})?$/.test(minimumDriverBalance) || Number(minimumDriverBalance) < 0 || minimumDriverBalanceReason.trim().length < 3 || busyAction === 'minimum-driver-balance'} onClick={() => void runAction('minimum-driver-balance', () => waselApi.updateAdminDriverMinimumBalance(minimumDriverBalance, minimumDriverBalanceReason.trim()), 'تم تحديث الحد الأدنى الإلزامي لرصيد السائق.')}>حفظ الحد الأدنى الإلزامي</button></div>
+          <div className="wide"><button className="wa2-button wa2-primary" disabled={balanceThreshold.trim() !== '' && !/^\d+(\.\d{1,2})?$/.test(balanceThreshold)} onClick={() => {
             const timeout = offerTimeout.trim() ? Number(offerTimeout) : undefined;
             if (timeout !== undefined && (!Number.isInteger(timeout) || timeout < 5 || timeout > 3600)) { setError('أدخل مهلة صحيحة بين 5 و3600 ثانية.'); return; }
             void runAction('settings', () => waselApi.updateAdminSettings({
