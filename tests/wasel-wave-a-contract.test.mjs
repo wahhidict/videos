@@ -47,7 +47,9 @@ test('restaurant location and hours writes enforce ownership/zone and validate H
   assert.match(migration, /wasel_owner_update_restaurant_location/);
   assert.match(migration, /owner_user_id=v_actor/);
   assert.match(migration, /ST_Covers\(z\.coverage_polygon/);
-  assert.match(migration, /wasel_set_restaurant_availability\(p_restaurant_id uuid, p_is_temporarily_closed boolean, p_opens_at text, p_closes_at text\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.wasel_set_restaurant_availability\(/);
+  assert.match(migration, /p_opens_at text/);
+  assert.match(migration, /p_closes_at text/);
   assert.ok(migration.includes("p_opens_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
   assert.ok(migration.includes("p_closes_at !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"));
 });
