@@ -7,6 +7,7 @@ on:
       - wasel-delivery
       - wasel-supabase-unification
       - cleanup/wave-3
+      - fix/wave-a-core
     paths:
       - "apps/mobile/**"
       - "backend/**"
@@ -19,6 +20,7 @@ on:
       - wasel-delivery
       - cleanup/wave-1
       - cleanup/wave-2
+      - cleanup/wave-3
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile.yml"
