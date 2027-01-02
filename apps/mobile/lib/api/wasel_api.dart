@@ -864,7 +864,17 @@ class WaselApi {
             .eq('owner_user_id', session?.userId ?? '')
             .isFilter('deleted_at', null)
             .maybeSingle();
-        return data == null ? null : Map<String, dynamic>.from(data);
+        if (data == null) return null;
+        final restaurant = Map<String, dynamic>.from(data);
+        final location = await WaselSupabase.client.rpc(
+          'wasel_my_restaurant_location',
+          params: {'p_restaurant_id': restaurant['id']},
+        );
+        if (location is Map) {
+          restaurant['location_lat'] = location['lat'];
+          restaurant['location_lng'] = location['lng'];
+        }
+        return restaurant;
       } catch (error) {
         throw WaselApiException(_supabaseErrorMessage(error));
       }
