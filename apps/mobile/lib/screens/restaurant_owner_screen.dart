@@ -80,7 +80,7 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
           currentRestaurantLat = (coordinates[1] as num).toDouble();
         }
       } else if (rawLocation is String) {
-        final match = RegExp(r'POINT\\s*\\(\\s*(-?[0-9.]+)\\s+(-?[0-9.]+)\\s*\\)', caseSensitive: false).firstMatch(rawLocation);
+        final match = RegExp(r'POINT\s*\(\s*(-?[0-9.]+)\s+(-?[0-9.]+)\s*\)', caseSensitive: false).firstMatch(rawLocation);
         if (match != null) {
           currentRestaurantLng = double.tryParse(match.group(1)!);
           currentRestaurantLat = double.tryParse(match.group(2)!);
