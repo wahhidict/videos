@@ -46,6 +46,9 @@ jobs:
       - name: Topup identity regression test
         run: npm run test:topup
 
+      - name: Wave A SQL and dispatch contract tests
+        run: npm run test:wave-a
+
       - name: Build web app
         run: npm run build:web
 
