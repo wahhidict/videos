@@ -9,6 +9,22 @@ import '../api/wasel_api.dart';
 import '../utils/currency.dart';
 import '../services/wasel_supabase.dart';
 
+class _TrackingMapLegend extends StatelessWidget {
+  const _TrackingMapLegend({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+        ],
+      );
+}
+
 class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({
     super.key,
@@ -192,68 +208,55 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
   }
 
+  bool get _hasTrackingMap =>
+      _driverLocation != null && _driverLocation!['destination'] is Map;
+
   Widget _driverMapCard() {
     final data = _driverLocation;
-    if (data == null || data['driver'] is! Map || data['destination'] is! Map) {
-      return const SizedBox.shrink();
-    }
-    final driver = data['driver'] as Map;
-    final destination = data['destination'] as Map;
-    final driverLat = (driver['lat'] as num?)?.toDouble();
-    final driverLng = (driver['lng'] as num?)?.toDouble();
-    final destinationLat = (destination['lat'] as num?)?.toDouble();
-    final destinationLng = (destination['lng'] as num?)?.toDouble();
-    if (driverLat == null ||
-        driverLng == null ||
-        destinationLat == null ||
-        destinationLng == null ||
-        !driverLat.isFinite ||
-        !driverLng.isFinite ||
-        !destinationLat.isFinite ||
-        !destinationLng.isFinite ||
-        driverLat < -90 ||
-        driverLat > 90 ||
-        destinationLat < -90 ||
-        destinationLat > 90 ||
-        driverLng < -180 ||
-        driverLng > 180 ||
-        destinationLng < -180 ||
-        destinationLng > 180) {
+    if (data == null || data['destination'] is! Map) {
       return const SizedBox.shrink();
     }
 
-    final driverPoint = Geographic(lon: driverLng, lat: driverLat);
-    final destinationPoint = Geographic(
-      lon: destinationLng,
-      lat: destinationLat,
-    );
+    Map? driver = data['driver'] is Map ? data['driver'] as Map : null;
+    final destination = data['destination'] as Map;
+    final restaurant = data['restaurant'] is Map
+        ? data['restaurant'] as Map
+        : <String, dynamic>{
+            'lat': data['restaurant_lat'],
+            'lng': data['restaurant_lng'],
+          };
+
+    Geographic? pointFrom(Map? value) {
+      final lat = (value?['lat'] as num?)?.toDouble();
+      final lng = (value?['lng'] as num?)?.toDouble();
+      if (lat == null || lng == null || !lat.isFinite || !lng.isFinite ||
+          lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return null;
+      }
+      return Geographic(lon: lng, lat: lat);
+    }
+
+    final driverPoint = pointFrom(driver);
+    final destinationPoint = pointFrom(destination);
+    final restaurantPoint = pointFrom(restaurant);
+    if (destinationPoint == null) return const SizedBox.shrink();
+
     final route = data['route'] is Map ? data['route'] as Map : null;
     final rawCoordinates = route?['coordinates'];
     final routePoints = rawCoordinates is List
         ? rawCoordinates
               .whereType<List>()
-              .where(
-                (point) =>
-                    point.length >= 2 && point[0] is num && point[1] is num,
-              )
-              .map(
-                (point) => Geographic(
-                  lon: (point[0] as num).toDouble(),
-                  lat: (point[1] as num).toDouble(),
-                ),
-              )
-              .where(
-                (point) =>
-                    point.lon.isFinite &&
-                    point.lat.isFinite &&
-                    point.lon >= -180 &&
-                    point.lon <= 180 &&
-                    point.lat >= -90 &&
-                    point.lat <= 90,
-              )
+              .where((point) => point.length >= 2 && point[0] is num && point[1] is num)
+              .map((point) => Geographic(
+                    lon: (point[0] as num).toDouble(),
+                    lat: (point[1] as num).toDouble(),
+                  ))
+              .where((point) => point.lon.isFinite && point.lat.isFinite &&
+                  point.lon >= -180 && point.lon <= 180 &&
+                  point.lat >= -90 && point.lat <= 90)
               .toList(growable: false)
         : <Geographic>[];
-    final hasDrivingRoute = routePoints.length >= 2;
+    final hasDrivingRoute = routePoints.length >= 2 && driverPoint != null;
     final isStale = data['stale'] == true;
     final distance = hasDrivingRoute && route?['distanceMeters'] is num
         ? ((route!['distanceMeters'] as num) / 1000).toStringAsFixed(1)
@@ -263,111 +266,134 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         : null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.55),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final mapPoints = <Geographic>[
+      if (restaurantPoint != null) restaurantPoint,
+      if (driverPoint != null) driverPoint,
+      destinationPoint,
+    ];
+    final approximateSegments = <Feature>[];
+    if (!hasDrivingRoute && driverPoint != null) {
+      for (var index = 0; index < 7; index++) {
+        final start = index * 0.14;
+        final end = start + 0.075;
+        Geographic interpolate(double t) => Geographic(
+              lon: driverPoint.lon + (destinationPoint.lon - driverPoint.lon) * t,
+              lat: driverPoint.lat + (destinationPoint.lat - driverPoint.lat) * t,
+            );
+        approximateSegments.add(
+          Feature(geometry: LineString.from([interpolate(start), interpolate(end)])),
+        );
+      }
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.zero,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.location_searching_rounded, color: _green),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'موقع كابتن التوصيل',
-                  style: TextStyle(color: _ink, fontWeight: FontWeight.w900),
+          Positioned.fill(
+            child: MapLibreMap(
+              options: MapOptions(
+                style: MapStyle.asset(isDark ? _darkMapStyle : _lightMapStyle),
+                initCamera: CameraUpdate.points(
+                  mapPoints,
+                  margin: const EdgeInsets.fromLTRB(44, 44, 44, 56),
+                  maxZoom: 15,
                 ),
+                minZoom: 8,
+                maxZoom: 18,
+                maxPitch: const PitchLimit.fixed(0),
+                movements: MapMovements(pitch: false, rotate: false),
+                loadColor: isDark
+                    ? const Color(0xFF18211F)
+                    : const Color(0xFFF4F6F8),
               ),
-              if (isStale)
-                const Text(
-                  'آخر موقع قديم',
-                  style: TextStyle(color: _orange, fontSize: 10),
-                )
-              else
-                const Text(
-                  'تحديث مباشر',
-                  style: TextStyle(color: _green, fontSize: 10),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              height: 230,
-              child: MapLibreMap(
-                options: MapOptions(
-                  style: MapStyle.asset(
-                    isDark ? _darkMapStyle : _lightMapStyle,
+              layers: [
+                if (hasDrivingRoute)
+                  PolylineLayer(
+                    polylines: [Feature(geometry: LineString.from(routePoints))],
+                    color: const .literal(_green),
+                    width: const .literal(5),
+                  )
+                else if (approximateSegments.isNotEmpty)
+                  PolylineLayer(
+                    polylines: approximateSegments,
+                    color: const .literal(_orange),
+                    width: const .literal(3),
                   ),
-                  initCamera: CameraUpdate.position(
-                    center: Geographic(
-                      lon: (driverLng + destinationLng) / 2,
-                      lat: (driverLat + destinationLat) / 2,
-                    ),
-                    zoom: 12,
-                  ),
-                  minZoom: 8,
-                  maxZoom: 18,
-                  maxPitch: const PitchLimit.fixed(0),
-                  movements: MapMovements(pitch: false, rotate: false),
-                  loadColor: isDark
-                      ? const Color(0xFF18211F)
-                      : const Color(0xFFF4F6F8),
-                ),
-                layers: [
-                  if (hasDrivingRoute)
-                    PolylineLayer(
-                      polylines: [
-                        Feature(geometry: LineString.from(routePoints)),
-                      ],
-                      color: const .literal(_green),
-                      width: const .literal(5),
-                    ),
+                if (restaurantPoint != null)
                   MarkerLayer(
-                    points: [Feature(geometry: Point(driverPoint))],
-                    icon: const .iconData(
-                      Icons.delivery_dining_rounded,
-                      color: _orange,
-                      size: 44,
-                    ),
-                    iconAnchor: const .literal(IconAnchor.center),
-                  ),
-                  MarkerLayer(
-                    points: [Feature(geometry: Point(destinationPoint))],
-                    icon: const .iconData(
-                      Icons.location_on_rounded,
-                      color: _green,
-                      size: 42,
-                    ),
+                    points: [Feature(geometry: Point(restaurantPoint))],
+                    icon: const .iconData(Icons.storefront_rounded, color: Colors.deepPurple, size: 38),
                     iconAnchor: const .literal(IconAnchor.bottom),
                   ),
-                ],
-                children: const [SourceAttribution(keepExpanded: true)],
+                if (driverPoint != null)
+                  MarkerLayer(
+                    points: [Feature(geometry: Point(driverPoint))],
+                    icon: const .iconData(Icons.delivery_dining_rounded, color: _orange, size: 44),
+                    iconAnchor: const .literal(IconAnchor.center),
+                  ),
+                MarkerLayer(
+                  points: [Feature(geometry: Point(destinationPoint))],
+                  icon: const .iconData(Icons.location_on_rounded, color: _green, size: 42),
+                  iconAnchor: const .literal(IconAnchor.bottom),
+                ),
+              ],
+              children: const [SourceAttribution(keepExpanded: true)],
+            ),
+          ),
+          Positioned(
+            top: 18,
+            right: 16,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                hasDrivingRoute
+                    ? 'مسار القيادة الفعلي'
+                    : 'مسار تقريبي · لا يوجد ETA',
+                style: const TextStyle(color: _ink, fontSize: 11, fontWeight: FontWeight.w800),
               ),
             ),
           ),
-          if (distance != null && minutes != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              'المسافة على الطريق: $distance كم • الزمن التقديري: $minutes دقيقة',
-              style: const TextStyle(color: _muted, fontSize: 11),
+          Positioned(
+            bottom: 16,
+            left: 14,
+            right: 14,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: (isDark ? const Color(0xFF18211F) : Colors.white).withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  const _TrackingMapLegend(color: Colors.deepPurple, label: 'المطعم'),
+                  if (driverPoint != null)
+                    const _TrackingMapLegend(color: _orange, label: 'السائق'),
+                  const _TrackingMapLegend(color: _green, label: 'الزبون'),
+                  if (isStale)
+                    const Text('الموقع قديم', style: TextStyle(color: _orange, fontSize: 10)),
+                ],
+              ),
             ),
-          ] else ...[
-            const SizedBox(height: 8),
-            const Text(
-              'الموقعان ظاهران على الخريطة. مسار القيادة غير متاح حالياً.',
-              style: TextStyle(color: _muted, fontSize: 11),
+          ),
+          if (distance != null && minutes != null)
+            Positioned(
+              top: 18,
+              left: 16,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(14)),
+                child: Text(
+                  '$distance كم · $minutes دقيقة',
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+              ),
             ),
-          ],
         ],
       ),
     );
@@ -766,85 +792,139 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ),
         ),
       ),
-      body: RefreshIndicator(
-        color: _orange,
-        onRefresh: _refreshOrder,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 26),
-          children: [
-            _statusHero(),
-            _driverMapCard(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-              child: _progressCard(),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-              child: _addressCard(),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(19),
-                  border: Border.all(color: const Color(0xFFEDE8E1)),
+      body: _hasTrackingMap
+          ? Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: MediaQuery.sizeOf(context).height * 0.62,
+                  child: _driverMapCard(),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.payments_outlined,
-                      color: _green,
-                      size: 20,
+                DraggableScrollableSheet(
+                  initialChildSize: 0.42,
+                  minChildSize: 0.28,
+                  maxChildSize: 0.90,
+                  snap: true,
+                  snapSizes: const [0.42, 0.68, 0.90],
+                  builder: (context, scrollController) => Container(
+                    decoration: BoxDecoration(
+                      color: _cream,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.13),
+                          blurRadius: 22,
+                          offset: const Offset(0, -5),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 9),
-                    const Expanded(
-                      child: Text(
-                        'إجمالي المبلغ المطلوب',
-                        style: TextStyle(color: _muted, fontSize: 11),
+                    child: RefreshIndicator(
+                      color: _orange,
+                      onRefresh: _refreshOrder,
+                      child: ListView(
+                        controller: scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 28),
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 42,
+                              height: 5,
+                              margin: const EdgeInsets.only(top: 11, bottom: 13),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFD8D0C6),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                            ),
+                          ),
+                          _statusHero(),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                            child: _progressCard(),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                            child: _addressCard(),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(19),
+                                border: Border.all(color: const Color(0xFFEDE8E1)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.payments_outlined, color: _green, size: 20),
+                                  const SizedBox(width: 9),
+                                  const Expanded(
+                                    child: Text('إجمالي المبلغ المطلوب', style: TextStyle(color: _muted, fontSize: 11)),
+                                  ),
+                                  Text(
+                                    formatSyp(amount),
+                                    style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w900),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                            child: _historyCard(),
+                          ),
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                              child: Text(_error!, style: const TextStyle(color: _orange, fontSize: 11)),
+                            ),
+                          if (!_isTerminal)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(22, 4, 22, 0),
+                              child: Text(
+                                'يتم تحديث حالة الطلب وموقع السائق تلقائياً. قد يتأخر ظهور الموقع عند ضعف الاتصال أو توقف مشاركة GPS.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: _muted, fontSize: 9, height: 1.5),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    Text(
-                      formatSyp(amount),
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
+                  ),
+                ),
+              ],
+            )
+          : RefreshIndicator(
+              color: _orange,
+              onRefresh: _refreshOrder,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 26),
+                children: [
+                  _statusHero(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                    child: _progressCard(),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                    child: _addressCard(),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                    child: _historyCard(),
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                      child: Text(_error!, style: const TextStyle(color: _orange, fontSize: 11)),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-              child: _historyCard(),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 5,
-                ),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: _orange, fontSize: 11),
-                ),
-              ),
-            if (!_isTerminal)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(22, 4, 22, 0),
-                child: Text(
-                  'يتم تحديث حالة الطلب وموقع السائق تلقائياً. قد يتأخر ظهور الموقع عند ضعف الاتصال أو توقف مشاركة GPS.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, fontSize: 9, height: 1.5),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
