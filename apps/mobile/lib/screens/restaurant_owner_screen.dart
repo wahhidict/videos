@@ -70,6 +70,22 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       final restaurant = await widget.api.getMyRestaurant();
       final zones = await widget.api.listServiceZones();
       final phone = await widget.api.getMyPhone();
+      double? currentRestaurantLat;
+      double? currentRestaurantLng;
+      final rawLocation = restaurant?['location'];
+      if (rawLocation is Map && rawLocation['coordinates'] is List) {
+        final coordinates = rawLocation['coordinates'] as List;
+        if (coordinates.length >= 2 && coordinates[0] is num && coordinates[1] is num) {
+          currentRestaurantLng = (coordinates[0] as num).toDouble();
+          currentRestaurantLat = (coordinates[1] as num).toDouble();
+        }
+      } else if (rawLocation is String) {
+        final match = RegExp(r'POINT\\s*\\(\\s*(-?[0-9.]+)\\s+(-?[0-9.]+)\\s*\\)', caseSensitive: false).firstMatch(rawLocation);
+        if (match != null) {
+          currentRestaurantLng = double.tryParse(match.group(1)!);
+          currentRestaurantLat = double.tryParse(match.group(2)!);
+        }
+      }
       List<Map<String, dynamic>> categories = [];
       List<Map<String, dynamic>> products = [];
       if (restaurant != null && restaurant['status'] == 'ACTIVE') {
@@ -86,6 +102,8 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       if (!mounted) return;
       setState(() {
         _restaurant = restaurant;
+        _restaurantLat = currentRestaurantLat;
+        _restaurantLng = currentRestaurantLng;
         if (_phone.text.isEmpty) _phone.text = phone;
         _temporarilyClosed = restaurant?['is_temporarily_closed'] == true;
         final hours = restaurant?['working_hours_json'];
@@ -104,6 +122,48 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
       if (mounted) setState(() => _error = 'تعذر تحميل بيانات المطعم.');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _saveRestaurantLocation() async {
+    final restaurant = _restaurant;
+    final lat = _restaurantLat;
+    final lng = _restaurantLng;
+    if (restaurant == null || lat == null || lng == null) {
+      setState(() => _error = 'حدد موقع المطعم على الخريطة أولاً.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      await widget.api.updateMyRestaurantLocation(
+        restaurantId: restaurant['id'].toString(),
+        lat: lat,
+        lng: lng,
+      );
+      await _load();
+    } on WaselApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر حفظ موقع المطعم.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _chooseExistingRestaurantLocation() async {
+    final point = await Navigator.of(context).push<Geographic>(
+      MaterialPageRoute(
+        builder: (_) => WaselMapLibreLocationPicker(
+          lookup: WaselSupabaseMapLookup.fromEnvironment(),
+          coveragePolygonGeoJson: _selectedZone?['coverage_geojson']?.toString(),
+          initialLatitude: _restaurantLat,
+          initialLongitude: _restaurantLng,
+          title: 'تعديل موقع المطعم',
+        ),
+      ),
+    );
+    if (point != null && mounted) {
+      setState(() { _restaurantLat = point.lat; _restaurantLng = point.lon; });
     }
   }
 
@@ -1126,6 +1186,47 @@ class _RestaurantOwnerScreenState extends State<RestaurantOwnerScreen> {
                       ],
                     ),
                     const SizedBox(height: 22),
+                    _sectionTitle(
+                      'موقع المطعم',
+                      'حدّد موقعاً دقيقاً داخل منطقة الخدمة المعتمدة',
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFEEE5DC)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _restaurantLat == null || _restaurantLng == null
+                                ? 'لم يتم تحميل إحداثيات الموقع الحالي.'
+                                : 'الإحداثيات: ${_restaurantLat!.toStringAsFixed(6)}, ${_restaurantLng!.toStringAsFixed(6)}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF827A72)),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: _saving ? null : _chooseExistingRestaurantLocation,
+                            icon: const Icon(Icons.map_outlined),
+                            label: const Text('اختيار الموقع على الخريطة'),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _saving || _restaurantLat == null || _restaurantLng == null
+                                  ? null
+                                  : _saveRestaurantLocation,
+                              icon: const Icon(Icons.save_outlined),
+                              label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ موقع المطعم'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     _sectionTitle(
                       'حالة المطعم وساعات العمل',
                       'حدّد وقت الفتح والإغلاق أو أوقف استقبال الطلبات مؤقتاً',
