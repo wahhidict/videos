@@ -514,6 +514,14 @@ export class SupabaseWaselApiClient {
     });
   }
 
+  async updateAdminDriverMinimumBalance(minimumBalance:string,reason:string){
+    requireAdmin(this.snapshot);
+    return invokeRpc('wasel_admin_update_driver_balance_minimum',{
+      p_minimum_balance:numberOf(minimumBalance),
+      p_reason:reason,
+    });
+  }
+
   async getAdminSettings(): Promise<Row> {
     requireAdmin(this.snapshot);
     const [settings,commission]=await Promise.all([
