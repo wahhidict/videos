@@ -40,8 +40,13 @@ run('flutter pub get', mobile);
 run('dart format lib test', mobile);
 run('flutter analyze --no-fatal-infos', mobile);
 run('flutter test --dart-define=WASEL_USE_SUPABASE=false', mobile);
+const supabaseUrl = process.env.SUPABASE_URL || 'https://tvylfueqtysgwroeoanm.supabase.co';
+const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+if (!publishableKey) {
+  throw new Error('Set SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY) from your existing Supabase public configuration before building the connected APK.');
+}
 run(
-  'flutter build apk --debug --dart-define=WASEL_USE_SUPABASE=true --dart-define=SUPABASE_URL=https://tvylfueqtysgwroeoanm.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_NTMHzls_Th-t3vmvm_5M0w_w9Ws9zYY',
+  `flutter build apk --debug --dart-define=WASEL_USE_SUPABASE=true --dart-define=SUPABASE_URL="${supabaseUrl}" --dart-define=SUPABASE_PUBLISHABLE_KEY="${publishableKey}"`,
   mobile,
 );
 console.log('\nWave A verification completed.');
